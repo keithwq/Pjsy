@@ -1,0 +1,53 @@
+# East & West Cloister Colonnade Halls (24m long x 5.2m deep) — Open Walkable Corridor
+# Z-up, meters. Front colonnade faces -Y; rotate +/-90 deg in Three.js to enclose courtyard.
+
+plinth = box(24.6, 5.6, 0.42, at=(0, 0, 0.21))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.80)
+  | group("cloister/base")
+
+# Wide central & side stone access steps so visitors & scholars can step straight into the cloister corridor
+step_c = box(8.6, 0.55, 0.21, at=(0, -3.05, 0.105))
+  | mat("granite_stone", color=(0.60, 0.60, 0.58), roughness=0.78)
+  | group("cloister/base")
+
+_cplinth = cyl(0.24, 0.12, segs=10, z0=0.42) | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | smooth(30)
+_col = cone(0.17, 0.15, 3.10, segs=12, z0=0.52)
+  | mat("vermilion_wood", color=(0.54, 0.14, 0.11), roughness=0.45)
+  | smooth(35)
+plinths_f = inst(_cplinth, at=[(-11.2 + i*2.8, -2.2, 0) for i in range(9)], group="cloister/columns", name="cpl")
+cols_f = inst(_col, at=[(-11.2 + i*2.8, -2.2, 0) for i in range(9)], group="cloister/columns", name="ccol")
+eave_beam = box(23.8, 0.26, 0.28, at=(0, -2.2, 3.68)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("cloister/columns")
+
+# Back Suzhou white wall & gable end walls
+wall_back = box(23.8, 0.32, 3.25, at=(0, 2.2, 2.04))
+  | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88)
+  | group("cloister/walls")
+
+end_w = box(0.32, 4.8, 3.35, at=(-11.75, 0, 2.09)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
+end_e = box(0.32, 4.8, 3.35, at=(11.75, 0, 2.09)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
+gable_top_w = sheet([[(-11.75, (-1.0 + ix/1.0)*2.4*(1.0 - iy/2.0), 3.72 + (iy/2.0)*1.65) for ix in range(3)] for iy in range(3)], t=0.28)
+  | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
+gable_top_e = sheet([[(11.75, (-1.0 + ix/1.0)*2.4*(1.0 - iy/2.0), 3.72 + (iy/2.0)*1.65) for ix in range(3)] for iy in range(3)], t=0.28)
+  | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
+
+# Lattice Window Panels & Sage Tablet Display Tables along back wall (leaving wide 2.8m walkable aisle!)
+_win = box(1.3, 0.16, 1.55) | mat("lattice_wood", color=(0.35, 0.14, 0.09), roughness=0.52)
+back_windows = inst(_win, at=[(-8.4 + i*2.8, 2.02, 2.25) for i in range(7)], group="cloister/lattice", name="cwin")
+
+_altar_tbl = box(2.1, 0.56, 0.82, z0=0.42)
+  | add(box(0.32, 0.10, 0.62, at=(0, 0.14, 1.55)))
+  | mat("aged_timber", color=(0.36, 0.16, 0.10), roughness=0.48)
+sage_tables = inst(_altar_tbl, at=[(-7.0, 1.68, 0), (0.0, 1.68, 0), (7.0, 1.68, 0)], group="cloister/lattice", name="ctbl")
+
+# End-bay low wooden benches/railings (central 3 bays x in [-4.2, +4.2] completely open for walk-in!)
+_rail = box(2.55, 0.14, 0.66) | mat("aged_timber", color=(0.40, 0.16, 0.10), roughness=0.54)
+rails_fl = inst(_rail, at=[(-9.8 + i*2.8, -2.2, 0.78) for i in range(2)], group="cloister/lattice", name="crail_l")
+rails_fr = inst(_rail, at=[(7.0 + i*2.8, -2.2, 0.78) for i in range(2)], group="cloister/lattice", name="crail_r")
+
+# Curved Suzhou Gable Roof
+def p2(u) = u * u
+roof_f = sheet([[(-12.4 + ix*(24.8/8.0), -(iy/3.0)*3.3, 5.45 - 1.88*(iy/3.0) + 0.24*(iy/3.0)*(iy/3.0) + 0.26*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("cloister/roof")
+roof_b = sheet([[(-12.4 + ix*(24.8/8.0), (iy/3.0)*3.3, 5.45 - 1.88*(iy/3.0) + 0.24*(iy/3.0)*(iy/3.0) + 0.26*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("cloister/roof")
+ridge = box(24.6, 0.28, 0.30, at=(0, 0, 5.56)) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("cloister/roof")

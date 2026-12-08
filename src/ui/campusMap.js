@@ -1,0 +1,349 @@
+import {
+  CAMPUS_BOUNDS,
+  CAMPUS_SPACES,
+  EBIKE_PARKING_SLOTS,
+  isSouthGateOpen,
+} from '../world/campusRegistry.js';
+
+/**
+ * Interactive Dual-Era Real-Time Campus Floorplan Map (Mini-Map + Full-View Interactive Map)
+ * - Pure Canvas 2D vector rendering (0 extra textures, throttled ~12Hz for office iGPUs)
+ * - 1:1 coordinate projection from campusRegistry.js
+ * - Shows live students (cyan), teachers (gold), parents (orange), parked e-bikes, gate status, and player cone
+ * - Click any space to fly in (Orbit) or Walk/Teleport (Controlled Actor); click any dot to inspect/takeover!
+ */
+
+const WORLD_W = CAMPUS_BOUNDS.xMax - CAMPUS_BOUNDS.xMin;
+const WORLD_H = CAMPUS_BOUNDS.zMax - CAMPUS_BOUNDS.zMin;
+
+export function createCampusMap({
+  miniCanvas,
+  fullCanvas,
+  miniWrap,
+  fullDialog,
+  statsEl,
+  spaceChoiceEl,
+  onFlyToSpace,
+  onWalkToSpace,
+  onTeleportToSpace,
+  onPickActor,
+}) {
+  let era = 'modern';
+  let isMiniCollapsed = window.innerWidth <= 820;
+  let lastDrawTime = 0;
+  let cachedActors = [];
+  let cachedEbikeCount = 0;
+  let cachedPlayerPos = { x: 0, z: 20 };
+  let cachedPlayerYaw = 0;
+  let hasControlledActor = false;
+  let pendingSpace = null;
+
+  if (miniWrap) {
+    miniWrap.classList.toggle('is-collapsed', isMiniCollapsed);
+  }
+  window.addEventListener('resize', () => {
+    const narrow = window.innerWidth <= 820;
+    if (narrow && !isMiniCollapsed) {
+      isMiniCollapsed = true;
+      if (miniWrap) miniWrap.classList.add('is-collapsed');
+    }
+  });
+
+  function worldToCanvas(wx, wz, width, height, pad = 12) {
+    const drawW = width - pad * 2;
+    const drawH = height - pad * 2;
+    const scale = Math.min(drawW / WORLD_W, drawH / WORLD_H);
+    const ox = (width - WORLD_W * scale) * 0.5;
+    const oz = (height - WORLD_H * scale) * 0.5;
+    return {
+      x: ox + (wx - CAMPUS_BOUNDS.xMin) * scale,
+      y: oz + (wz - CAMPUS_BOUNDS.zMin) * scale,
+      scale,
+    };
+  }
+
+  function canvasToWorld(cx, cy, width, height, pad = 12) {
+    const drawW = width - pad * 2;
+    const drawH = height - pad * 2;
+    const scale = Math.min(drawW / WORLD_W, drawH / WORLD_H);
+    const ox = (width - WORLD_W * scale) * 0.5;
+    const oz = (height - WORLD_H * scale) * 0.5;
+    return {
+      x: CAMPUS_BOUNDS.xMin + (cx - ox) / scale,
+      z: CAMPUS_BOUNDS.zMin + (cy - oz) / scale,
+    };
+  }
+
+  function drawMap(canvas, isFull) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    const pad = isFull ? 24 : 10;
+
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = era === 'ancient' ? '#191612' : '#121822';
+    ctx.fillRect(0, 0, W, H);
+
+    const toPt = (x, z) => worldToCanvas(x, z, W, H, pad);
+
+    // Campus perimeter wall frame
+    const pTL = toPt(-56, -64);
+    const pBR = toPt(56, era === 'modern' ? 48 : 62);
+    ctx.strokeStyle = 'rgba(224, 184, 92, 0.35)';
+    ctx.lineWidth = isFull ? 2 : 1.2;
+    ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+
+    // Central bluestone axis stripe
+    const axL = toPt(-3.6, -54);
+    const axR = toPt(3.6, 62);
+    ctx.fillStyle = 'rgba(180, 192, 200, 0.14)';
+    ctx.fillRect(axL.x, axL.y, axR.x - axL.x, axR.y - axL.y);
+
+    // Draw all spaces of the current era
+    const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
+    for (const sp of spaces) {
+      const drawRect = (r, showLabel) => {
+        const a = toPt(r.xMin, r.zMin);
+        const b = toPt(r.xMax, r.zMax);
+        ctx.fillStyle = sp.color + (sp.indoor ? '58' : '30');
+        ctx.strokeStyle = sp.indoor ? 'rgba(246, 232, 190, 0.65)' : 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = sp.indoor ? (isFull ? 1.8 : 1.1) : 1;
+        ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        if (showLabel) {
+          ctx.fillStyle = sp.indoor ? '#f8ecd0' : 'rgba(232, 236, 240, 0.78)';
+          ctx.font = `${isFull ? '600 12px' : '500 9px'} "PingFang SC", "Microsoft YaHei", sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(sp.shortName, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+        }
+      };
+      drawRect(sp.rect, true);
+      if (sp.extraRect) drawRect(sp.extraRect, isFull);
+    }
+
+    // Half-moon Panchi pond highlight
+    const pondC = toPt(0, 14.5);
+    ctx.fillStyle = 'rgba(42, 145, 138, 0.55)';
+    ctx.beginPath();
+    ctx.arc(pondC.x, pondC.y, 9.5 * pondC.scale, 0, Math.PI, false);
+    ctx.closePath();
+    ctx.fill();
+
+    // Modern z=48 Motorized South Gate status bar (Green = OPEN, Red = CLOSED)
+    if (era === 'modern') {
+      const gL = toPt(-4.8, 48.0);
+      const gR = toPt(4.8, 48.0);
+      ctx.strokeStyle = isSouthGateOpen() ? '#34d399' : '#f87171';
+      ctx.lineWidth = isFull ? 4 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(gL.x, gL.y);
+      ctx.lineTo(gR.x, gR.y);
+      ctx.stroke();
+
+      // Parked E-Bikes (orange squares) along Ganjiang East Road
+      if (cachedEbikeCount > 0) {
+        ctx.fillStyle = '#f59e0b';
+        const cnt = Math.min(cachedEbikeCount, EBIKE_PARKING_SLOTS.length);
+        for (let i = 0; i < cnt; i++) {
+          const [ex, ez] = EBIKE_PARKING_SLOTS[i];
+          const p = toPt(ex, ez);
+          const sz = isFull ? 5 : 3;
+          ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+        }
+      }
+    }
+
+    // Live Actor Heat Dots
+    for (const a of cachedActors) {
+      const p = toPt(a.rig.root.position.x, a.rig.root.position.z);
+      const r = a.controlledByPlayer ? (isFull ? 6.5 : 4.2) : (isFull ? 4.2 : 2.6);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+      if (a.controlledByPlayer) {
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      } else if (a.role === 'teacher') {
+        ctx.fillStyle = '#f5c542';
+        ctx.fill();
+      } else if (a.role === 'parent' || a.role === 'guard') {
+        ctx.fillStyle = '#fb923c';
+        ctx.fill();
+      } else {
+        ctx.fillStyle = '#4de0d2';
+        ctx.fill();
+      }
+    }
+
+    // Player / Camera Position & Direction Cone
+    if (cachedPlayerPos) {
+      const pp = toPt(cachedPlayerPos.x, cachedPlayerPos.z);
+      ctx.save();
+      ctx.translate(pp.x, pp.y);
+      ctx.rotate(-cachedPlayerYaw + Math.PI / 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, isFull ? 22 : 14, -0.45, 0.45);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(0, 0, isFull ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Compass N tag
+    ctx.fillStyle = 'rgba(224, 184, 92, 0.78)';
+    ctx.font = `bold ${isFull ? 12 : 10}px sans-serif`;
+    ctx.textAlign = 'left';
+    ctx.fillText('N ↑', pad, pad + 6);
+  }
+
+  function handleCanvasClick(canvas, e, isFull) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = ((e.clientX - rect.left) / rect.width) * canvas.width;
+    const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
+    const pad = isFull ? 24 : 10;
+
+    // 1. Check clicked actor dot first (in full map)
+    if (isFull && onPickActor) {
+      for (const a of cachedActors) {
+        if (a.role !== 'student' && a.role !== 'teacher') continue;
+        const p = worldToCanvas(a.rig.root.position.x, a.rig.root.position.z, canvas.width, canvas.height, pad);
+        if (Math.hypot(p.x - cx, p.y - cy) <= 10) {
+          onPickActor(a);
+          if (fullDialog?.open) fullDialog.close();
+          return;
+        }
+      }
+    }
+
+    // 2. Check clicked campus space polygon
+    const wpt = canvasToWorld(cx, cy, canvas.width, canvas.height, pad);
+    const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
+    let hitSpace = null;
+    for (const sp of spaces) {
+      const r = sp.rect;
+      if (wpt.x >= r.xMin && wpt.x <= r.xMax && wpt.z >= r.zMin && wpt.z <= r.zMax) {
+        hitSpace = sp;
+        break;
+      }
+      if (sp.extraRect) {
+        const er = sp.extraRect;
+        if (wpt.x >= er.xMin && wpt.x <= er.xMax && wpt.z >= er.zMin && wpt.z <= er.zMax) {
+          hitSpace = sp;
+          break;
+        }
+      }
+    }
+
+    if (!hitSpace) return;
+
+    if (hasControlledActor && spaceChoiceEl) {
+      pendingSpace = hitSpace;
+      const title = spaceChoiceEl.querySelector('[data-choice-title]');
+      if (title) title.textContent = `前往：${hitSpace.name}`;
+      spaceChoiceEl.hidden = false;
+    } else if (onFlyToSpace) {
+      onFlyToSpace(hitSpace);
+      if (isFull && fullDialog?.open) fullDialog.close();
+    }
+  }
+
+  if (miniCanvas) {
+    miniCanvas.addEventListener('click', (e) => handleCanvasClick(miniCanvas, e, false));
+  }
+  if (fullCanvas) {
+    fullCanvas.addEventListener('click', (e) => handleCanvasClick(fullCanvas, e, true));
+  }
+
+  if (spaceChoiceEl) {
+    spaceChoiceEl.querySelector('[data-choice-walk]')?.addEventListener('click', () => {
+      if (pendingSpace && onWalkToSpace) onWalkToSpace(pendingSpace);
+      spaceChoiceEl.hidden = true;
+      if (fullDialog?.open) fullDialog.close();
+    });
+    spaceChoiceEl.querySelector('[data-choice-tp]')?.addEventListener('click', () => {
+      if (pendingSpace && onTeleportToSpace) onTeleportToSpace(pendingSpace);
+      spaceChoiceEl.hidden = true;
+      if (fullDialog?.open) fullDialog.close();
+    });
+    spaceChoiceEl.querySelector('[data-choice-cancel]')?.addEventListener('click', () => {
+      spaceChoiceEl.hidden = true;
+    });
+  }
+
+  function updateStatsText() {
+    if (!statsEl) return;
+    let indoor = 0;
+    let sports = 0;
+    let outsideGate = 0;
+    for (const a of cachedActors) {
+      const { x, z } = a.rig.root.position;
+      if (era === 'modern' && z > 48.0) outsideGate += 1;
+      else if (era === 'modern' && z < -37.0) sports += 1;
+      else if (
+        (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
+        (era === 'modern' && Math.abs(x) >= 30.0 && z <= 3.0 && z >= -25.0) ||
+        (era === 'ancient' && z <= -44.2 && z >= -53.2) ||
+        (era === 'ancient' && Math.abs(x) >= 22.8 && z <= -3.0 && z >= -27.0)
+      ) {
+        indoor += 1;
+      }
+    }
+    if (era === 'modern') {
+      const gateStr = isSouthGateOpen() ? '南门已开' : '南门关闭';
+      statsEl.textContent = `${gateStr} · 室内 ${indoor} 人 · 操场 ${sports} 人 · 门外 ${outsideGate} 人 / ${cachedEbikeCount} 辆电动车`;
+    } else {
+      statsEl.textContent = `室内讲学/廊庑 ${indoor} 人 · 庭院与街道 ${Math.max(0, cachedActors.length - indoor)} 人`;
+    }
+  }
+
+  if (!isMiniCollapsed && miniCanvas) {
+    drawMap(miniCanvas, false);
+  }
+
+  return {
+    setEra(nextEra) {
+      era = nextEra;
+      lastDrawTime = 0;
+    },
+    toggleMini() {
+      isMiniCollapsed = !isMiniCollapsed;
+      if (miniWrap) miniWrap.classList.toggle('is-collapsed', isMiniCollapsed);
+    },
+    openFull() {
+      if (fullDialog && !fullDialog.open) {
+        if (spaceChoiceEl) spaceChoiceEl.hidden = true;
+        fullDialog.showModal();
+        drawMap(fullCanvas, true);
+        updateStatsText();
+      }
+    },
+    update(nowMs, { actors, ebikeCount, playerPos, playerYaw, controlled }) {
+      cachedActors = actors || [];
+      cachedEbikeCount = ebikeCount || 0;
+      cachedPlayerPos = playerPos;
+      cachedPlayerYaw = playerYaw;
+      hasControlledActor = !!controlled;
+
+      // Throttle canvas redraw to ~12 Hz (ultra-lightweight on office iGPUs!)
+      if (nowMs - lastDrawTime < 85) return;
+      lastDrawTime = nowMs;
+
+      if (!isMiniCollapsed && miniCanvas) {
+        drawMap(miniCanvas, false);
+      }
+      if (fullDialog?.open && fullCanvas) {
+        drawMap(fullCanvas, true);
+        updateStatsText();
+      }
+    },
+  };
+}

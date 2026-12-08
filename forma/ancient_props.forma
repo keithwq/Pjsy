@@ -1,0 +1,66 @@
+# Ancient County School Courtyard Props (4 distinct named groups)
+# Z-up, meters. Placed near origin by group for clean Three.js extraction & instancing.
+
+# 1. Bronze Incense Cauldron () on Carved Stone Pedestal
+incense_pedestal = box(1.25, 1.25, 0.38, z0=0.0)
+  | add(box(0.95, 0.95, 0.45, z0=0.38))
+  | mat("carved_marble", color=(0.68, 0.67, 0.64), roughness=0.72)
+  | group("props/incense_burner")
+
+incense_cauldron = revolve([
+  (0.0, 0.83), (0.38, 0.83), (0.34, 1.05), (0.52, 1.22),
+  (0.56, 1.52), (0.48, 1.66), (0.58, 1.72), (0.58, 1.80),
+  (0.40, 1.80), (0.36, 2.02), (0.14, 2.18), (0.0, 2.24)
+], segs=20)
+  | add(arc_tube(center=(0.54, 0, 1.56), rx=0.16, rz=0.20, start=-80, end=80, r=0.045))
+  | add(arc_tube(center=(-0.54, 0, 1.56), rx=0.16, rz=0.20, start=100, end=260, r=0.045))
+  | mat("aged_bronze", color=(0.28, 0.24, 0.18), metallic=0.82, roughness=0.45)
+  | smooth(40)
+  | group("props/incense_burner")
+
+# 2. Qing Carved Stone Stele ()
+stele_base = box(1.55, 0.85, 0.42, z0=0.0)
+  | add(box(1.22, 0.64, 0.32, z0=0.42))
+  | mat("granite_stone", color=(0.55, 0.55, 0.53), roughness=0.82)
+  | group("props/stele")
+
+stele_slab = box(1.02, 0.28, 2.05, z0=0.74)
+  | bevel(top_rim, 0.10, segs=2)
+  | mat("carved_marble", color=(0.64, 0.63, 0.60), roughness=0.74)
+  | group("props/stele")
+
+# 3. Hexagonal Palace Lantern ()
+lantern_post = cyl(0.14, 0.35, segs=8, z0=0.0)
+  | add(cyl(0.08, 2.45, segs=12, z0=0.35))
+  | mat("vermilion_wood", color=(0.48, 0.13, 0.10), roughness=0.48)
+  | smooth(30)
+  | group("props/palace_lantern")
+
+lantern_glow = cyl(0.24, 0.46, segs=6, z0=2.80)
+  | mat("lantern_silk", color=(1.0, 0.82, 0.48), roughness=0.40, emissive=(1.0, 0.72, 0.32), emissive_strength=1.8)
+  | group("props/palace_lantern")
+
+lantern_cap = cone(0.36, 0.04, 0.26, segs=6, z0=3.26)
+  | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.72)
+  | group("props/palace_lantern")
+
+# 4. Scholar Outdoor Wooden Desk & Stool ()
+desk_top = box(1.35, 0.68, 0.06, at=(0, 0, 0.76))
+  | add(box(0.07, 0.07, 0.74, at=(-0.58, -0.26, 0.37)))
+  | add(box(0.07, 0.07, 0.74, at=(0.58, -0.26, 0.37)))
+  | add(box(0.07, 0.07, 0.74, at=(-0.58, 0.26, 0.37)))
+  | add(box(0.07, 0.07, 0.74, at=(0.58, 0.26, 0.37)))
+  | mat("aged_timber", color=(0.38, 0.20, 0.12), roughness=0.52)
+  | group("props/scholar_desk")
+
+scholar_stool = box(0.42, 0.42, 0.05, at=(0, -0.68, 0.46))
+  | add(box(0.05, 0.05, 0.44, at=(-0.15, -0.83, 0.22)))
+  | add(box(0.05, 0.05, 0.44, at=(0.15, -0.83, 0.22)))
+  | add(box(0.05, 0.05, 0.44, at=(-0.15, -0.53, 0.22)))
+  | add(box(0.05, 0.05, 0.44, at=(0.15, -0.53, 0.22)))
+  | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.55)
+  | group("props/scholar_desk")
+
+scholar_books = box(0.28, 0.20, 0.08, at=(0.18, 0.02, 0.83))
+  | mat("cloth_indigo", color=(0.18, 0.26, 0.42), roughness=0.80)
+  | group("props/scholar_desk")

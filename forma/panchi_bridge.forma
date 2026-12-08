@@ -1,0 +1,53 @@
+# Semicircular Panchi Pond Curb & Stone Arch Bridge
+# Z-up, meters. Center at (0, 0, 0). Straight northern bank at y = 0, arc opens South (-Y).
+
+# 1. Semicircular Stone Pond Curb (R_inner = 9.4m, R_outer = 10.6m)
+# Build outer semicircle + straight northern curb using clean parametric segments
+pond_curb_arc = sheet([[( (9.4 + ix*1.2) * cos(pi + pi * iy / 28.0), (9.4 + ix*1.2) * sin(pi + pi * iy / 28.0), -0.02 ) for ix in range(2)] for iy in range(29)], t=0.68)
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.80)
+  | group("panchi/curb")
+
+pond_curb_north = box(21.2, 1.15, 0.67, at=(0, 0.52, -0.015))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.80)
+  | group("panchi/curb")
+
+# Pond basin floor (-0.95m below ground)
+_basin_pts = [(9.7 * cos(pi + pi * i / 24.0), 9.7 * sin(pi + pi * i / 24.0)) for i in range(25)]
+pond_basin = extrude2d(_basin_pts, -1.05, -0.82)
+  | mat("bluestone_paving", color=(0.24, 0.28, 0.27), roughness=0.88)
+  | group("panchi/basin")
+
+# Perimeter Lotus-Head Stone Railing Pillars & Carved Parapet Slabs along semicircle arc
+_post = box(0.20, 0.20, 0.92, z0=0.30)
+  | add(cyl(0.12, 0.08, segs=10, z0=1.22))
+  | add(sphere(0.11, at=(0, 0, 1.34)))
+  | mat("carved_marble", color=(0.72, 0.71, 0.68), roughness=0.66)
+
+arc_posts_l = inst(_post, at=[(10.0 * cos(pi + pi * i / 18.0), 10.0 * sin(pi + pi * i / 18.0), 0) for i in range(7)], group="panchi/railing", name="pond_pl")
+arc_posts_r = inst(_post, at=[(10.0 * cos(pi + pi * i / 18.0), 10.0 * sin(pi + pi * i / 18.0), 0) for i in range(12, 19)], group="panchi/railing", name="pond_pr")
+
+_arc_rail = box(1.65, 0.12, 0.42) | mat("carved_marble", color=(0.68, 0.67, 0.64), roughness=0.70)
+arc_rails_l = inst(_arc_rail, at=[(10.0 * cos(pi + pi * (i + 0.5) / 18.0), 10.0 * sin(pi + pi * (i + 0.5) / 18.0), 0.78) for i in range(6)], rot=[(0, 0, 90 + (i + 0.5) * 10) for i in range(6)], group="panchi/railing", name="prl")
+arc_rails_r = inst(_arc_rail, at=[(10.0 * cos(pi + pi * (i + 0.5) / 18.0), 10.0 * sin(pi + pi * (i + 0.5) / 18.0), 0.78) for i in range(12, 18)], rot=[(0, 0, 90 + (i + 0.5) * 10) for i in range(12, 18)], group="panchi/railing", name="prr")
+
+# 2. Arched Stone Bridge spanning y in [-11.5, +1.8], width 3.4m (with Side Arch Fascia)
+bridge_arch = sheet([[(-1.65 + ix*3.3, -10.8 + 11.9 * (iy / 18.0), 0.10 + 1.52 * sin(pi * iy / 18.0)) for ix in range(2)] for iy in range(19)], t=0.42)
+  | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.72)
+  | smooth(25)
+  | group("panchi/bridge")
+
+# Approach stone steps on North & South ends of the bridge
+_step = box(3.4, 0.55, 0.18) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.76)
+bridge_steps_s = inst(_step, at=[(0, -11.4 + i*0.52, 0.10 + i*0.18) for i in range(4)], group="panchi/bridge", name="bs_s")
+bridge_steps_n = inst(_step, at=[(0, 1.7 - i*0.52, 0.10 + i*0.18) for i in range(4)], group="panchi/bridge", name="bs_n")
+
+# Bridge Side Balustrade Posts & Curved Handrails
+def br_z(i) = 0.25 + 1.52 * sin(pi * i / 10.0)
+def br_y(i) = -10.8 + 11.9 * (i / 10.0)
+bridge_posts_l = inst(_post, at=[(-1.52, br_y(i), br_z(i) - 0.30) for i in range(11)], group="panchi/bridge_rail", name="br_pl")
+bridge_posts_r = inst(_post, at=[(1.52, br_y(i), br_z(i) - 0.30) for i in range(11)], group="panchi/bridge_rail", name="br_pr")
+
+rail_l = tube([(-1.52, br_y(i), br_z(i) + 0.72) for i in range(11)], r=0.075)
+  | mat("carved_marble", color=(0.73, 0.72, 0.69), roughness=0.64) | smooth(35) | group("panchi/bridge_rail")
+rail_r = tube([(1.52, br_y(i), br_z(i) + 0.72) for i in range(11)], r=0.075)
+  | mat("carved_marble", color=(0.73, 0.72, 0.69), roughness=0.64) | smooth(35) | group("panchi/bridge_rail")

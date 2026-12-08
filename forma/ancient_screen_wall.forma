@@ -1,0 +1,28 @@
+# Suzhou Confucian Screen Wall (18m wide x 4.6m tall)
+# Z-up, meters. Front faces -Y and +Y.
+
+plinth = box(18.6, 1.15, 0.65, at=(0, 0, 0.325))
+  | mat("granite_stone", color=(0.55, 0.55, 0.53), roughness=0.82)
+  | group("screen/base")
+
+wall_body = box(18.0, 0.72, 3.65, at=(0, 0, 2.45))
+  | mat("suzhou_white_plaster", color=(0.90, 0.88, 0.84), roughness=0.88)
+  | group("screen/wall")
+
+# Recessed ochre/terracotta center plaque panel ()
+center_panel = box(7.6, 0.80, 2.10, at=(0, 0, 2.55))
+  | mat("aged_timber", color=(0.58, 0.24, 0.16), roughness=0.75)
+  | group("screen/plaque")
+
+end_piers_l = box(0.85, 0.96, 3.85, at=(-9.0, 0, 2.52)) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.80) | group("screen/wall")
+end_piers_r = box(0.85, 0.96, 3.85, at=(9.0, 0, 2.52)) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.80) | group("screen/wall")
+
+# Curved Dark-Tile Coping Roof
+def p2(u) = u * u
+roof_cap = sheet([[(-9.7 + ix*(19.4/10.0), -0.82 + iy*(1.64/4.0), 4.25 + 0.52 * (1.0 - abs(-1.0 + iy/2.0)) + 0.28 * p2(-1.0 + ix/5.0) * abs(-1.0 + iy/2.0)) for ix in range(11)] for iy in range(5)], t=0.16)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76)
+  | group("screen/roof")
+
+ridge = box(19.2, 0.26, 0.28, at=(0, 0, 4.86))
+  | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65)
+  | group("screen/roof")

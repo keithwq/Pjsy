@@ -1,0 +1,263 @@
+# Changzhou County School Dacheng Hall (Qing 1882 reconstruction)
+# Z-up, meters. Front faces -Y (South); converts cleanly to +Z in glTF/Three.js.
+# Upgraded: walkable central doorway with open carved doors, interior golden pillars, exposed beams, roof tile ribs.
+
+# 1. Stepped Granite Yuetai Terrace
+yuetai_base = box(36.0, 27.6, 0.70, at=(0, 1.5, 0.35))
+  | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.82)
+  | group("dacheng/terrace")
+
+yuetai_top = box(34.4, 26.0, 0.55, at=(0, 1.5, 0.975))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.78)
+  | group("dacheng/terrace")
+
+# Interior polished Golden Brick floor deck (y in [-0.6, 12.6], x in [-14.5, 14.5], top at z=1.28)
+interior_floor = box(29.0, 13.0, 0.06, at=(0, 5.9, 1.25))
+  | mat("golden_brick", color=(0.30, 0.31, 0.32), roughness=0.45)
+  | group("dacheng/interior_floor")
+
+# Central & flanking stone stairs (South front + East/West sides)
+_stair_s = box(6.8, 0.45, 0.16) | mat("granite_stone", color=(0.60, 0.60, 0.58), roughness=0.80)
+stairs_south = inst(_stair_s, at=[(0, -11.7 - i*0.42, 1.15 - i*0.16) for i in range(7)], group="dacheng/stairs", name="stair_s")
+
+danbi_ramp = sheet([[(-1.05 + ix*1.05, -11.4 - iy*0.75, 1.24 - iy*0.26) for ix in range(3)] for iy in range(5)], t=0.14)
+  | mat("carved_marble", color=(0.74, 0.73, 0.70), roughness=0.62)
+  | group("dacheng/stairs")
+
+_stair_side = box(0.42, 3.2, 0.16) | mat("granite_stone", color=(0.60, 0.60, 0.58), roughness=0.80)
+stairs_east = inst(_stair_side, at=[(17.4 + i*0.40, -6.2, 1.15 - i*0.16) for i in range(7)], group="dacheng/stairs", name="stair_e")
+stairs_west = inst(_stair_side, at=[(-17.4 - i*0.40, -6.2, 1.15 - i*0.16) for i in range(7)], group="dacheng/stairs", name="stair_w")
+
+# Carved Stone Balustrade around Yuetai (with recessed relief panels & double-lotus post caps)
+_bpost = box(0.24, 0.24, 1.05, z0=1.25)
+  | add(cyl(0.14, 0.10, segs=12, z0=2.30))
+  | add(sphere(0.13, at=(0, 0, 2.46)))
+  | mat("carved_marble", color=(0.70, 0.69, 0.66), roughness=0.68)
+_bpanel = box(2.4, 0.14, 0.14, z0=1.32)
+  | add(box(2.4, 0.14, 0.12, z0=1.98))
+  | add(box(2.36, 0.08, 0.54, z0=1.45))
+  | mat("carved_marble", color=(0.66, 0.65, 0.62), roughness=0.72)
+
+bal_posts_sl = inst(_bpost, at=[(-16.8 + i*2.6, -11.3, 0) for i in range(6)], group="dacheng/balustrade", name="bp_sl")
+bal_posts_sr = inst(_bpost, at=[(3.8 + i*2.6, -11.3, 0) for i in range(6)], group="dacheng/balustrade", name="bp_sr")
+bal_panels_sl = inst(_bpanel, at=[(-15.5 + i*2.6, -11.3, 0) for i in range(5)], group="dacheng/balustrade", name="bpan_sl")
+bal_panels_sr = inst(_bpanel, at=[(5.1 + i*2.6, -11.3, 0) for i in range(5)], group="dacheng/balustrade", name="bpan_sr")
+
+_bpanel_y = box(0.14, 2.5, 0.14, z0=1.32)
+  | add(box(0.14, 2.5, 0.12, z0=1.98))
+  | add(box(0.08, 2.46, 0.54, z0=1.45))
+  | mat("carved_marble", color=(0.66, 0.65, 0.62), roughness=0.72)
+bal_posts_wl = inst(_bpost, at=[(-16.9, -11.3 + i*2.75, 0) for i in range(2)], group="dacheng/balustrade", name="bp_wl")
+bal_posts_wr = inst(_bpost, at=[(-16.9, -3.5 + i*2.75, 0) for i in range(7)], group="dacheng/balustrade", name="bp_wr")
+bal_posts_el = inst(_bpost, at=[(16.9, -11.3 + i*2.75, 0) for i in range(2)], group="dacheng/balustrade", name="bp_el")
+bal_posts_er = inst(_bpost, at=[(16.9, -3.5 + i*2.75, 0) for i in range(7)], group="dacheng/balustrade", name="bp_er")
+
+bal_panels_wl = inst(_bpanel_y, at=[(-16.9, -9.9, 0), (16.9, -9.9, 0)], group="dacheng/balustrade", name="bpan_ew1")
+bal_panels_wr = inst(_bpanel_y, at=[(-16.9, -2.1 + i*2.75, 0) for i in range(6)], group="dacheng/balustrade", name="bpan_w2")
+bal_panels_er = inst(_bpanel_y, at=[(16.9, -2.1 + i*2.75, 0) for i in range(6)], group="dacheng/balustrade", name="bpan_e2")
+
+# 2. Main Timber Columns, Granite Drum Plinths & Interior Structural Gold Pillars
+_sq_pad = box(0.95, 0.95, 0.08, z0=1.25) | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.76)
+_plinth = cyl(0.42, 0.22, segs=16, z0=1.32) | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.70) | smooth(35)
+_pillar = cone(0.29, 0.24, 4.65, segs=16, z0=1.52) | mat("vermilion_wood", color=(0.56, 0.14, 0.11), roughness=0.42) | smooth(35)
+_in_pillar = cone(0.32, 0.27, 6.20, segs=16, z0=1.28) | mat("aged_timber", color=(0.42, 0.16, 0.10), roughness=0.40) | smooth(35)
+
+front_pads = inst(_sq_pad, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="pad_f")
+front_plinths = inst(_plinth, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="plinth_f")
+front_pillars = inst(_pillar, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="col_f")
+rear_pillars = inst(_pillar, at=[(-15.0,12.8,0),(-11.0,12.8,0),(-6.8,12.8,0),(-2.6,12.8,0),(2.6,12.8,0),(6.8,12.8,0),(11.0,12.8,0),(15.0,12.8,0)], group="dacheng/columns", name="col_r")
+side_pillars_w = inst(_pillar, at=[(-15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="col_sw")
+side_pillars_e = inst(_pillar, at=[(15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="col_se")
+
+# 8 Interior Gold/Lacquer Pillars supporting upper clerestory
+interior_pillars = inst(_in_pillar, at=[(-11.0,2.2,0),(-6.8,2.2,0),(6.8,2.2,0),(11.0,2.2,0),(-11.0,8.2,0),(-6.8,8.2,0),(6.8,8.2,0),(11.0,8.2,0)], group="dacheng/interior_beams", name="in_col")
+
+# Interior Exposed Flat-Beam Timber Trusses (Suzhou Bianzuo Liang)
+_tie_beam = box(0.32, 13.4, 0.42) | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.48)
+in_beams_ns = inst(_tie_beam, at=[(-11.0, 5.9, 6.25), (-6.8, 5.9, 6.25), (-2.6, 5.9, 6.25), (2.6, 5.9, 6.25), (6.8, 5.9, 6.25), (11.0, 5.9, 6.25)], group="dacheng/interior_beams", name="in_bm_ns")
+_long_beam = box(29.0, 0.30, 0.38) | mat("vermilion_wood", color=(0.48, 0.13, 0.10), roughness=0.45)
+in_beams_ew = inst(_long_beam, at=[(0, 2.2, 7.25), (0, 8.2, 7.25), (0, 5.3, 9.65)], group="dacheng/interior_beams", name="in_bm_ew")
+
+# 3. Lower Hall Walls & Walkable Central Doorway (open x in [-1.8, 1.8])
+wall_west = box(0.36, 13.8, 4.45, at=(-14.7, 5.9, 3.475)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("dacheng/walls")
+wall_east = box(0.36, 13.8, 4.45, at=(14.7, 5.9, 3.475)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("dacheng/walls")
+wall_north = box(29.8, 0.40, 4.45, at=(0, 12.6, 3.475)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("dacheng/walls")
+
+wainscot_w = box(0.46, 14.0, 0.65, at=(-14.7, 5.9, 1.575)) | mat("granite_stone", color=(0.45, 0.45, 0.44), roughness=0.84) | group("dacheng/walls")
+wainscot_e = box(0.46, 14.0, 0.65, at=(14.7, 5.9, 1.575)) | mat("granite_stone", color=(0.45, 0.45, 0.44), roughness=0.84) | group("dacheng/walls")
+wainscot_n = box(30.0, 0.50, 0.65, at=(0, 12.6, 1.575)) | mat("granite_stone", color=(0.45, 0.45, 0.44), roughness=0.84) | group("dacheng/walls")
+
+# Split front shoji & 3-tier Suzhou lattice screens (skirt panel + waist panel + fine grid mullions)
+front_shoji_l = box(12.6, 0.08, 3.85, at=(-8.2, -0.78, 3.32))
+  | mat("window_shoji", color=(0.94, 0.82, 0.60), roughness=0.55, emissive=(0.95, 0.72, 0.36), emissive_strength=0.40)
+  | group("dacheng/facade")
+front_shoji_r = box(12.6, 0.08, 3.85, at=(8.2, -0.78, 3.32))
+  | mat("window_shoji", color=(0.94, 0.82, 0.60), roughness=0.55, emissive=(0.95, 0.72, 0.36), emissive_strength=0.40)
+  | group("dacheng/facade")
+front_lintel_c = box(4.0, 0.24, 0.75, at=(0, -0.76, 5.20)) | mat("lattice_wood", color=(0.34, 0.12, 0.08), roughness=0.48) | group("dacheng/facade")
+
+# Lower vermilion skirt boards (裙板) & granite door threshold
+skirt_l = box(12.6, 0.16, 0.96, at=(-8.2, -0.75, 1.82)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.44) | group("dacheng/facade")
+skirt_r = box(12.6, 0.16, 0.96, at=(8.2, -0.75, 1.82)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.44) | group("dacheng/facade")
+door_threshold = box(3.8, 0.26, 0.18, at=(0, -0.76, 1.36)) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.76) | group("dacheng/facade")
+
+_frame_v = box(0.11, 0.18, 4.25) | mat("lattice_wood", color=(0.32, 0.12, 0.08), roughness=0.50)
+lat_posts_l = inst(_frame_v, at=[(-14.3 + i*1.12, -0.75, 3.38) for i in range(12)], group="dacheng/facade", name="lat_vl")
+lat_posts_r = inst(_frame_v, at=[(1.95 + i*1.12, -0.75, 3.38) for i in range(12)], group="dacheng/facade", name="lat_vr")
+
+_fine_v = box(0.045, 0.12, 2.75) | mat("lattice_wood", color=(0.34, 0.13, 0.08), roughness=0.50)
+fine_v_l = inst(_fine_v, at=[(-13.74 + i*1.12, -0.75, 3.95) for i in range(11)], group="dacheng/facade", name="fvl")
+fine_v_r = inst(_fine_v, at=[(2.51 + i*1.12, -0.75, 3.95) for i in range(11)], group="dacheng/facade", name="fvr")
+
+_frame_h = box(12.6, 0.22, 0.14) | mat("lattice_wood", color=(0.34, 0.12, 0.08), roughness=0.48)
+lat_rails_l = inst(_frame_h, at=[(-8.2, -0.75, 1.45), (-8.2, -0.75, 2.34), (-8.2, -0.75, 2.72), (-8.2, -0.75, 3.45), (-8.2, -0.75, 4.18), (-8.2, -0.75, 4.92), (-8.2, -0.75, 5.50)], group="dacheng/facade", name="lat_hl")
+lat_rails_r = inst(_frame_h, at=[(8.2, -0.75, 1.45), (8.2, -0.75, 2.34), (8.2, -0.75, 2.72), (8.2, -0.75, 3.45), (8.2, -0.75, 4.18), (8.2, -0.75, 4.92), (8.2, -0.75, 5.50)], group="dacheng/facade", name="lat_hr")
+
+# Swung-open Carved Double Sanctuary Doors with Gilded Studs (门钉) & Ring Knockers (铺首)
+_stud = sphere(0.036) | mat("gold_ornament", color=(0.86, 0.68, 0.25), metallic=0.84, roughness=0.28)
+_door_leaf = box(1.65, 0.12, 3.55, at=(0, 0, 0))
+  | mat("vermilion_wood", color=(0.54, 0.13, 0.10), roughness=0.40)
+  | add(box(0.28, 0.16, 0.28, at=(0, -0.02, -0.15)) | mat("gold_ornament", color=(0.86, 0.68, 0.25), metallic=0.84, roughness=0.28))
+  | add(_stud | move(-0.42, -0.06, 0.55)) | add(_stud | move(0.0, -0.06, 0.55)) | add(_stud | move(0.42, -0.06, 0.55))
+  | add(_stud | move(-0.42, -0.06, 0.95)) | add(_stud | move(0.0, -0.06, 0.95)) | add(_stud | move(0.42, -0.06, 0.95))
+  | add(_stud | move(-0.42, -0.06, 1.35)) | add(_stud | move(0.0, -0.06, 1.35)) | add(_stud | move(0.42, -0.06, 1.35))
+door_open_l = _door_leaf | rot(0, 0, 72) | move(-1.82, 0.12, 3.05) | group("dacheng/doors")
+door_open_r = _door_leaf | rot(0, 0, -72) | move(1.82, 0.12, 3.05) | group("dacheng/doors")
+
+# Eave beams, Carved Queshe Brackets (雀替) & Dougong bracket blocks
+eave_beam_f = box(31.2, 0.42, 0.48, at=(0, -2.2, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
+eave_beam_r = box(31.2, 0.42, 0.48, at=(0, 12.8, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
+eave_beam_w = box(0.42, 15.4, 0.48, at=(-15.0, 5.3, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
+eave_beam_e = box(0.42, 15.4, 0.48, at=(15.0, 5.3, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
+
+_queshe = box(0.95, 0.18, 0.34) | mat("gold_ornament", color=(0.80, 0.62, 0.24), metallic=0.55, roughness=0.42)
+queshe_f = inst(_queshe, at=[(-13.0,-2.2,5.58),(-8.9,-2.2,5.58),(-4.7,-2.2,5.58),(0.0,-2.2,5.58),(4.7,-2.2,5.58),(8.9,-2.2,5.58),(13.0,-2.2,5.58)], group="dacheng/brackets", name="qsh_f")
+
+_dougong = box(0.48, 0.62, 0.34)
+  | add(box(0.68, 0.82, 0.22, at=(0, 0, 0.24)))
+  | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.52)
+dg_lower_f = inst(_dougong, at=[(-14.4 + i*1.8, -2.35, 6.28) for i in range(17)], group="dacheng/brackets", name="dg_lf")
+dg_lower_r = inst(_dougong, at=[(-14.4 + i*1.8, 12.95, 6.28) for i in range(17)], group="dacheng/brackets", name="dg_lr")
+
+# Dense Eave Rafter Tails (密排飞椽椽头 — exact slope via tube!)
+_rafter_l = tube([(0, -4.35, 6.50), (0, -5.05, 6.22)], r=0.055) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.46)
+_rafter_u = tube([(0, -2.55, 10.48), (0, -3.25, 10.16)], r=0.055) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.46)
+rafters_lf = inst(_rafter_l, at=[(-16.2 + i*0.60, 0, 0) for i in range(55)], group="dacheng/brackets", name="raf_lf")
+rafters_uf = inst(_rafter_u, at=[(-14.4 + i*0.60, 0, 0) for i in range(49)], group="dacheng/brackets", name="raf_uf")
+
+# 4. Lower Skirt Eaves — Exact 45-deg Mitered Hip Corners (ZERO protruding wing overlap!)
+def pow4(u) = u * u * u * u
+def lower_z(u, v) = 6.32 + 1.38 * (1.0 - v) + 0.56 * pow4(u) * v
+def ls_x(ix, iy) = (-14.8 - 3.6*(iy/3.0)) + (ix/8.0)*(29.6 + 7.2*(iy/3.0))
+def lw_y(iy, ix) = (-1.6 - 3.6*(ix/3.0)) + (iy/6.0)*(13.8 + 7.2*(ix/3.0))
+
+lower_roof_s = sheet([[(ls_x(ix, iy), -1.6 - (iy/3.0)*3.6, lower_z(abs(-1.0 + ix/4.0), iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.20)
+  | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.76) | group("dacheng/lower_roof")
+
+lower_roof_n = sheet([[(ls_x(ix, iy), 12.2 + (iy/3.0)*3.6, lower_z(abs(-1.0 + ix/4.0), iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.20)
+  | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.76) | group("dacheng/lower_roof")
+
+lower_roof_w = sheet([[(-14.8 - (ix/3.0)*3.6, lw_y(iy, ix), lower_z(abs(-1.0 + iy/3.0), ix/3.0)) for ix in range(4)] for iy in range(7)], t=0.20)
+  | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.76) | group("dacheng/lower_roof")
+
+lower_roof_e = sheet([[(14.8 + (ix/3.0)*3.6, lw_y(iy, ix), lower_z(abs(-1.0 + iy/3.0), ix/3.0)) for ix in range(4)] for iy in range(7)], t=0.20)
+  | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.76) | group("dacheng/lower_roof")
+
+# Lower Roof Tile Ribs (flush along exact slope!) & 45-deg Corner Hip Ridges
+_l_rib_s = tube([(0, -1.65, 7.80), (0, -5.12, 6.46)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.28), roughness=0.68)
+_l_rib_n = tube([(0, 12.25, 7.80), (0, 15.72, 6.46)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.28), roughness=0.68)
+l_ribs_s = inst(_l_rib_s, at=[(-14.0 + i*1.40, 0, 0) for i in range(21)], group="dacheng/lower_roof", name="lrs")
+l_ribs_n = inst(_l_rib_n, at=[(-14.0 + i*1.40, 0, 0) for i in range(21)], group="dacheng/lower_roof", name="lrn")
+
+lower_hip_sw = tube([(-14.8, -1.6, 7.82), (-16.6, -3.4, 7.36), (-18.4, -5.2, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+lower_hip_se = tube([(14.8, -1.6, 7.82), (16.6, -3.4, 7.36), (18.4, -5.2, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+lower_hip_nw = tube([(-14.8, 12.2, 7.82), (-16.6, 14.0, 7.36), (-18.4, 15.8, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+lower_hip_ne = tube([(14.8, 12.2, 7.82), (16.6, 14.0, 7.36), (18.4, 15.8, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+
+# 5. Upper Clerestory Core, High Lattice Windows & Dacheng Hall Plaque Frame
+upper_core = box(25.6, 11.6, 2.70, at=(0, 5.3, 8.75))
+  | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46)
+  | group("dacheng/upper_core")
+
+upper_plaster = box(25.8, 11.2, 1.50, at=(0, 5.3, 8.75))
+  | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.86)
+  | group("dacheng/upper_core")
+
+_up_win = box(1.35, 0.22, 0.92) | mat("lattice_wood", color=(0.34, 0.13, 0.08), roughness=0.48)
+up_wins_f = inst(_up_win, at=[(-9.8, -0.55, 8.85), (-6.8, -0.55, 8.85), (-3.8, -0.55, 8.85), (3.8, -0.55, 8.85), (6.8, -0.55, 8.85), (9.8, -0.55, 8.85)], group="dacheng/upper_core", name="uwf")
+up_wins_r = inst(_up_win, at=[(-9.8 + i*3.26, 11.15, 8.85) for i in range(7)], group="dacheng/upper_core", name="uwr")
+
+plaque_frame = box(4.6, 0.22, 1.65, at=(0, -0.62, 8.85))
+  | mat("gold_ornament", color=(0.82, 0.65, 0.24), metallic=0.78, roughness=0.32)
+  | group("dacheng/plaque")
+
+dg_upper_f = inst(_dougong, at=[(-12.0 + i*1.6, -0.65, 10.22) for i in range(16)], group="dacheng/brackets", name="dg_uf")
+dg_upper_r = inst(_dougong, at=[(-12.0 + i*1.6, 11.25, 10.22) for i in range(16)], group="dacheng/brackets", name="dg_ur")
+
+# 6. Upper Double-Eave Hip-and-Gable Roof (with Tile Ribs, Bargeboards, Hanging Fish & Ridge Beasts)
+def flare(iy) = (abs(iy - 2.0) + (iy - 2.0)) / 4.0
+def upper_roof_x(ix, iy) = (-10.2 - flare(iy)*6.4) + (ix/10.0) * (20.4 + flare(iy)*12.8)
+def upper_roof_z(ix, iy) = 15.85 - 5.65 * (iy/4.0) + 0.55 * (iy/4.0)*(iy/4.0) + 0.72 * pow_u(-1.0 + ix/5.0) * flare(iy)
+def pow_u(u) = u * u * u * u
+
+upper_roof_s = sheet([[(upper_roof_x(ix, iy), 5.3 - (iy/4.0)*8.7, upper_roof_z(ix, iy)) for ix in range(11)] for iy in range(5)], t=0.22)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75) | group("dacheng/upper_roof")
+
+upper_roof_n = sheet([[(upper_roof_x(ix, iy), 5.3 + (iy/4.0)*8.7, upper_roof_z(ix, iy)) for ix in range(11)] for iy in range(5)], t=0.22)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75) | group("dacheng/upper_roof")
+
+# Upper Roof Tile Ribs (flush along exact slope via tube!)
+_u_rib_s = tube([(0, 5.2, 15.96), (0, -3.3, 10.86)], r=0.060) | mat("ridge_tile", color=(0.21, 0.23, 0.27), roughness=0.68)
+_u_rib_n = tube([(0, 5.4, 15.96), (0, 13.9, 10.86)], r=0.060) | mat("ridge_tile", color=(0.21, 0.23, 0.27), roughness=0.68)
+u_ribs_s = inst(_u_rib_s, at=[(-9.6 + i*1.20, 0, 0) for i in range(17)], group="dacheng/upper_roof", name="urs")
+u_ribs_n = inst(_u_rib_n, at=[(-9.6 + i*1.20, 0, 0) for i in range(17)], group="dacheng/upper_roof", name="urn")
+
+shanhua_w = sheet([[(-10.2, 5.3 + (-1.0 + ix)*4.35*(1.0 - iy*0.48), 13.16 + (iy/2.0)*2.69) for ix in range(3)] for iy in range(3)], t=0.28)
+  | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.88) | group("dacheng/upper_roof")
+shanhua_e = sheet([[(10.2, 5.3 + (-1.0 + ix)*4.35*(1.0 - iy*0.48), 13.16 + (iy/2.0)*2.69) for ix in range(3)] for iy in range(3)], t=0.28)
+  | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.88) | group("dacheng/upper_roof")
+
+# Gable Bargeboards (博风板 — exact slope!) & Carved Hanging Fish (垂悬鱼)
+_barge_w = tube([(-10.32, 0.95, 13.20), (-10.32, 5.3, 15.90), (-10.32, 9.65, 13.20)], r=0.14)
+  | mat("vermilion_wood", color=(0.52, 0.14, 0.10), roughness=0.44)
+barge_w = _barge_w | group("dacheng/upper_roof")
+barge_e = _barge_w | mirror(x) | group("dacheng/upper_roof")
+
+_xuanyu = box(0.14, 0.45, 0.95) | add(sphere(0.18, at=(0, 0, -0.45))) | mat("gold_ornament", color=(0.82, 0.65, 0.25), metallic=0.72, roughness=0.34)
+xuanyu_lr = inst(_xuanyu, at=[(-10.42, 5.3, 15.05), (10.42, 5.3, 15.05)], group="dacheng/upper_roof", name="xny")
+
+hip_w = sheet([[(-10.2 - (ix/3.0)*6.4, 5.3 + (-1.0 + iy/1.5)*(4.35 + (ix/3.0)*4.35), 13.16 - 2.41*(ix/3.0) + 0.72*pow_u(-1.0 + iy/1.5)*(ix/3.0)) for ix in range(4)] for iy in range(4)], t=0.22)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75) | group("dacheng/upper_roof")
+hip_e = sheet([[(10.2 + (ix/3.0)*6.4, 5.3 + (-1.0 + iy/1.5)*(4.35 + (ix/3.0)*4.35), 13.16 - 2.41*(ix/3.0) + 0.72*pow_u(-1.0 + iy/1.5)*(ix/3.0)) for ix in range(4)] for iy in range(4)], t=0.22)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75) | group("dacheng/upper_roof")
+
+# Upper Hip Ridges (垂脊/戗脊)
+upper_hip_sw = tube([(-10.2, 0.95, 13.25), (-13.4, -1.2, 12.10), (-16.5, -3.3, 11.45)], r=0.16) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+upper_hip_se = tube([(10.2, 0.95, 13.25), (13.4, -1.2, 12.10), (16.5, -3.3, 11.45)], r=0.16) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+upper_hip_nw = tube([(-10.2, 9.65, 13.25), (-13.4, 11.8, 12.10), (-16.5, 13.9, 11.45)], r=0.16) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+upper_hip_ne = tube([(10.2, 9.65, 13.25), (13.4, 11.8, 12.10), (16.5, 13.9, 11.45)], r=0.16) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
+
+# Main Ridge, Central Treasure Finial, Chiwen Dragon Finials & 5-Beast Corner Parade (走兽)
+main_ridge = box(20.8, 0.48, 0.56, at=(0, 5.3, 16.05))
+  | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65)
+  | group("dacheng/ridges")
+
+center_baozhu = cyl(0.20, 0.35, segs=12, at=(0, 5.3, 16.45))
+  | add(sphere(0.22, at=(0, 5.3, 16.75)))
+  | mat("gold_ornament", color=(0.82, 0.66, 0.24), metallic=0.72, roughness=0.34)
+  | group("dacheng/ridges")
+
+_chiwen = box(0.75, 0.44, 1.05)
+  | add(arc_tube(center=(0.15, 0, 0.75), rx=0.38, rz=0.45, start=-60, end=140, r=0.16))
+  | mat("gold_ornament", color=(0.68, 0.56, 0.28), metallic=0.45, roughness=0.42)
+chiwen_l = _chiwen | move(-10.1, 5.3, 16.45) | group("dacheng/ridges")
+chiwen_r = _chiwen | mirror(x) | move(10.1, 5.3, 16.45) | group("dacheng/ridges")
+
+_corner_fin = cone(0.16, 0.05, 0.52, segs=8) | rot(25, -25, 0) | mat("ridge_tile", color=(0.26, 0.27, 0.30), roughness=0.60)
+corner_finials = inst(_corner_fin, at=[(-16.5, -3.3, 11.45), (16.5, -3.3, 11.45), (-16.5, 13.9, 11.45), (16.5, 13.9, 11.45)], group="dacheng/ridges", name="corner_fin")
+
+_beast = box(0.18, 0.18, 0.28) | add(sphere(0.11, at=(0, 0, 0.16))) | mat("ridge_tile", color=(0.26, 0.27, 0.30), roughness=0.58)
+beasts_sw = inst(_beast, at=[(-15.7 + i*0.48, -2.75 + i*0.33, 11.62 + i*0.11) for i in range(4)], group="dacheng/ridges", name="bsw")
+beasts_se = inst(_beast, at=[(15.7 - i*0.48, -2.75 + i*0.33, 11.62 + i*0.11) for i in range(4)], group="dacheng/ridges", name="bse")
+beasts_nw = inst(_beast, at=[(-15.7 + i*0.48, 13.35 - i*0.33, 11.62 + i*0.11) for i in range(4)], group="dacheng/ridges", name="bnw")
+beasts_ne = inst(_beast, at=[(15.7 - i*0.48, 13.35 - i*0.33, 11.62 + i*0.11) for i in range(4)], group="dacheng/ridges", name="bne")

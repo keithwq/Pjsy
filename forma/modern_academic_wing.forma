@@ -1,0 +1,159 @@
+# Neo-Chinese Suzhou Academic Wing (3-story, hollow walkable ground floor)
+# Z-up, meters. Front facade faces -Y; rotate +/-90 deg in Three.js for East & West wings.
+
+# 1. Granite Plinth & Ground-Floor Wind-and-Rain Corridor (with Column Bases & Ceiling Louvers)
+plinth = box(30.6, 12.2, 0.55, at=(0, 0, 0.275))
+  | mat("granite_stone", color=(0.56, 0.56, 0.55), roughness=0.78)
+  | group("wing/base")
+
+corridor_deck = box(29.8, 3.2, 0.35, at=(0, -7.2, 0.175))
+  | mat("granite_stone", color=(0.60, 0.59, 0.58), roughness=0.76)
+  | group("wing/corridor")
+
+_c_base = box(0.46, 0.46, 0.24, z0=0.35) | mat("granite_stone", color=(0.54, 0.54, 0.52), roughness=0.78)
+corridor_bases = inst(_c_base, at=[(-13.5 + i*4.5, -8.5, 0) for i in range(7)], group="wing/corridor", name="cor_b")
+
+_c_post = box(0.28, 0.28, 3.4, z0=0.35) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.68, roughness=0.38)
+corridor_posts = inst(_c_post, at=[(-13.5 + i*4.5, -8.5, 0) for i in range(7)], group="wing/corridor", name="cor_p")
+
+corridor_canopy = box(30.2, 3.6, 0.28, at=(0, -7.2, 3.82))
+  | mat("timber_louver", color=(0.56, 0.35, 0.19), roughness=0.52)
+  | group("wing/corridor")
+_c_slat = box(0.10, 3.3, 0.12) | mat("timber_louver", color=(0.62, 0.40, 0.22), roughness=0.50)
+corridor_slats = inst(_c_slat, at=[(-14.0 + i*0.70, -7.2, 3.62) for i in range(41)], group="wing/corridor", name="cor_s")
+corridor_roof = sheet([[(-15.2 + ix*(30.4/8.0), -5.6 - (iy/2.0)*3.5, 4.55 - 0.65*(iy/2.0)) for ix in range(9)] for iy in range(3)], t=0.14)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
+  | group("wing/corridor")
+
+# 2. Hollow Ground Floor Walls (z in [0.55, 3.85]) + Solid Floors 2 & 3 (z in [3.85, 11.35])
+# Ground-floor perimeter walls leave open central 4.4m lobby doorway on -Y at x in [-2.2, 2.2]
+gf_wall_back = box(28.8, 0.36, 3.30, at=(0, 5.52, 2.20)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+gf_wall_w = box(0.38, 10.6, 3.30, at=(-14.21, 0.4, 2.20)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+gf_wall_e = box(0.38, 10.6, 3.30, at=(14.21, 0.4, 2.20)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+
+# Ground-floor front walls left & right with large clear glass windows and open center doorway
+gf_front_l = box(12.2, 0.30, 1.05, at=(-8.3, -4.75, 1.07)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+gf_front_r = box(12.2, 0.30, 1.05, at=(8.3, -4.75, 1.07)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+gf_header = box(28.8, 0.34, 0.60, at=(0, -4.75, 3.55)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("wing/body")
+
+# Open swung glass entrance doors at ground-floor center (with metal frames & steel push-bars)
+gf_door_l = box(1.9, 0.08, 2.65)
+  | rot(0, 0, 75) | move(-2.15, -3.85, 1.92)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.42, metallic=0.15, roughness=0.08) | group("wing/windows")
+gf_door_r = box(1.9, 0.08, 2.65)
+  | rot(0, 0, -75) | move(2.15, -3.85, 1.92)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.42, metallic=0.15, roughness=0.08) | group("wing/windows")
+
+# Transparent ground-floor glass bays with metal frames & projecting granite window sills
+_gf_glass = box(3.6, 0.08, 1.75) | mat("reflective_glass", color=(0.65, 0.80, 0.88), alpha=0.36, metallic=0.15, roughness=0.06)
+_gf_mullion = box(0.08, 0.14, 1.82) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.68, roughness=0.34)
+gf_glass_l = inst(_gf_glass, at=[(-11.25, -4.75, 2.45), (-6.75, -4.75, 2.45)], group="wing/windows", name="gfg_l")
+gf_glass_r = inst(_gf_glass, at=[(6.75, -4.75, 2.45), (11.25, -4.75, 2.45)], group="wing/windows", name="gfg_r")
+gf_mull_l = inst(_gf_mullion, at=[(-12.45,-4.75,2.45),(-11.25,-4.75,2.45),(-10.05,-4.75,2.45),(-7.95,-4.75,2.45),(-6.75,-4.75,2.45),(-5.55,-4.75,2.45)], group="wing/windows", name="gfm_l")
+gf_mull_r = inst(_gf_mullion, at=[(5.55,-4.75,2.45),(6.75,-4.75,2.45),(7.95,-4.75,2.45),(10.05,-4.75,2.45),(11.25,-4.75,2.45),(12.45,-4.75,2.45)], group="wing/windows", name="gfm_r")
+
+# Ceiling slab of ground floor + upper stories core (z in [3.85, 11.35])
+upper_core = box(28.8, 10.6, 7.50, at=(0, 0.4, 7.60))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84)
+  | group("wing/body")
+
+# Stepped Suzhou Matouqiang Gable Silhouettes + Stairwell Curtain Windows & Suzhou Lattice Vents on End Gables!
+def end_gable(x_pos) = box(0.45, 11.0, 11.4, at=(x_pos, 0.4, 6.25))
+  | add(box(0.45, 7.4, 1.35, at=(x_pos, 0.4, 12.55)))
+  | add(box(0.45, 3.8, 1.25, at=(x_pos, 0.4, 13.80)))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84)
+
+gable_w = end_gable(-14.55) | group("wing/body")
+gable_e = end_gable(14.55) | group("wing/body")
+
+_gcap = box(0.65, 11.2, 0.22, at=(-14.55, 0.4, 12.02))
+  | add(box(0.65, 7.6, 0.22, at=(-14.55, 0.4, 13.30)))
+  | add(box(0.65, 4.0, 0.22, at=(-14.55, 0.4, 14.50)))
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75)
+gcap_w = _gcap | group("wing/body")
+gcap_e = _gcap | mirror(x) | group("wing/body")
+
+# End-gable 3-story vertical stairwell glass windows + side classroom windows + AC cedar louver boxes!
+_gable_stair_frame = box(0.22, 2.25, 8.60)
+  | add(box(0.26, 2.28, 0.14, at=(0, 0, -2.5)))
+  | add(box(0.26, 2.28, 0.14, at=(0, 0, 0.0)))
+  | add(box(0.26, 2.28, 0.14, at=(0, 0, 2.5)))
+  | add(box(0.26, 0.12, 8.60, at=(0, -0.55, 0)))
+  | add(box(0.26, 0.12, 8.60, at=(0, 0.55, 0)))
+  | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+gable_stair_frames = inst(_gable_stair_frame, at=[(-14.72, 0.4, 5.85), (14.72, 0.4, 5.85)], group="wing/windows", name="gsf")
+
+_gable_stair_glass = box(0.10, 2.05, 8.35) | mat("reflective_glass", color=(0.24, 0.34, 0.42), metallic=0.22, roughness=0.07)
+gable_stair_glass = inst(_gable_stair_glass, at=[(-14.68, 0.4, 5.85), (14.68, 0.4, 5.85)], group="wing/windows", name="gsg")
+
+_gable_stair_glow = box(0.06, 1.95, 8.20) | mat("classroom_interior", color=(0.96, 0.88, 0.72), roughness=0.60, emissive=(0.95, 0.82, 0.56), emissive_strength=0.32)
+gable_stair_glow = inst(_gable_stair_glow, at=[(-14.62, 0.4, 5.85), (14.62, 0.4, 5.85)], group="wing/windows", name="gsi")
+
+_gable_side_win = box(0.20, 1.65, 1.85) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+_gable_side_glass = box(0.10, 1.45, 1.65) | mat("reflective_glass", color=(0.22, 0.32, 0.40), metallic=0.22, roughness=0.07)
+gable_side_wf = inst(_gable_side_win, at=[(-14.72,-2.7,5.65),(-14.72,3.5,5.65),(-14.72,-2.7,9.15),(-14.72,3.5,9.15),(14.72,-2.7,5.65),(14.72,3.5,5.65),(14.72,-2.7,9.15),(14.72,3.5,9.15)], group="wing/windows", name="gswf")
+gable_side_wg = inst(_gable_side_glass, at=[(-14.68,-2.7,5.65),(-14.68,3.5,5.65),(-14.68,-2.7,9.15),(-14.68,3.5,9.15),(14.68,-2.7,5.65),(14.68,3.5,5.65),(14.68,-2.7,9.15),(14.68,3.5,9.15)], group="wing/windows", name="gswg")
+
+# Suzhou Matouqiang Decorative Lattice Flower Window (漏花窗) + Cedar AC Louver Screens
+_leak_win = box(0.22, 1.25, 0.85) | add(box(0.24, 0.12, 0.85)) | add(box(0.24, 1.25, 0.12)) | mat("lattice_wood", color=(0.35, 0.16, 0.10), roughness=0.52)
+gable_leak_wins = inst(_leak_win, at=[(-14.72, 0.4, 12.55), (14.72, 0.4, 12.55)], group="wing/windows", name="glw")
+
+_ac_box = box(0.32, 1.20, 0.85) | mat("timber_louver", color=(0.56, 0.35, 0.19), roughness=0.52)
+gable_ac_boxes = inst(_ac_box, at=[(-14.76, -2.7, 3.85), (-14.76, 3.5, 3.85), (-14.76, -2.7, 7.35), (-14.76, 3.5, 7.35), (14.76, -2.7, 3.85), (14.76, 3.5, 3.85), (14.76, -2.7, 7.35), (14.76, 3.5, 7.35)], group="wing/louvers", name="gac")
+
+# 3. Recessed Reflective Classroom Windows with Mullion Grids & Granite Sills (Floors 2 & 3 Front; Floors 1-3 Back)
+_win_frame = box(3.4, 0.24, 2.25)
+  | add(box(0.08, 0.26, 2.15, at=(-0.60, 0, 0)))
+  | add(box(0.08, 0.26, 2.15, at=(0.60, 0, 0)))
+  | add(box(3.25, 0.26, 0.08, at=(0, 0, 0.35)))
+  | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+_win_sill = box(3.62, 0.38, 0.10) | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.72)
+_win_glass = box(3.15, 0.10, 2.0) | mat("reflective_glass", color=(0.22, 0.32, 0.40), metallic=0.22, roughness=0.07)
+_win_glow = box(3.05, 0.06, 1.9) | mat("classroom_interior", color=(0.96, 0.88, 0.72), roughness=0.60, emissive=(0.95, 0.82, 0.56), emissive_strength=0.28)
+
+win_frames_f2 = inst(_win_frame, at=[(-11.25 + ix*4.5, -4.92, 5.65) for ix in range(6)], group="wing/windows", name="wf_f2")
+win_frames_f3 = inst(_win_frame, at=[(-11.25 + ix*4.5, -4.92, 9.15) for ix in range(6)], group="wing/windows", name="wf_f3")
+win_sills_f2 = inst(_win_sill, at=[(-11.25 + ix*4.5, -4.96, 4.52) for ix in range(6)], group="wing/windows", name="ws_f2")
+win_sills_f3 = inst(_win_sill, at=[(-11.25 + ix*4.5, -4.96, 8.02) for ix in range(6)], group="wing/windows", name="ws_f3")
+win_glass_f2 = inst(_win_glass, at=[(-11.25 + ix*4.5, -4.88, 5.65) for ix in range(6)], group="wing/windows", name="wg_f2")
+win_glass_f3 = inst(_win_glass, at=[(-11.25 + ix*4.5, -4.88, 9.15) for ix in range(6)], group="wing/windows", name="wg_f3")
+win_glow_f2 = inst(_win_glow, at=[(-11.25 + ix*4.5, -4.80, 5.65) for ix in range(6)], group="wing/windows", name="wi_f2")
+win_glow_f3 = inst(_win_glow, at=[(-11.25 + ix*4.5, -4.80, 9.15) for ix in range(6)], group="wing/windows", name="wi_f3")
+
+win_frames_b1 = inst(_win_frame, at=[(-11.25 + ix*4.5, 5.72, 2.15) for ix in range(6)], group="wing/windows", name="wf_b1")
+win_frames_b2 = inst(_win_frame, at=[(-11.25 + ix*4.5, 5.72, 5.65) for ix in range(6)], group="wing/windows", name="wf_b2")
+win_frames_b3 = inst(_win_frame, at=[(-11.25 + ix*4.5, 5.72, 9.15) for ix in range(6)], group="wing/windows", name="wf_b3")
+win_sills_b1 = inst(_win_sill, at=[(-11.25 + ix*4.5, 5.76, 1.02) for ix in range(6)], group="wing/windows", name="ws_b1")
+win_sills_b2 = inst(_win_sill, at=[(-11.25 + ix*4.5, 5.76, 4.52) for ix in range(6)], group="wing/windows", name="ws_b2")
+win_sills_b3 = inst(_win_sill, at=[(-11.25 + ix*4.5, 5.76, 8.02) for ix in range(6)], group="wing/windows", name="ws_b3")
+win_glass_b1 = inst(_win_glass, at=[(-11.25 + ix*4.5, 5.68, 2.15) for ix in range(6)], group="wing/windows", name="wg_b1")
+win_glass_b2 = inst(_win_glass, at=[(-11.25 + ix*4.5, 5.68, 5.65) for ix in range(6)], group="wing/windows", name="wg_b2")
+win_glass_b3 = inst(_win_glass, at=[(-11.25 + ix*4.5, 5.68, 9.15) for ix in range(6)], group="wing/windows", name="wg_b3")
+win_glow_b1 = inst(_win_glow, at=[(-11.25 + ix*4.5, 5.62, 2.15) for ix in range(6)], group="wing/windows", name="wi_b1")
+win_glow_b2 = inst(_win_glow, at=[(-11.25 + ix*4.5, 5.62, 5.65) for ix in range(6)], group="wing/windows", name="wi_b2")
+win_glow_b3 = inst(_win_glow, at=[(-11.25 + ix*4.5, 5.62, 9.15) for ix in range(6)], group="wing/windows", name="wi_b3")
+
+# Vertical Warm Cedar Louver Fins, Rainwater Downspouts & Horizontal Floor Cornices
+_fin = box(0.14, 0.48, 10.6) | mat("timber_louver", color=(0.58, 0.36, 0.20), roughness=0.52)
+fins_f = inst(_fin, at=[(-13.5 + i*4.5, -5.05, 5.85) for i in range(7)], group="wing/louvers", name="wfin_f")
+_pipe = cyl(0.06, 10.8, segs=8, z0=0.55) | mat("dark_metal", color=(0.20, 0.21, 0.24), metallic=0.65, roughness=0.40)
+downspouts = inst(_pipe, at=[(-14.3, -4.92, 0), (14.3, -4.92, 0), (-14.3, 5.72, 0), (14.3, 5.72, 0)], group="wing/louvers", name="wdsp")
+cornice_1 = box(29.8, 11.6, 0.22, at=(0, 0.4, 3.85)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("wing/louvers")
+cornice_2 = box(29.8, 11.6, 0.22, at=(0, 0.4, 7.35)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("wing/louvers")
+cornice_3 = box(30.0, 11.8, 0.28, at=(0, 0.4, 11.25)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("wing/louvers")
+
+# 4. Pitched Neo-Chinese Dark-Tile Roof with Tile Ribs, Skylight Grid & Ridge Cap
+def p2(u) = u * u
+roof_s = sheet([[(-14.4 + ix*(28.8/8.0), 0.4 - (iy/3.0)*6.6, 14.35 - 3.10*(iy/3.0) + 0.20*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("wing/roof")
+roof_n = sheet([[(-14.4 + ix*(28.8/8.0), 0.4 + (iy/3.0)*6.6, 14.35 - 3.10*(iy/3.0) + 0.20*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("wing/roof")
+_w_rib_s = tube([(0, 0.4, 14.42), (0, -6.15, 11.34)], r=0.055) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.68)
+_w_rib_n = tube([(0, 0.4, 14.42), (0, 6.95, 11.34)], r=0.055) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.68)
+w_ribs_s = inst(_w_rib_s, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="wing/roof", name="wrs")
+w_ribs_n = inst(_w_rib_n, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="wing/roof", name="wrn")
+skylight_ridge = box(22.0, 0.85, 0.48, at=(0, 0.4, 14.52))
+  | mat("reflective_glass", color=(0.28, 0.38, 0.46), metallic=0.2, roughness=0.1)
+  | group("wing/roof")
+_sky_bar = box(0.10, 0.92, 0.54) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+sky_bars = inst(_sky_bar, at=[(-10.0 + i*2.0, 0.4, 14.55) for i in range(11)], group="wing/roof", name="skb")

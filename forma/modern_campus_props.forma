@@ -1,0 +1,118 @@
+# Modern Pingjiang Experimental School Props (6 cleanly grouped models)
+# Z-up, meters.
+
+# 1. Flag Raising Podium & 11.5m Stainless Flagpole ()
+flag_podium = box(6.4, 4.4, 0.30, z0=0.0)
+  | add(box(5.0, 3.2, 0.35, z0=0.30))
+  | mat("carved_marble", color=(0.82, 0.81, 0.79), roughness=0.58)
+  | group("modern/flag_podium")
+
+flag_plinth = cyl(0.28, 0.65, segs=16, z0=0.65)
+  | mat("granite_stone", color=(0.45, 0.45, 0.46), roughness=0.65)
+  | smooth(30)
+  | group("modern/flag_podium")
+
+flag_pole = cone(0.085, 0.045, 11.5, segs=14, z0=1.25)
+  | add(sphere(0.11, at=(0, 0, 12.82)))
+  | mat("brushed_steel", color=(0.82, 0.84, 0.88), metallic=0.90, roughness=0.22)
+  | smooth(35)
+  | group("modern/flag_podium")
+
+# 2. Regulation Basketball Hoop ()
+hoop_base = box(0.95, 1.35, 0.38, at=(0, -1.15, 0.19))
+  | mat("dark_metal", color=(0.16, 0.20, 0.28), metallic=0.65, roughness=0.40)
+  | group("modern/basketball_hoop")
+
+hoop_arm = tube([(0, -1.15, 0.35), (0, -1.15, 3.15), (0, -0.25, 3.45), (0, 0.0, 3.35)], r=0.09)
+  | mat("dark_metal", color=(0.18, 0.22, 0.30), metallic=0.70, roughness=0.35)
+  | smooth(25)
+  | group("modern/basketball_hoop")
+
+hoop_board = box(1.80, 0.05, 1.05, at=(0, 0.12, 3.42))
+  | mat("reflective_glass", color=(0.75, 0.86, 0.92), alpha=0.45, metallic=0.1, roughness=0.08)
+  | group("modern/basketball_hoop")
+
+hoop_rim = torus(0.225, 0.022, at=(0, 0.42, 3.05))
+  | mat("orange_sport", color=(0.90, 0.32, 0.10), metallic=0.4, roughness=0.4)
+  | smooth(30)
+  | group("modern/basketball_hoop")
+
+# 3. Neo-Chinese Campus Garden Lamp ()
+lamp_pole = box(0.24, 0.24, 0.40, z0=0.0)
+  | add(cyl(0.055, 3.20, segs=10, z0=0.40))
+  | mat("dark_metal", color=(0.20, 0.20, 0.22), metallic=0.70, roughness=0.38)
+  | smooth(25)
+  | group("modern/campus_lamp")
+
+lamp_head = box(0.32, 0.32, 0.42, z0=3.60)
+  | mat("lantern_silk", color=(1.0, 0.92, 0.72), roughness=0.35, emissive=(1.0, 0.82, 0.50), emissive_strength=1.5)
+  | group("modern/campus_lamp")
+
+lamp_cap = cone(0.32, 0.05, 0.18, segs=4, rot=(0, 0, 45), z0=4.02)
+  | mat("dark_metal", color=(0.18, 0.19, 0.21), metallic=0.72, roughness=0.35)
+  | group("modern/campus_lamp")
+
+# 4. Courtyard Granite & Teak Bench ()
+bench_legs = box(0.14, 0.44, 0.40, at=(-0.68, 0, 0.20))
+  | add(box(0.14, 0.44, 0.40, at=(0.68, 0, 0.20)))
+  | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
+  | group("modern/bench")
+
+bench_seat = box(1.75, 0.46, 0.07, at=(0, 0, 0.43))
+  | add(box(1.75, 0.06, 0.38, at=(0, 0.20, 0.68)))
+  | mat("timber_louver", color=(0.56, 0.35, 0.19), roughness=0.52)
+  | group("modern/bench")
+
+# 5. Suzhou Heritage Monument Stele ()
+heritage_base = box(1.65, 0.85, 0.35, z0=0.0)
+  | mat("granite_stone", color=(0.48, 0.48, 0.48), roughness=0.78)
+  | group("modern/heritage_stele")
+
+heritage_slab = box(1.15, 0.24, 1.55, z0=0.35)
+  | bevel(top_rim, 0.06, segs=2)
+  | mat("carved_marble", color=(0.66, 0.66, 0.65), roughness=0.65)
+  | group("modern/heritage_stele")
+
+# 6. Suzhou-Eave Campus Bulletin Board ()
+board_legs = box(0.12, 0.12, 2.35, at=(-1.45, 0, 1.175))
+  | add(box(0.12, 0.12, 2.35, at=(1.45, 0, 1.175)))
+  | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.70, roughness=0.38)
+  | group("modern/info_board")
+
+board_frame = box(2.85, 0.18, 1.35, at=(0, 0, 1.55))
+  | mat("timber_louver", color=(0.50, 0.30, 0.16), roughness=0.48)
+  | group("modern/info_board")
+
+board_face = box(2.60, 0.22, 1.12, at=(0, 0, 1.55))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.55)
+  | group("modern/info_board")
+
+board_roof = sheet([[(-1.75 + ix*(3.5/4.0), -0.45 + iy*(0.90/2.0), 2.65 - 0.30*abs(-1.0 + iy)) for ix in range(5)] for iy in range(3)], t=0.10)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
+  | group("modern/info_board")
+
+# 7. Regulation Soccer Goal Frame for North Sports Field
+goal_posts = cyl(0.055, 2.20, segs=10, at=(-2.6, 0, 1.10))
+  | add(cyl(0.055, 2.20, segs=10, at=(2.6, 0, 1.10)))
+  | add(cyl(0.055, 5.30, segs=10, at=(0, 0, 2.20)) | rot(0, 90, 0))
+  | add(cyl(0.04, 1.35, segs=8, at=(-2.6, 0.65, 2.15)) | rot(90, 0, 0))
+  | add(cyl(0.04, 1.35, segs=8, at=(2.6, 0.65, 2.15)) | rot(90, 0, 0))
+  | add(cyl(0.04, 2.20, segs=8, at=(-2.6, 1.30, 1.10)))
+  | add(cyl(0.04, 2.20, segs=8, at=(2.6, 1.30, 1.10)))
+  | add(cyl(0.04, 5.25, segs=8, at=(0, 1.30, 0.05)) | rot(0, 90, 0))
+  | mat("shirt_white", color=(0.94, 0.94, 0.92), roughness=0.38)
+  | group("modern/soccer_goal")
+
+# 8. Twin-Chamber Campus Sorting Trash Bin
+bin_body = box(0.76, 0.38, 0.84, z0=0.0)
+  | mat("dark_metal", color=(0.24, 0.27, 0.31), metallic=0.58, roughness=0.40)
+  | group("modern/trash_bin")
+bin_cap = box(0.80, 0.42, 0.08, z0=0.84)
+  | mat("timber_louver", color=(0.56, 0.36, 0.20), roughness=0.52)
+  | group("modern/trash_bin")
+
+# 9. Century Ginkgo Protection Plaque Post
+tree_sign_post = cyl(0.025, 0.68, segs=8, z0=0.0)
+  | add(box(0.42, 0.06, 0.28, at=(0, 0, 0.72)) | rot(-28, 0, 0))
+  | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.65, roughness=0.38)
+  | group("modern/tree_sign")

@@ -1,0 +1,56 @@
+# Chinese Commuter Electric Bicycle / Scooter (中式电动自行车 · 家长接送专用)
+# Z-up, meters. Front faces -Y, wheels flush on z=0.0, strictly watertight.
+
+# 1. Front & Rear Rubber Tires + Alloy Hubs
+_wheel_tire = cyl(0.24, 0.09, segs=16) | rot(0, 90, 0) | mat("ebike_tire", color=(0.12, 0.12, 0.13), roughness=0.84) | smooth(30)
+_wheel_hub = cyl(0.13, 0.10, segs=12) | rot(0, 90, 0) | mat("brushed_steel", color=(0.76, 0.78, 0.80), metallic=0.82, roughness=0.28) | smooth(30)
+
+wheel_f = _wheel_tire | move(0, -0.58, 0.24) | group("ebike/parts")
+wheel_r = _wheel_tire | move(0, 0.56, 0.24) | group("ebike/parts")
+hub_f = _wheel_hub | move(0, -0.58, 0.24) | group("ebike/parts")
+hub_r = _wheel_hub | move(0, 0.56, 0.24) | group("ebike/parts")
+
+# 2. Painted Scooter Shell: Curved Front Apron, Step-Through Footboard, Rear Body & Storage Tailbox
+# Grouped under ebike/body so Three.js InstancedMesh can tint multi-color paints (cream/lake-blue/charcoal/crimson)
+front_apron = box(0.36, 0.14, 0.62, at=(0, -0.45, 0.62)) | rot(14, 0, 0)
+  | add(box(0.28, 0.26, 0.14, at=(0, -0.55, 0.44)))
+  | mat("ebike_body", color=(0.94, 0.93, 0.90), roughness=0.32, metallic=0.18)
+  | group("ebike/body")
+
+footboard = box(0.34, 0.56, 0.12, at=(0, -0.10, 0.28))
+  | mat("ebike_body", color=(0.94, 0.93, 0.90), roughness=0.34, metallic=0.16)
+  | group("ebike/body")
+
+rear_fairing = box(0.36, 0.68, 0.34, at=(0, 0.42, 0.56))
+  | mat("ebike_body", color=(0.94, 0.93, 0.90), roughness=0.32, metallic=0.18)
+  | group("ebike/body")
+
+tailbox = box(0.34, 0.30, 0.26, at=(0, 0.82, 0.82))
+  | mat("ebike_body", color=(0.94, 0.93, 0.90), roughness=0.34, metallic=0.18)
+  | group("ebike/body")
+
+# 3. Dual Cushioned Seat + Rear Child Backrest Pad
+seat_main = box(0.30, 0.62, 0.10, at=(0, 0.36, 0.76))
+  | add(box(0.26, 0.08, 0.22, at=(0, 0.67, 0.88)))
+  | mat("ebike_seat", color=(0.24, 0.18, 0.14), roughness=0.72)
+  | group("ebike/parts")
+
+# 4. Steering Stem, Handlebars, Mirrors, Front Basket, Fork & Kickstand
+fork_and_stem = cyl(0.032, 0.68, segs=8, at=(0, -0.48, 0.62)) | rot(14, 0, 0)
+  | add(cyl(0.022, 0.58, segs=8, at=(0, -0.42, 0.96)) | rot(0, 90, 0))
+  | add(cyl(0.018, 0.34, segs=6, at=(-0.16, 0.12, 0.14)) | rot(0, 28, 0))
+  | mat("dark_metal", color=(0.20, 0.21, 0.24), metallic=0.76, roughness=0.36)
+  | group("ebike/parts")
+
+front_basket = box(0.30, 0.22, 0.20, at=(0, -0.62, 0.74))
+  | mat("dark_metal", color=(0.22, 0.24, 0.28), metallic=0.68, roughness=0.40)
+  | group("ebike/parts")
+
+# 5. Round LED Headlight & Safety Helmet on Handlebar/Basket
+headlight = cyl(0.072, 0.06, segs=12, at=(0, -0.54, 0.92)) | rot(90, 0, 0)
+  | mat("lantern_silk", color=(1.0, 0.96, 0.85), emissive=(1.0, 0.92, 0.74), emissive_strength=1.2)
+  | smooth(30) | group("ebike/parts")
+
+helmet = sphere(0.115) | scale(1.0, 1.12, 0.88) | move(0.0, -0.62, 0.88)
+  | mat("ebike_helmet", color=(0.90, 0.72, 0.18), roughness=0.30, metallic=0.10)
+  | smooth(30) | group("ebike/parts")

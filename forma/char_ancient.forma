@@ -1,0 +1,211 @@
+# Articulated Ming Dynasty (Jiajing 1541) Changzhou County School Teacher & Student
+# Z-up, meters. Front faces -Y (exports to +Z in Three.js).
+# Teacher (Ming Jiaoyu / County Education Officer) at x=-1.2 (~1.76m)
+# Student (Ming Shengyuan / County Scholar) at x=+1.2 (~1.68m)
+# Authentic Ming attire: Wushamao + Yuanlingpao + Mandarin Rank Badge (teacher);
+# Wangjin + Sifang Pingdingjin square scholar cap + jade-celadon wide-sleeve Lanshan with black trim (student).
+# Zero Qing braids or skullcaps. Full 10-bone hierarchy for elbow & knee articulation.
+
+def oval(cx, cy, rx, ry, n=12) = [(cx + rx * cos(2*pi*i/n), cy + ry * sin(2*pi*i/n)) for i in range(n)]
+
+# ================= MING ANCIENT TEACHER (~1.76m) =================
+# Head: sculpted face cranium (face_skin), 3D nose bridge/tip, ears, neck, hair, Wushamao hat & hat wings, Ming beard
+at_face = sphere(0.098) | scale(0.92, 0.98, 1.12) | move(-1.2, 0, 1.58)
+  | mat("face_skin", color=(0.88, 0.73, 0.61), roughness=0.66) | smooth(48) | group("ancient_teacher/head")
+
+at_nose = box(0.022, 0.028, 0.036) | bevel(all, 0.008) | rot(12, 0, 0) | move(-1.2, -0.094, 1.575)
+  | mat("skin_warm", color=(0.86, 0.70, 0.58), roughness=0.68) | smooth(30) | group("ancient_teacher/head")
+
+at_neck_ears = cyl(0.044, 0.12, segs=12, at=(-1.2, 0.005, 1.43))
+  | add(sphere(0.024) | scale(0.55, 0.80, 1.25) | move(-1.292, 0.01, 1.575))
+  | add(sphere(0.024) | scale(0.55, 0.80, 1.25) | move(-1.108, 0.01, 1.575))
+  | mat("skin_warm", color=(0.86, 0.70, 0.58), roughness=0.68) | smooth(35) | group("ancient_teacher/head")
+
+at_hair_cap = sphere(0.096) | scale(0.95, 1.02, 0.96) | move(-1.2, 0.018, 1.60)
+  | mat("hair_black", color=(0.12, 0.11, 0.11), roughness=0.86) | smooth(40) | group("ancient_teacher/head")
+
+# Ming Wushamao (Black Gauze Official Cap) with stepped back crown + twin horizontal swept wings
+at_hat_front = cyl(0.106, 0.072, segs=18, at=(-1.2, 0.008, 1.655))
+  | mat("cloth_dark", color=(0.10, 0.10, 0.12), roughness=0.78) | smooth(35) | group("ancient_teacher/head")
+at_hat_rear = cyl(0.094, 0.088, segs=16, at=(-1.2, 0.036, 1.695))
+  | mat("cloth_dark", color=(0.09, 0.09, 0.11), roughness=0.78) | smooth(35) | group("ancient_teacher/head")
+at_hat_wing_l = box(0.19, 0.045, 0.010) | bevel(all, 0.003) | rot(0, -4, -10) | move(-1.375, 0.055, 1.665)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.14), roughness=0.74) | group("ancient_teacher/head")
+at_hat_wing_r = box(0.19, 0.045, 0.010) | bevel(all, 0.003) | rot(0, 4, 10) | move(-1.025, 0.055, 1.665)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.14), roughness=0.74) | group("ancient_teacher/head")
+
+at_beard = cone(0.020, 0.004, 0.12, segs=10) | rot(175, 0, 0) | move(-1.2, -0.070, 1.475)
+  | mat("hair_silver", color=(0.36, 0.35, 0.34), roughness=0.84) | smooth(35) | group("ancient_teacher/head")
+
+# Torso: Ming Yuanlingpao (Round-Collar Official Robe) + White Collar Trim + Chest Mandarin Rank Badge + Gold-Plaque Belt
+at_torso = loft([
+  (0.76, oval(-1.2, 0, 0.225, 0.165, 16)),
+  (1.01, oval(-1.2, 0, 0.185, 0.138, 16)),
+  (1.26, oval(-1.2, 0, 0.215, 0.142, 16)),
+  (1.40, oval(-1.2, 0, 0.128, 0.098, 16))
+], segs=16)
+  | mat("ming_official_robe", color=(0.14, 0.34, 0.38), roughness=0.80) | smooth(48) | group("ancient_teacher/torso")
+
+at_collar = torus(0.088, 0.018, segs=16) | rot(10, 0, 0) | move(-1.2, -0.01, 1.39)
+  | mat("shirt_white", color=(0.94, 0.93, 0.89), roughness=0.78) | smooth(35) | group("ancient_teacher/torso")
+
+at_badge = box(0.17, 0.016, 0.17, at=(-1.2, -0.144, 1.24)) | bevel(all, 0.004)
+  | mat("ming_rank_badge", color=(0.86, 0.72, 0.34), roughness=0.58) | group("ancient_teacher/torso")
+
+at_belt = cyl(0.195, 0.048, segs=16, at=(-1.2, 0, 1.01))
+  | mat("gold_ornament", color=(0.76, 0.62, 0.28), metallic=0.55, roughness=0.38) | smooth(35) | group("ancient_teacher/torso")
+
+# Articulated Arms (Shoulder sphere -> Upper Arm -> Elbow sphere; Forearm -> Wide Sleeve + Hand + Folding Fan)
+at_uarm_l = sphere(0.068, at=(-1.41, 0, 1.35))
+  | add(loft([(1.09, oval(-1.43, 0, 0.072, 0.068, 12)), (1.35, oval(-1.41, 0, 0.064, 0.062, 12))], segs=12))
+  | add(sphere(0.066, at=(-1.43, 0, 1.09)))
+  | mat("ming_official_robe", color=(0.14, 0.34, 0.38), roughness=0.80) | smooth(45) | group("ancient_teacher/upper_arm_l")
+
+at_farm_l = sphere(0.064, at=(-1.43, 0, 1.09))
+  | add(loft([(0.86, oval(-1.44, 0, 0.098, 0.082, 12)), (1.09, oval(-1.43, 0, 0.070, 0.068, 12))], segs=12))
+  | mat("ming_official_robe", color=(0.14, 0.34, 0.38), roughness=0.80) | smooth(45) | group("ancient_teacher/forearm_l")
+at_hand_l = sphere(0.036) | scale(0.85, 0.95, 1.25) | move(-1.44, -0.015, 0.835)
+  | mat("skin_warm", color=(0.86, 0.70, 0.58), roughness=0.68) | smooth(35) | group("ancient_teacher/forearm_l")
+
+at_uarm_r = sphere(0.068, at=(-0.99, 0, 1.35))
+  | add(loft([(1.09, oval(-0.97, 0, 0.072, 0.068, 12)), (1.35, oval(-0.99, 0, 0.064, 0.062, 12))], segs=12))
+  | add(sphere(0.066, at=(-0.97, 0, 1.09)))
+  | mat("ming_official_robe", color=(0.14, 0.34, 0.38), roughness=0.80) | smooth(45) | group("ancient_teacher/upper_arm_r")
+
+at_farm_r = sphere(0.064, at=(-0.97, 0, 1.09))
+  | add(loft([(0.86, oval(-0.96, 0, 0.098, 0.082, 12)), (1.09, oval(-0.97, 0, 0.070, 0.068, 12))], segs=12))
+  | mat("ming_official_robe", color=(0.14, 0.34, 0.38), roughness=0.80) | smooth(45) | group("ancient_teacher/forearm_r")
+at_hand_r = sphere(0.036) | scale(0.85, 0.95, 1.25) | move(-0.96, -0.015, 0.835)
+  | mat("skin_warm", color=(0.86, 0.70, 0.58), roughness=0.68) | smooth(35) | group("ancient_teacher/forearm_r")
+at_fan = box(0.022, 0.22, 0.034) | bevel(all, 0.005) | rot(14, 0, 0) | move(-0.96, -0.10, 0.81)
+  | mat("gold_ornament", color=(0.84, 0.76, 0.54), roughness=0.55) | group("ancient_teacher/forearm_r")
+
+# Articulated Legs (Hip sphere -> Thigh -> Knee sphere; Shin -> White-Soled Black Zao Boot)
+at_thigh_l = sphere(0.092, at=(-1.29, 0, 0.81))
+  | add(loft([(0.44, oval(-1.29, 0, 0.094, 0.100, 12)), (0.81, oval(-1.29, 0, 0.104, 0.108, 12))], segs=12))
+  | add(sphere(0.088, at=(-1.29, 0, 0.44)))
+  | mat("ming_official_robe", color=(0.12, 0.30, 0.34), roughness=0.82) | smooth(45) | group("ancient_teacher/thigh_l")
+
+at_shin_l = sphere(0.084, at=(-1.29, 0, 0.44))
+  | add(loft([(0.065, oval(-1.29, 0, 0.082, 0.090, 12)), (0.44, oval(-1.29, 0, 0.092, 0.098, 12))], segs=12))
+  | mat("ming_official_robe", color=(0.12, 0.30, 0.34), roughness=0.82) | smooth(45) | group("ancient_teacher/shin_l")
+at_boot_l = box(0.098, 0.20, 0.056) | bevel(top_rim, 0.022) | move(-1.29, -0.032, 0.046)
+  | mat("cloth_dark", color=(0.10, 0.10, 0.12), roughness=0.78) | group("ancient_teacher/shin_l")
+at_sole_l = box(0.102, 0.206, 0.020) | bevel(all, 0.004) | move(-1.29, -0.032, 0.010)
+  | mat("shirt_white", color=(0.90, 0.89, 0.85), roughness=0.84) | group("ancient_teacher/shin_l")
+
+at_thigh_r = sphere(0.092, at=(-1.11, 0, 0.81))
+  | add(loft([(0.44, oval(-1.11, 0, 0.094, 0.100, 12)), (0.81, oval(-1.11, 0, 0.104, 0.108, 12))], segs=12))
+  | add(sphere(0.088, at=(-1.11, 0, 0.44)))
+  | mat("ming_official_robe", color=(0.12, 0.30, 0.34), roughness=0.82) | smooth(45) | group("ancient_teacher/thigh_r")
+
+at_shin_r = sphere(0.084, at=(-1.11, 0, 0.44))
+  | add(loft([(0.065, oval(-1.11, 0, 0.082, 0.090, 12)), (0.44, oval(-1.11, 0, 0.092, 0.098, 12))], segs=12))
+  | mat("ming_official_robe", color=(0.12, 0.30, 0.34), roughness=0.82) | smooth(45) | group("ancient_teacher/shin_r")
+at_boot_r = box(0.098, 0.20, 0.056) | bevel(top_rim, 0.022) | move(-1.11, -0.032, 0.046)
+  | mat("cloth_dark", color=(0.10, 0.10, 0.12), roughness=0.78) | group("ancient_teacher/shin_r")
+at_sole_r = box(0.102, 0.206, 0.020) | bevel(all, 0.004) | move(-1.11, -0.032, 0.010)
+  | mat("shirt_white", color=(0.90, 0.89, 0.85), roughness=0.84) | group("ancient_teacher/shin_r")
+
+
+# ================= MING ANCIENT STUDENT / SHENGYUAN (~1.68m) =================
+as_face = sphere(0.094) | scale(0.92, 0.98, 1.11) | move(1.2, 0, 1.50)
+  | mat("face_skin", color=(0.90, 0.75, 0.63), roughness=0.64) | smooth(48) | group("ancient_student/head")
+
+as_nose = box(0.020, 0.025, 0.032) | bevel(all, 0.007) | rot(12, 0, 0) | move(1.2, -0.090, 1.495)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(30) | group("ancient_student/head")
+
+as_neck_ears = cyl(0.041, 0.11, segs=12, at=(1.2, 0.005, 1.36))
+  | add(sphere(0.022) | scale(0.55, 0.80, 1.25) | move(1.112, 0.01, 1.495))
+  | add(sphere(0.022) | scale(0.55, 0.80, 1.25) | move(1.288, 0.01, 1.495))
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("ancient_student/head")
+
+# Ming full hair & Wangjin hairband + Sifang Pingdingjin (Square-Cornered Black Scholar Cap)
+as_hair_back = sphere(0.095) | scale(0.96, 1.02, 0.95) | move(1.2, 0.018, 1.525)
+  | mat("hair_black", color=(0.10, 0.09, 0.09), roughness=0.84) | smooth(40) | group("ancient_student/head")
+
+as_wangjin = cyl(0.098, 0.026, segs=16, at=(1.2, 0.008, 1.565))
+  | mat("cloth_dark", color=(0.12, 0.12, 0.14), roughness=0.80) | smooth(30) | group("ancient_student/head")
+
+# Tall crisp square-profile Ming Fangjin cap
+as_fangjin = box(0.185, 0.195, 0.155) | bevel(all, 0.016, segs=2) | rot(-5, 0, 0) | move(1.2, 0.015, 1.655)
+  | add(box(0.196, 0.205, 0.028) | bevel(all, 0.008) | rot(-5, 0, 0) | move(1.2, 0.015, 1.725))
+  | mat("cloth_dark", color=(0.11, 0.11, 0.13), roughness=0.80) | group("ancient_student/head")
+
+# Torso: Pale Jade-Celadon Ming Lanshan / Daopao + Black Zao-yuan Cross Collar Trim + Silk Sash
+as_torso = loft([
+  (0.72, oval(1.2, 0, 0.205, 0.148, 16)),
+  (0.98, oval(1.2, 0, 0.158, 0.122, 16)),
+  (1.23, oval(1.2, 0, 0.192, 0.130, 16)),
+  (1.34, oval(1.2, 0, 0.118, 0.092, 16))
+], segs=16)
+  | mat("ming_scholar_robe", color=(0.60, 0.74, 0.70), roughness=0.80) | smooth(48) | group("ancient_student/torso")
+
+# Authentic Ming Jiaoling Youren (Cross-Collar Right-Overlap) with Black Trim & Inner White Collar
+as_lapel_l = box(0.026, 0.022, 0.22) | rot(8, 0, -28) | move(1.16, -0.106, 1.24)
+  | add(box(0.026, 0.022, 0.22) | rot(8, 0, 28) | move(1.24, -0.106, 1.24))
+  | mat("cloth_dark", color=(0.12, 0.13, 0.16), roughness=0.82) | group("ancient_student/torso")
+
+as_inner_collar = torus(0.078, 0.016, segs=16) | rot(10, 0, 0) | move(1.2, -0.012, 1.335)
+  | mat("shirt_white", color=(0.94, 0.93, 0.90), roughness=0.80) | smooth(35) | group("ancient_student/torso")
+
+as_sash = cyl(0.162, 0.044, segs=16, at=(1.2, 0, 0.98))
+  | add(box(0.045, 0.014, 0.24, at=(1.15, -0.155, 0.85)))
+  | add(box(0.045, 0.014, 0.22, at=(1.22, -0.155, 0.86)))
+  | mat("cloth_dark", color=(0.14, 0.16, 0.24), roughness=0.82) | smooth(35) | group("ancient_student/torso")
+
+# Articulated Arms (Shoulder sphere -> Upper Arm -> Elbow sphere; Forearm -> Wide Sleeve + Hand + Thread-Bound Book)
+as_uarm_l = sphere(0.060, at=(1.01, 0, 1.29))
+  | add(loft([(1.04, oval(0.99, 0, 0.064, 0.060, 12)), (1.29, oval(1.01, 0, 0.056, 0.054, 12))], segs=12))
+  | add(sphere(0.058, at=(0.99, 0, 1.04)))
+  | mat("ming_scholar_robe", color=(0.60, 0.74, 0.70), roughness=0.80) | smooth(45) | group("ancient_student/upper_arm_l")
+
+as_farm_l = sphere(0.056, at=(0.99, 0, 1.04))
+  | add(loft([(0.82, oval(0.98, 0, 0.088, 0.074, 12)), (1.04, oval(0.99, 0, 0.062, 0.060, 12))], segs=12))
+  | mat("ming_scholar_robe", color=(0.60, 0.74, 0.70), roughness=0.80) | smooth(45) | group("ancient_student/forearm_l")
+as_cuff_l = cyl(0.084, 0.022, segs=12, at=(0.98, 0, 0.83))
+  | mat("cloth_dark", color=(0.12, 0.13, 0.16), roughness=0.82) | group("ancient_student/forearm_l")
+as_hand_l = sphere(0.032) | scale(0.85, 0.95, 1.22) | move(0.98, -0.015, 0.80)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("ancient_student/forearm_l")
+as_book = box(0.036, 0.16, 0.22) | bevel(all, 0.005) | move(0.955, -0.07, 0.81)
+  | mat("cloth_indigo", color=(0.16, 0.24, 0.44), roughness=0.78) | group("ancient_student/forearm_l")
+
+as_uarm_r = sphere(0.060, at=(1.39, 0, 1.29))
+  | add(loft([(1.04, oval(1.41, 0, 0.064, 0.060, 12)), (1.29, oval(1.39, 0, 0.056, 0.054, 12))], segs=12))
+  | add(sphere(0.058, at=(1.41, 0, 1.04)))
+  | mat("ming_scholar_robe", color=(0.60, 0.74, 0.70), roughness=0.80) | smooth(45) | group("ancient_student/upper_arm_r")
+
+as_farm_r = sphere(0.056, at=(1.41, 0, 1.04))
+  | add(loft([(0.82, oval(1.42, 0, 0.088, 0.074, 12)), (1.04, oval(1.41, 0, 0.062, 0.060, 12))], segs=12))
+  | mat("ming_scholar_robe", color=(0.60, 0.74, 0.70), roughness=0.80) | smooth(45) | group("ancient_student/forearm_r")
+as_cuff_r = cyl(0.084, 0.022, segs=12, at=(1.42, 0, 0.83))
+  | mat("cloth_dark", color=(0.12, 0.13, 0.16), roughness=0.82) | group("ancient_student/forearm_r")
+as_hand_r = sphere(0.032) | scale(0.85, 0.95, 1.22) | move(1.42, -0.015, 0.80)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("ancient_student/forearm_r")
+
+# Articulated Legs (Hip sphere -> Thigh -> Knee sphere; Shin -> White-Soled Black Scholar Shoe)
+as_thigh_l = sphere(0.082, at=(1.12, 0, 0.75))
+  | add(loft([(0.41, oval(1.12, 0, 0.084, 0.090, 12)), (0.75, oval(1.12, 0, 0.094, 0.098, 12))], segs=12))
+  | add(sphere(0.078, at=(1.12, 0, 0.41)))
+  | mat("ming_scholar_robe", color=(0.56, 0.70, 0.66), roughness=0.82) | smooth(45) | group("ancient_student/thigh_l")
+
+as_shin_l = sphere(0.074, at=(1.12, 0, 0.41))
+  | add(loft([(0.060, oval(1.12, 0, 0.072, 0.080, 12)), (0.41, oval(1.12, 0, 0.082, 0.088, 12))], segs=12))
+  | mat("ming_scholar_robe", color=(0.56, 0.70, 0.66), roughness=0.82) | smooth(45) | group("ancient_student/shin_l")
+as_shoe_l = box(0.090, 0.185, 0.048) | bevel(top_rim, 0.020) | move(1.12, -0.028, 0.040)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.13), roughness=0.80) | group("ancient_student/shin_l")
+as_sole_l = box(0.094, 0.190, 0.018) | bevel(all, 0.004) | move(1.12, -0.028, 0.009)
+  | mat("shirt_white", color=(0.90, 0.89, 0.86), roughness=0.84) | group("ancient_student/shin_l")
+
+as_thigh_r = sphere(0.082, at=(1.28, 0, 0.75))
+  | add(loft([(0.41, oval(1.28, 0, 0.084, 0.090, 12)), (0.75, oval(1.28, 0, 0.094, 0.098, 12))], segs=12))
+  | add(sphere(0.078, at=(1.28, 0, 0.41)))
+  | mat("ming_scholar_robe", color=(0.56, 0.70, 0.66), roughness=0.82) | smooth(45) | group("ancient_student/thigh_r")
+
+as_shin_r = sphere(0.074, at=(1.28, 0, 0.41))
+  | add(loft([(0.060, oval(1.28, 0, 0.072, 0.080, 12)), (0.41, oval(1.28, 0, 0.082, 0.088, 12))], segs=12))
+  | mat("ming_scholar_robe", color=(0.56, 0.70, 0.66), roughness=0.82) | smooth(45) | group("ancient_student/shin_r")
+as_shoe_r = box(0.090, 0.185, 0.048) | bevel(top_rim, 0.020) | move(1.28, -0.028, 0.040)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.13), roughness=0.80) | group("ancient_student/shin_r")
+as_sole_r = box(0.094, 0.190, 0.018) | bevel(all, 0.004) | move(1.28, -0.028, 0.009)
+  | mat("shirt_white", color=(0.90, 0.89, 0.86), roughness=0.84) | group("ancient_student/shin_r")

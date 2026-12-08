@@ -1,0 +1,59 @@
+# ()  Five-Bay Ceremonial Gate Hall between Panchi Bridge and Dacheng Courtyard
+# Z-up, meters. Front faces -Y (South). Open central passage!
+
+plinth = box(19.2, 8.2, 0.58, at=(0, 0, 0.29))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.80)
+  | group("gate/plinth")
+
+_step = box(5.4, 0.40, 0.16) | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.78)
+steps_s = inst(_step, at=[(0, -4.25 - i*0.38, 0.48 - i*0.16) for i in range(3)], group="gate/plinth", name="gst_s")
+steps_n = inst(_step, at=[(0, 4.25 + i*0.38, 0.48 - i*0.16) for i in range(3)], group="gate/plinth", name="gst_n")
+
+# Columns (5 open bays with Granite Plinths)
+_gplinth = cyl(0.30, 0.14, segs=12, z0=0.58) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.74) | smooth(30)
+_col = cone(0.22, 0.19, 3.75, segs=14, z0=0.70) | mat("vermilion_wood", color=(0.55, 0.14, 0.11), roughness=0.44) | smooth(35)
+plinths_f = inst(_gplinth, at=[(-8.4,-3.2,0), (-5.0,-3.2,0), (-1.8,-3.2,0), (1.8,-3.2,0), (5.0,-3.2,0), (8.4,-3.2,0)], group="gate/columns", name="gpl_f")
+cols_f = inst(_col, at=[(-8.4,-3.2,0), (-5.0,-3.2,0), (-1.8,-3.2,0), (1.8,-3.2,0), (5.0,-3.2,0), (8.4,-3.2,0)], group="gate/columns", name="gcol_f")
+cols_r = inst(_col, at=[(-8.4,3.2,0), (-5.0,3.2,0), (-1.8,3.2,0), (1.8,3.2,0), (5.0,3.2,0), (8.4,3.2,0)], group="gate/columns", name="gcol_r")
+
+# Side walls & flanking lattice wings with horizontal mullions & central granite threshold
+wall_w = box(0.32, 6.6, 3.75, at=(-8.4, 0, 2.45)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("gate/walls")
+wall_e = box(0.32, 6.6, 3.75, at=(8.4, 0, 2.45)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("gate/walls")
+wing_l = box(6.4, 0.26, 3.55, at=(-5.1, 0, 2.35)) | mat("lattice_wood", color=(0.35, 0.13, 0.09), roughness=0.52) | group("gate/walls")
+wing_r = box(6.4, 0.26, 3.55, at=(5.1, 0, 2.35)) | mat("lattice_wood", color=(0.35, 0.13, 0.09), roughness=0.52) | group("gate/walls")
+gate_threshold = box(3.6, 0.24, 0.16, at=(0, 0, 0.66)) | mat("granite_stone", color=(0.56, 0.55, 0.53), roughness=0.76) | group("gate/walls")
+
+# Wide-open Ceremonial Double-Leaf Vermilion Doors with Gilded Studs
+_gstud = sphere(0.032) | mat("gold_ornament", color=(0.84, 0.66, 0.24), metallic=0.82, roughness=0.30)
+_gdoor = box(1.65, 0.14, 3.45, at=(0, 0, 0)) | mat("vermilion_wood", color=(0.58, 0.13, 0.10), roughness=0.40)
+  | add(_gstud | move(-0.35, -0.08, 0.45)) | add(_gstud | move(0.35, -0.08, 0.45))
+  | add(_gstud | move(-0.35, -0.08, 0.95)) | add(_gstud | move(0.35, -0.08, 0.95))
+door_l = _gdoor | rot(0, 0, 62) | move(-1.8, 0.95, 2.30) | group("gate/doors")
+door_r = _gdoor | rot(0, 0, -62) | move(1.8, 0.95, 2.30) | group("gate/doors")
+
+# Eave Beams & Curved Gable-and-Hip Roof ()
+beam_f = box(17.6, 0.34, 0.38, at=(0, -3.2, 4.45)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("gate/beams")
+beam_r = box(17.6, 0.34, 0.38, at=(0, 3.2, 4.45)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("gate/beams")
+
+def p4(u) = u * u * u * u
+def flare(iy) = (abs(iy - 2.0) + (iy - 2.0)) / 4.0
+def rx(ix, iy) = (-6.8 - flare(iy)*3.8) + (ix/8.0)*(13.6 + flare(iy)*7.6)
+def rz(ix, iy) = 7.75 - 3.45*(iy/4.0) + 0.35*(iy/4.0)*(iy/4.0) + 0.52*p4(-1.0 + ix/4.0)*flare(iy)
+
+roof_s = sheet([[(rx(ix, iy), -(iy/4.0)*4.8, rz(ix, iy)) for ix in range(9)] for iy in range(5)], t=0.18)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("gate/roof")
+roof_n = sheet([[(rx(ix, iy), (iy/4.0)*4.8, rz(ix, iy)) for ix in range(9)] for iy in range(5)], t=0.18)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("gate/roof")
+
+shanhua_w = sheet([[(-6.8, (-1.0 + ix)*2.4*(1.0 - iy*0.48), 6.11 + (iy/2.0)*1.64) for ix in range(3)] for iy in range(3)], t=0.22)
+  | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("gate/roof")
+shanhua_e = sheet([[(6.8, (-1.0 + ix)*2.4*(1.0 - iy*0.48), 6.11 + (iy/2.0)*1.64) for ix in range(3)] for iy in range(3)], t=0.22)
+  | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("gate/roof")
+
+hip_w = sheet([[(-6.8 - (ix/3.0)*3.8, (-1.0 + iy/1.5)*(2.4 + (ix/3.0)*2.4), 6.11 - 1.46*(ix/3.0) + 0.52*p4(-1.0 + iy/1.5)*(ix/3.0)) for ix in range(4)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("gate/roof")
+hip_e = sheet([[(6.8 + (ix/3.0)*3.8, (-1.0 + iy/1.5)*(2.4 + (ix/3.0)*2.4), 6.11 - 1.46*(ix/3.0) + 0.52*p4(-1.0 + iy/1.5)*(ix/3.0)) for ix in range(4)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.76) | group("gate/roof")
+
+ridge = box(14.0, 0.36, 0.42, at=(0, 0, 7.90)) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("gate/roof")
+plaque = box(3.2, 0.18, 1.15, at=(0, -3.35, 3.95)) | mat("gold_ornament", color=(0.80, 0.64, 0.24), metallic=0.75, roughness=0.34) | group("gate/plaque")

@@ -1,0 +1,923 @@
+import * as THREE from 'three';
+
+const textureCache = new Map();
+const loader = new THREE.TextureLoader();
+const glowMaterials = new Set();
+
+let currentAnisotropy = 4;
+
+export function registerGlowMaterial(mat, baseEmissiveIntensity = 0.5) {
+  if (!mat) return mat;
+  mat.userData.__baseEmissive = baseEmissiveIntensity;
+  glowMaterials.add(mat);
+  return mat;
+}
+
+export function setCampusWindowGlow(boost = 0.35) {
+  for (const mat of glowMaterials) {
+    const base = mat.userData.__baseEmissive ?? 0.5;
+    if (mat.emissiveIntensity !== undefined) {
+      mat.emissiveIntensity = base * boost;
+    }
+  }
+}
+
+function loadSharedTexture(url, { srgb = true, repeatX = 1, repeatY = 1, flipY = true } = {}) {
+  const key = `${url}|${repeatX}|${repeatY}|${flipY}`;
+  if (textureCache.has(key)) return textureCache.get(key);
+
+  const tex = loader.load(url);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.flipY = flipY;
+  tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  tex.anisotropy = currentAnisotropy;
+  textureCache.set(key, tex);
+  return tex;
+}
+
+export function setGlobalAnisotropy(anisotropy) {
+  currentAnisotropy = anisotropy;
+  for (const tex of textureCache.values()) {
+    if (tex && tex.isTexture) {
+      tex.anisotropy = anisotropy;
+      tex.needsUpdate = true;
+    }
+  }
+}
+
+/**
+ * Loads global singleton 512px Poly Haven CC0 photographic PBR map sets from public/textures/pbr/<slot>/
+ */
+export function createPhotographicPbrMaterial(
+  slot,
+  {
+    color = 0xffffff,
+    repeatX = 1,
+    repeatY = 1,
+    roughness = 0.85,
+    normalScale = 0.72,
+    aoIntensity = 0.85,
+  } = {}
+) {
+  const base = `/textures/pbr/${slot}`;
+  const map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, repeatX, repeatY });
+  const normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, repeatX, repeatY });
+  const roughnessMap = loadSharedTexture(`${base}/rough.jpg`, { srgb: false, repeatX, repeatY });
+  const aoMap = loadSharedTexture(`${base}/ao.jpg`, { srgb: false, repeatX, repeatY });
+
+  return new THREE.MeshStandardMaterial({
+    color,
+    map,
+    normalMap,
+    normalScale: new THREE.Vector2(normalScale, normalScale),
+    roughnessMap,
+    roughness,
+    aoMap,
+    aoMapIntensity: aoIntensity,
+    metalness: 0.02,
+    envMapIntensity: 0.68,
+  });
+}
+
+/**
+ * Shared radial soft contact shadow texture under trees, characters & e-bikes (zero shadow-pass cost).
+ */
+export function getContactShadowTexture() {
+  if (textureCache.has('contact_shadow')) return textureCache.get('contact_shadow');
+  const S = 96;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(S * 0.5, S * 0.5, S * 0.06, S * 0.5, S * 0.5, S * 0.48);
+  g.addColorStop(0, 'rgba(8, 10, 14, 0.56)');
+  g.addColorStop(0.45, 'rgba(8, 10, 14, 0.26)');
+  g.addColorStop(1, 'rgba(8, 10, 14, 0.0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set('contact_shadow', tex);
+  return tex;
+}
+
+/**
+ * Shared botanical leaf card texture for distant perimeter trees (replaces plastic spheres).
+ */
+export function getFoliageCardTexture() {
+  if (textureCache.has('foliage_card')) return textureCache.get('foliage_card');
+  const S = 128;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, S, S);
+
+  // Paint clustered organic willow/camphor leaves with alpha gaps
+  const colors = ['#2f4f28', '#3c6231', '#4b7339', '#284523', '#5a7f42'];
+  for (let i = 0; i < 62; i++) {
+    const a = i * 2.39996;
+    const r = Math.sqrt(i / 62) * (S * 0.40);
+    const x = S * 0.5 + Math.cos(a) * r;
+    const y = S * 0.5 + Math.sin(a) * r;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(a + (i % 5) * 0.4);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 10 + (i % 4) * 2.2, 5 + (i % 3) * 1.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  textureCache.set('foliage_card', tex);
+  return tex;
+}
+
+// Material name -> shared 512px PBR singleton binding spec
+// Preserves each building's unique Cycles-baked UVMap_AO (mat.aoMap) on UV channel 1!
+const SHARED_PBR_BINDINGS = {
+  suzhou_white_plaster: { slot: 'plaster', color: 0xf4efe6, roughness: 0.90, normalScale: 0.42, env: 0.62 },
+  dark_roof_tile:       { slot: 'roof_tile', color: 0x9aa4b2, roughness: 0.78, normalScale: 0.92, env: 0.55 },
+  ridge_tile:           { slot: 'roof_tile', color: 0xb2bac6, roughness: 0.70, normalScale: 0.80, env: 0.62 },
+  vermilion_wood:       { slot: 'dark_wood', color: 0xa23326, roughness: 0.48, normalScale: 0.44, env: 0.65 },
+  carved_lacquer_red:   { slot: 'dark_wood', color: 0xb43929, roughness: 0.42, normalScale: 0.40, env: 0.68 },
+  aged_timber:          { slot: 'dark_wood', color: 0x70422b, roughness: 0.56, normalScale: 0.48, env: 0.58 },
+  lattice_wood:         { slot: 'dark_wood', color: 0x683a24, roughness: 0.56, normalScale: 0.45, env: 0.58 },
+  timber_louver:        { slot: 'oak_wood',  color: 0xe0c5a4, roughness: 0.50, normalScale: 0.42, env: 0.64 },
+  oak_floor:            { slot: 'oak_wood',  color: 0xdcc09e, roughness: 0.48, normalScale: 0.38, env: 0.66 },
+  granite_stone:        { slot: 'slate',     color: 0xc9c6bf, roughness: 0.84, normalScale: 0.55, env: 0.58 },
+  carved_marble:        { slot: 'slate',     color: 0xe4e0d8, roughness: 0.64, normalScale: 0.34, env: 0.66 },
+  bluestone_paving:     { slot: 'paving',    color: 0xa2acb3, roughness: 0.82, normalScale: 0.65, env: 0.58 },
+  golden_brick:         { slot: 'slate',     color: 0x4b5056, roughness: 0.36, normalScale: 0.30, env: 0.95 },
+  terrazzo_floor:       { slot: 'plaster',   color: 0xdcd8ce, roughness: 0.46, normalScale: 0.14, env: 0.62 },
+  ginkgo_bark:          { slot: 'bark',      color: 0xb4a28e, roughness: 0.92, normalScale: 0.82, env: 0.45 },
+};
+
+function bindSharedSlotMaps(mat, binding) {
+  const base = `/textures/pbr/${binding.slot}`;
+  mat.map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, flipY: false });
+  mat.normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, flipY: false });
+  mat.normalScale = new THREE.Vector2(binding.normalScale, binding.normalScale);
+  mat.roughnessMap = loadSharedTexture(`${base}/rough.jpg`, { srgb: false, flipY: false });
+  mat.color.setHex(binding.color);
+  mat.roughness = binding.roughness;
+  mat.envMapIntensity = binding.env;
+  mat.needsUpdate = true;
+}
+
+/**
+ * Mounts global shared 512px photographic PBR maps onto lightweight Blender-baked GLB meshes
+ * while STRICTLY preserving every building's unique Cycles-baked UVMap_AO (`mat.aoMap`).
+ */
+export function enhanceModelMaterials(root, { isCharacter = false, isTree = false } = {}) {
+  const frondTex = isTree
+    ? loadSharedTexture('/textures/custom/ginkgo_frond.png', { srgb: true, flipY: false })
+    : null;
+
+  root.traverse((obj) => {
+    if (!obj.isMesh || !obj.material) return;
+    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+
+    for (const mat of mats) {
+      const baseName = (mat.name || '').split('.')[0].toLowerCase();
+
+      // Preserve Cycles-baked UVMap_AO on UV channel 1
+      if (mat.aoMap) {
+        mat.aoMapIntensity = 1.25;
+      }
+
+      if (isTree && baseName.includes('ginkgo_frond')) {
+        mat.map = frondTex;
+        mat.alphaMap = null;
+        // Saturated autumn warm gold & amber inner canopy (eliminates HDRI bright-white washout!)
+        mat.color.setHex(baseName.includes('inner') ? 0xb87618 : 0xeeb834);
+        mat.alphaTest = 0.36;
+        mat.transparent = false;
+        mat.side = THREE.DoubleSide;
+        mat.depthWrite = true;
+        mat.roughness = baseName.includes('inner') ? 0.80 : 0.72;
+        mat.metalness = 0.0;
+        mat.envMapIntensity = baseName.includes('inner') ? 0.28 : 0.38;
+        mat.needsUpdate = true;
+      } else if (!isCharacter && SHARED_PBR_BINDINGS[baseName]) {
+        bindSharedSlotMaps(mat, SHARED_PBR_BINDINGS[baseName]);
+      } else if (baseName.includes('reflective_glass')) {
+        mat.roughness = 0.06;
+        mat.metalness = 0.14;
+        mat.envMapIntensity = 1.25;
+      } else if (baseName.includes('gold_') || baseName.includes('aged_bronze')) {
+        mat.envMapIntensity = 1.15;
+      } else if (baseName === 'lantern_silk' || baseName === 'window_shoji' || baseName === 'classroom_interior') {
+        mat.envMapIntensity = 0.55;
+        registerGlowMaterial(mat, baseName === 'lantern_silk' ? 1.2 : 0.75);
+      } else {
+        if (mat.map) mat.map.anisotropy = currentAnisotropy;
+        mat.envMapIntensity = isCharacter ? 0.58 : 0.68;
+      }
+    }
+
+    const primaryMat = mats[0];
+    const isTranslucent = primaryMat.transparent && primaryMat.opacity < 0.75;
+    // Office iGPU optimization: characters use zero-cost ground contact shadows instead of shadow-map passes!
+    obj.castShadow = !isCharacter && !isTranslucent;
+    obj.receiveShadow = !isTranslucent;
+  });
+
+  return root;
+}
+
+export function createPlaqueTexture(text, style = 'ancient_gold') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 270;
+  const ctx = canvas.getContext('2d');
+
+  if (style === 'ancient_gold') {
+    ctx.fillStyle = '#1b1612';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#d4aa48';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+    ctx.fillStyle = '#e7c15a';
+    const fontSize = text.length >= 7 ? 72 : text.length >= 5 ? 88 : 112;
+    ctx.font = `bold ${fontSize}px "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif`;
+  } else if (style === 'stone_carved') {
+    ctx.fillStyle = '#9e9b93';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#68655e';
+    ctx.lineWidth = 11;
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.fillStyle = '#292724';
+    ctx.font = `bold ${text.length >= 8 ? 66 : 86}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+  } else if (style === 'heritage_red') {
+    ctx.fillStyle = '#c8c5bd';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#55524c';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.fillStyle = '#8b1e16';
+    ctx.font = 'bold 62px "Noto Serif SC", "SimSun", serif';
+  } else if (style === 'guard_blue') {
+    ctx.fillStyle = '#143c78';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#f2f6fb';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 84px "PingFang SC", "Microsoft YaHei", sans-serif';
+  } else {
+    ctx.fillStyle = '#232830';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#c7a455';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.fillStyle = '#eccf7e';
+    ctx.font = 'bold 68px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+  }
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = currentAnisotropy;
+  return tex;
+}
+
+export function createPlaqueMesh(text, width, height, style = 'ancient_gold') {
+  const tex = createPlaqueTexture(text, style);
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: style === 'stone_carved' || style === 'heritage_red' ? 0.72 : 0.38,
+    metalness: style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.05,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+  mesh.castShadow = false;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+export function createExhibitionBoardMesh(title, lines, width, height, style = 'museum') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 540;
+  const ctx = canvas.getContext('2d');
+
+  if (style === 'blackboard') {
+    ctx.fillStyle = '#1b4032';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#704424';
+    ctx.lineWidth = 16;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.fillStyle = '#f3e59a';
+    ctx.font = 'bold 34px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(title, 46, 82);
+    ctx.fillStyle = '#eef2ee';
+    ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, 50, 150 + i * 58));
+  } else if (style === 'scroll_screen') {
+    ctx.fillStyle = '#e7ddc6';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#4a2614';
+    ctx.lineWidth = 20;
+    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.strokeStyle = '#a87d34';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(32, 32, canvas.width - 64, canvas.height - 64);
+    ctx.fillStyle = '#1e1b18';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 48px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    ctx.fillText(title, canvas.width / 2, 146);
+    ctx.fillStyle = '#42382e';
+    ctx.font = '27px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, 248 + i * 56));
+  } else if (style === 'ming_wobei') {
+    ctx.fillStyle = '#252729';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#8b7952';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.strokeStyle = '#5f5b52';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+    ctx.fillStyle = '#e6cf8b';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 40px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    ctx.fillText(title, canvas.width / 2, 94);
+    ctx.fillStyle = '#d4ccb8';
+    ctx.font = '23px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, 174 + i * 56));
+  } else {
+    ctx.fillStyle = '#f2ede2';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = '#382315';
+    ctx.lineWidth = 16;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.fillStyle = '#8e211b';
+    ctx.fillRect(34, 42, canvas.width - 68, 82);
+    ctx.fillStyle = '#f6df98';
+    ctx.font = 'bold 31px "PingFang SC", "Noto Serif SC", serif';
+    ctx.fillText(title, 58, 94);
+    ctx.fillStyle = '#2a2622';
+    ctx.font = '22px "PingFang SC", "Microsoft YaHei", sans-serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, 58, 190 + i * 60));
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = currentAnisotropy;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: style === 'ming_wobei' ? 0.72 : 0.52,
+    metalness: 0.04,
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+}
+
+/**
+ * High-res procedural North School Building 3-Story Facade + Emissive Window Glow Map
+ * (Eliminates windowless white boxes on north campus rows at 0 KB disk cost!)
+ */
+export function getNorthSchoolFacadeTextures() {
+  if (textureCache.has('north_facade')) return textureCache.get('north_facade');
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+
+  const ec = document.createElement('canvas');
+  ec.width = S;
+  ec.height = S;
+  const ectx = ec.getContext('2d');
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, S, S);
+
+  // Off-white Suzhou plaster wall
+  ctx.fillStyle = '#ede8de';
+  ctx.fillRect(0, 0, S, S);
+
+  // Granite plinth band at ground base
+  ctx.fillStyle = '#7b7a74';
+  ctx.fillRect(0, S - 36, S, 36);
+
+  // Horizontal dark metal floor cornices + vertical cedar louver accents
+  const floorYs = [24, 184, 344];
+  for (let fy = 0; fy < 3; fy++) {
+    const y0 = floorYs[fy];
+    ctx.fillStyle = '#333840';
+    ctx.fillRect(0, y0 - 8, S, 10);
+
+    // 4 bays of detailed classroom windows across each floor
+    for (let col = 0; col < 4; col++) {
+      const wx = 20 + col * 124;
+      const wy = y0 + 18;
+      const ww = 92;
+      const wh = 104;
+
+      // Cedar louver strip between bays
+      ctx.fillStyle = '#7e502d';
+      ctx.fillRect(wx - 13, y0 + 2, 7, 146);
+
+      // Dark aluminum outer frame
+      ctx.fillStyle = '#252930';
+      ctx.fillRect(wx - 4, wy - 4, ww + 8, wh + 8);
+
+      // Reflective glass with warm interior hint
+      const grad = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+      grad.addColorStop(0, '#2a4154');
+      grad.addColorStop(0.6, '#39556c');
+      grad.addColorStop(1, '#586974');
+      ctx.fillStyle = grad;
+      ctx.fillRect(wx, wy, ww, wh);
+
+      // Window blinds & warm light strip
+      ctx.fillStyle = 'rgba(245, 224, 184, 0.28)';
+      ctx.fillRect(wx + 4, wy + 10, ww - 8, 22);
+
+      // Window mullions (3 panes x 2 rows)
+      ctx.fillStyle = '#24282f';
+      ctx.fillRect(wx + ww * 0.33, wy, 4, wh);
+      ctx.fillRect(wx + ww * 0.66, wy, 4, wh);
+      ctx.fillRect(wx, wy + wh * 0.36, ww, 4);
+
+      // Granite sill
+      ctx.fillStyle = '#a4a199';
+      ctx.fillRect(wx - 6, wy + wh + 3, ww + 12, 8);
+
+      // Emissive window glow mask (selective classrooms lit warmly)
+      if ((fy * 4 + col) % 3 !== 1) {
+        ectx.fillStyle = (fy + col) % 2 === 0 ? '#ffd894' : '#f2c478';
+        ectx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+      }
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.ClampToEdgeWrapping;
+  map.anisotropy = currentAnisotropy;
+
+  const emissiveMap = new THREE.CanvasTexture(ec);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.wrapS = THREE.RepeatWrapping;
+  emissiveMap.wrapT = THREE.ClampToEdgeWrapping;
+
+  const pair = { map, emissiveMap };
+  textureCache.set('north_facade', pair);
+  return pair;
+}
+
+/**
+ * High-res Suzhou Historic Old Town House Facade (white plaster + timber flower windows + brick plinth)
+ */
+export function getSuzhouOldTownFacadeTextures() {
+  if (textureCache.has('oldtown_facade')) return textureCache.get('oldtown_facade');
+  const S = 512;
+  const c = document.createElement('canvas');
+  c.width = S;
+  c.height = S;
+  const ctx = c.getContext('2d');
+
+  const ec = document.createElement('canvas');
+  ec.width = S;
+  ec.height = S;
+  const ectx = ec.getContext('2d');
+  ectx.fillStyle = '#000000';
+  ectx.fillRect(0, 0, S, S);
+
+  ctx.fillStyle = '#eae4d8';
+  ctx.fillRect(0, 0, S, S);
+  ctx.fillStyle = '#5a5c5e';
+  ctx.fillRect(0, S - 54, S, 54);
+  ctx.fillStyle = '#3f2416';
+  ctx.fillRect(0, S * 0.50, S, 10);
+
+  for (let row = 0; row < 2; row++) {
+    const wy = row === 0 ? 74 : 292;
+    for (let col = 0; col < 3; col++) {
+      const wx = 44 + col * 156;
+      const ww = 108;
+      const wh = 120;
+      ctx.fillStyle = '#3f2214';
+      ctx.fillRect(wx - 5, wy - 5, ww + 10, wh + 10);
+      ctx.fillStyle = row === 1 && col === 1 ? '#4d2b19' : '#d8b77e';
+      ctx.fillRect(wx, wy, ww, wh);
+      // Timber lattice bars
+      ctx.fillStyle = '#3d2112';
+      for (let gx = 1; gx <= 3; gx++) ctx.fillRect(wx + (ww * gx) / 4, wy, 3, wh);
+      for (let gy = 1; gy <= 3; gy++) ctx.fillRect(wx, wy + (wh * gy) / 4, ww, 3);
+      if (!(row === 1 && col === 1) && (row + col) % 2 === 0) {
+        ectx.fillStyle = '#ffc772';
+        ectx.fillRect(wx + 3, wy + 3, ww - 6, wh - 6);
+      }
+    }
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.anisotropy = currentAnisotropy;
+  const emissiveMap = new THREE.CanvasTexture(ec);
+  emissiveMap.colorSpace = THREE.SRGBColorSpace;
+  emissiveMap.wrapS = THREE.RepeatWrapping;
+
+  const pair = { map, emissiveMap };
+  textureCache.set('oldtown_facade', pair);
+  return pair;
+}
+
+/**
+ * Generates rich illustrated Canvas cultural murals, blackboards, posters, Suzhou polychrome friezes & Song maps!
+ */
+export function createCulturalArtworkMesh(kind, width, height, { title = '', lines = [] } = {}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+
+  if (kind === 'blackboard_art') {
+    // Student Hand-Drawn Classroom Back Blackboard Newspaper 《平江少年 · 银杏季》
+    ctx.fillStyle = '#183a2d';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#6f4424';
+    ctx.lineWidth = 16;
+    ctx.strokeRect(8, 8, W - 16, H - 16);
+    // Decorative floral chalk border
+    ctx.strokeStyle = 'rgba(245, 224, 140, 0.55)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 8]);
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+    ctx.setLineDash([]);
+    // Header title
+    ctx.fillStyle = '#f8df7c';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 42px "STKaiti", "PingFang SC", sans-serif';
+    ctx.fillText('《平江少年 · 古银杏与古城文脉》', W / 2, 84);
+    // Chalk Ginkgo Leaves Illustration on left
+    for (let i = 0; i < 6; i++) {
+      ctx.save();
+      ctx.translate(92 + (i % 2) * 44, 170 + i * 48);
+      ctx.rotate((i - 2) * 0.35);
+      ctx.fillStyle = i % 2 === 0 ? '#f0c84b' : '#e6a832';
+      ctx.beginPath();
+      ctx.moveTo(0, 14);
+      ctx.arc(0, -4, 22, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+    // Two columns of handwritten-style chalk notes
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#9ee8d8';
+    ctx.font = 'bold 26px "PingFang SC", sans-serif';
+    ctx.fillText('【八百年校史角】', 210, 154);
+    ctx.fillStyle = '#eef4f0';
+    ctx.font = '21px "PingFang SC", sans-serif';
+    ctx.fillText('1541年明嘉靖迁建长洲县学，', 210, 194);
+    ctx.fillText('大成殿前十八棵古银杏苍劲挺拔，', 210, 228);
+    ctx.fillText('文徵明少年曾在此读书写生。', 210, 262);
+    ctx.fillStyle = '#ffb899';
+    ctx.font = 'bold 26px "PingFang SC", sans-serif';
+    ctx.fillText('【五(2)班阳光少年公约】', 210, 326);
+    ctx.fillStyle = '#eef4f0';
+    ctx.font = '21px "PingFang SC", sans-serif';
+    ctx.fillText('• 晨诵经典 课间畅跑行健操场', 210, 366);
+    ctx.fillText('• 礼让同行 护学放学有序出南门', 210, 400);
+    ctx.fillText('• 博学笃行 传承姑苏吴门风雅', 210, 434);
+  } else if (kind === 'timetable_wall') {
+    // Classroom Schedule + Student Calligraphy/Painting Gallery
+    ctx.fillStyle = '#f4efe2';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#3b647d';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(8, 8, W - 16, H - 16);
+    ctx.fillStyle = '#254b63';
+    ctx.fillRect(28, 28, W - 56, 58);
+    ctx.fillStyle = '#f8e6a8';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 28px "PingFang SC", sans-serif';
+    ctx.fillText('五(2)班 课程表 · 校园阳光作息与优秀书画展', W / 2, 66);
+    // Left table
+    ctx.strokeStyle = '#9aa8b4';
+    ctx.lineWidth = 2;
+    for (let r = 0; r < 6; r++) {
+      ctx.strokeRect(36, 108 + r * 58, 360, 58);
+    }
+    const rows = [
+      '07:40 晨读入泮 · 升旗/经典诵读',
+      '09:00 第一节：语文《平江文脉》',
+      '10:00 阳光大课间 · 广播体操',
+      '12:15 午间书院静读与科创社',
+      '14:30 古城美育写生 / 体育锻炼',
+      '17:00 路队护学 · 南门接送放学',
+    ];
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#222830';
+    ctx.font = '20px "PingFang SC", sans-serif';
+    rows.forEach((txt, idx) => ctx.fillText(txt, 50, 144 + idx * 58));
+    // Right: Student Ink Painting & Award Certificate
+    ctx.fillStyle = '#faf7ef';
+    ctx.strokeStyle = '#8b5e34';
+    ctx.lineWidth = 6;
+    ctx.fillRect(430, 114, 150, 210);
+    ctx.strokeRect(430, 114, 150, 210);
+    // Mini ginkgo tree sketch inside painting
+    ctx.strokeStyle = '#3d2b1f';
+    ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(505, 305); ctx.lineTo(505, 215); ctx.stroke();
+    ctx.fillStyle = '#d99e26';
+    ctx.beginPath(); ctx.arc(505, 195, 45, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#222';
+    ctx.font = '16px "STKaiti", serif';
+    ctx.fillText('学生画作《秋杏》', 442, 352);
+
+    ctx.fillStyle = '#fff3d4';
+    ctx.strokeStyle = '#c83e31';
+    ctx.fillRect(602, 114, 134, 210);
+    ctx.strokeRect(602, 114, 134, 210);
+    ctx.fillStyle = '#a8221b';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 24px "STKaiti", serif';
+    ctx.fillText('文明班级', 669, 178);
+    ctx.fillText('优秀方阵', 669, 224);
+    ctx.fillStyle = '#4a3a24';
+    ctx.font = '16px "PingFang SC", sans-serif';
+    ctx.fillText('苏州市平江实验学校', 669, 286);
+  } else if (kind === 'pingjiang_map') {
+    // Song Dynasty 1229 《平江图》 Stone Stele Line Engraving
+    ctx.fillStyle = '#2c2f33';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#a89a74';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.strokeStyle = 'rgba(218, 206, 172, 0.45)';
+    ctx.lineWidth = 2;
+    // Suzhou canal & street grid lines
+    for (let gx = 80; gx < W - 60; gx += 72) {
+      ctx.beginPath(); ctx.moveTo(gx, 72); ctx.lineTo(gx, H - 56); ctx.stroke();
+    }
+    for (let gy = 96; gy < H - 56; gy += 64) {
+      ctx.beginPath(); ctx.moveTo(64, gy); ctx.lineTo(W - 64, gy); ctx.stroke();
+    }
+    // Double moat perimeter
+    ctx.strokeStyle = 'rgba(130, 184, 180, 0.65)';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(56, 68, W - 112, H - 118);
+    // Highlight Changzhou County School site
+    ctx.fillStyle = 'rgba(214, 162, 62, 0.35)';
+    ctx.fillRect(W * 0.56, H * 0.44, 130, 96);
+    ctx.strokeStyle = '#f2cc68';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(W * 0.56, H * 0.44, 130, 96);
+    ctx.fillStyle = '#f6df96';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px "STKaiti", serif';
+    ctx.fillText('南宋《平江图》城坊与县学故址摹刻', W / 2, 48);
+    ctx.font = 'bold 22px "STKaiti", serif';
+    ctx.fillText('长洲县学 · 今平江实验', W * 0.56 + 65, H * 0.44 + 54);
+  } else if (kind === 'ink_landscape') {
+    // Pingjiang Academy Library Mural: 《姑苏平江书韵图》
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#efe6cf');
+    sky.addColorStop(1, '#dfd2b4');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+    // Distant misty Jiangnan mountains
+    ctx.fillStyle = 'rgba(92, 114, 118, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(0, 320);
+    ctx.quadraticCurveTo(180, 170, 380, 270);
+    ctx.quadraticCurveTo(560, 150, W, 290);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+    // Canal & stone arch bridge silhouette
+    ctx.fillStyle = 'rgba(72, 112, 114, 0.45)';
+    ctx.fillRect(0, 380, W, 132);
+    ctx.strokeStyle = '#4a3726';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.arc(384, 410, 74, Math.PI, 0);
+    ctx.stroke();
+    // Golden ginkgo accents
+    ctx.fillStyle = 'rgba(218, 156, 36, 0.72)';
+    ctx.beginPath(); ctx.arc(150, 275, 58, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(620, 255, 52, 0, Math.PI * 2); ctx.fill();
+    // Border & calligraphic title
+    ctx.strokeStyle = '#4a2614';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, W - 18, H - 18);
+    ctx.fillStyle = '#241c14';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 42px "STKaiti", serif';
+    ctx.fillText('姑苏平江书韵图 · 博学笃行', W / 2, 82);
+    ctx.fillStyle = '#9e261c';
+    ctx.fillRect(W - 95, 48, 34, 34);
+    ctx.fillStyle = '#faf2de';
+    ctx.font = 'bold 18px "STKaiti", serif';
+    ctx.fillText('吴', W - 78, 71);
+  } else if (kind === 'suzhou_caisson_frieze') {
+    // Suzhou Polychrome Bagfu Frieze (苏式彩画)
+    ctx.fillStyle = '#183f3d';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#d4a63e';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(14, 24, W - 28, H - 48);
+    for (let i = 0; i < 6; i++) {
+      const cx = 74 + i * 124;
+      ctx.fillStyle = i % 2 === 0 ? '#8e241b' : '#24586c';
+      ctx.beginPath();
+      ctx.arc(cx, H / 2, 46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#e5be58';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+    }
+  } else if (kind === 'dragon_danbi') {
+    // Carved Marble Cloud-Dragon Danbi Relief
+    ctx.fillStyle = '#dcd9d0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#8b877d';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+    ctx.strokeStyle = '#6c685f';
+    ctx.lineWidth = 6;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath();
+      ctx.arc(W / 2 + Math.sin(i * 1.4) * 90, 90 + i * 82, 68, 0.2, Math.PI * 1.5);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#b49448';
+    ctx.beginPath();
+    ctx.arc(W / 2, 130, 32, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'ink_plum_bamboo') {
+    // Mingluntang Pine-Bamboo-Plum Scholar Painting
+    ctx.fillStyle = '#ebe1c8';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#3b2416';
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, W - 18, H - 18);
+    // Bamboo stalks
+    ctx.strokeStyle = '#2f4b32';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(220, H - 40); ctx.lineTo(245, 70); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(270, H - 40); ctx.lineTo(290, 120); ctx.stroke();
+    // Plum branch & blossoms
+    ctx.strokeStyle = '#3c2b22';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(560, H - 60); ctx.quadraticCurveTo(460, 260, 380, 150); ctx.stroke();
+    for (const [bx, by] of [[440, 240], [400, 180], [375, 145], [490, 290]]) {
+      ctx.fillStyle = '#c43e36';
+      ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#1f1a15';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 40px "STKaiti", serif';
+    ctx.fillText(title || '岁寒三友 · 君子比德', W / 2, 64);
+  } else if (kind === 'campus_notice') {
+    ctx.fillStyle = '#f6f3ea';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#184066';
+    ctx.fillRect(0, 0, W, 94);
+    ctx.fillStyle = '#f8df86';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px "PingFang SC", sans-serif';
+    ctx.fillText(title || '苏州市平江实验学校 · 校园公告栏', W / 2, 58);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#222830';
+    ctx.font = '24px "PingFang SC", sans-serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, 44, 160 + i * 56));
+  } else if (kind === 'couplet') {
+    ctx.fillStyle = '#2d140e';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#d4a644';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.fillStyle = '#f0cc6c';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 46px "STKaiti", serif';
+    const chars = (title || '').split('');
+    const step = (H - 80) / Math.max(1, chars.length);
+    chars.forEach((ch, idx) => ctx.fillText(ch, W / 2, 62 + idx * step));
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = currentAnisotropy;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    roughness: kind === 'dragon_danbi' ? 0.65 : 0.56,
+    metalness: 0.04,
+  });
+  return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+}
+
+/**
+ * Real-Time Analog Wall Clock (hands rotate automatically with simMinutes!)
+ */
+export function createWallClockMesh(diameter = 0.62) {
+  const grp = new THREE.Group();
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#faf8f2';
+  ctx.beginPath(); ctx.arc(128, 128, 120, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#242a34';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.strokeStyle = '#1d222a';
+    ctx.lineWidth = i % 3 === 0 ? 5 : 2.5;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.sin(a) * 92, 128 - Math.cos(a) * 92);
+    ctx.lineTo(128 + Math.sin(a) * 108, 128 - Math.cos(a) * 108);
+    ctx.stroke();
+  }
+  const dialTex = new THREE.CanvasTexture(c);
+  dialTex.colorSpace = THREE.SRGBColorSpace;
+  const face = new THREE.Mesh(
+    new THREE.CircleGeometry(diameter * 0.5, 24),
+    new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.45 })
+  );
+  grp.add(face);
+
+  const hourHand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.024, diameter * 0.25, 0.014),
+    new THREE.MeshBasicMaterial({ color: 0x1a1e24 })
+  );
+  hourHand.geometry.translate(0, diameter * 0.11, 0.01);
+  const minHand = new THREE.Mesh(
+    new THREE.BoxGeometry(0.016, diameter * 0.36, 0.014),
+    new THREE.MeshBasicMaterial({ color: 0xb42a22 })
+  );
+  minHand.geometry.translate(0, diameter * 0.16, 0.014);
+  grp.add(hourHand, minHand);
+
+  return {
+    mesh: grp,
+    update(simMinutes) {
+      const m = ((simMinutes % 720) + 720) % 720;
+      const hrs = m / 60;
+      const mins = m % 60;
+      hourHand.rotation.z = -(hrs / 12) * Math.PI * 2;
+      minHand.rotation.z = -(mins / 60) * Math.PI * 2;
+    },
+  };
+}
+
+/**
+ * Dynamic School Gate LED Welcome Marquee Screen (updates live with date, weather & current activity!)
+ */
+export function createDynamicLedMesh(width = 5.1, height = 0.48) {
+  const c = document.createElement('canvas');
+  c.width = 768;
+  c.height = 96;
+  const ctx = c.getContext('2d');
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex,
+    emissive: new THREE.Color(0xffb84d),
+    emissiveMap: tex,
+    emissiveIntensity: 0.85,
+    roughness: 0.35,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
+  let lastKey = '';
+
+  function update(line1, line2 = '') {
+    const key = `${line1}|${line2}`;
+    if (key === lastKey) return;
+    lastKey = key;
+    ctx.fillStyle = '#0e1318';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.strokeStyle = '#4e3518';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(3, 3, c.width - 6, c.height - 6);
+    ctx.fillStyle = '#ffbe55';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 26px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(line1, c.width / 2, line2 ? 38 : 56);
+    if (line2) {
+      ctx.fillStyle = '#9be8d8';
+      ctx.font = '20px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillText(line2, c.width / 2, 74);
+    }
+    tex.needsUpdate = true;
+  }
+
+  update('苏州平江实验学校欢迎您 · 博学 笃行 尚美 致远', '八百年长洲文脉 · 护学通道安全有序');
+  return { mesh, update };
+}

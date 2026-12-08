@@ -1,0 +1,39 @@
+# Heritage Ancient Ginkgo Tree (~9.5m tall)
+# Z-up, meters. Sculptural gnarled trunk + 13 organic tapering branches without opaque canopy spheres.
+# Foliage is rendered in Three.js with high-fidelity botanical fan-leaf sprig InstancedMesh.
+
+def ring_pts(r, n=12, wob=0.0) = [((r + wob * sin(3 * 2 * pi * i / n)) * cos(2 * pi * i / n), (r + wob * cos(4 * 2 * pi * i / n)) * sin(2 * pi * i / n)) for i in range(n)]
+
+trunk = loft([
+  (0.00, ring_pts(0.64, 12, 0.09)),
+  (0.55, ring_pts(0.44, 12, 0.04)),
+  (1.60, ring_pts(0.36, 12, 0.02)),
+  (2.85, ring_pts(0.30, 12, 0.02)),
+  (3.80, ring_pts(0.22, 12, 0.01))
+], segs=12)
+  | mat("ginkgo_bark", color=(0.34, 0.28, 0.23), roughness=0.92)
+  | smooth(48)
+  | group("ginkgo/trunk")
+
+# 13 Gnarled Primary, Secondary & Outer Twigs reaching into botanical leaf crown
+limb_1 = tube([(0.0, 0.0, 2.9), (0.72, 0.48, 4.2), (1.55, 1.05, 5.6), (2.25, 1.50, 6.7)], r=0.12) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(45) | group("ginkgo/trunk")
+limb_2 = tube([(0.0, 0.0, 3.0), (-0.82, 0.56, 4.3), (-1.65, 1.15, 5.7), (-2.30, 1.55, 6.8)], r=0.12) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(45) | group("ginkgo/trunk")
+limb_3 = tube([(0.0, 0.0, 2.8), (0.50, -0.84, 4.1), (1.15, -1.65, 5.4), (1.75, -2.20, 6.4)], r=0.115) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(45) | group("ginkgo/trunk")
+limb_4 = tube([(0.0, 0.0, 3.1), (-0.60, -0.80, 4.4), (-1.30, -1.55, 5.8), (-1.90, -2.05, 6.8)], r=0.115) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(45) | group("ginkgo/trunk")
+limb_5 = tube([(0.0, 0.0, 3.4), (0.12, 0.14, 5.2), (-0.10, 0.06, 7.1), (0.08, -0.10, 8.4)], r=0.115) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(45) | group("ginkgo/trunk")
+
+limb_6 = tube([(0.6, 0.35, 4.1), (1.75, -0.45, 5.1), (2.55, -0.95, 6.0)], r=0.075) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(40) | group("ginkgo/trunk")
+limb_7 = tube([(-0.6, 0.40, 4.2), (-1.85, -0.40, 5.2), (-2.50, -0.90, 6.1)], r=0.075) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(40) | group("ginkgo/trunk")
+limb_8 = tube([(0.1, 0.15, 4.8), (0.40, 1.55, 6.2), (0.65, 2.35, 7.2)], r=0.075) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(40) | group("ginkgo/trunk")
+limb_9 = tube([(-0.1, -0.15, 4.9), (-0.50, -1.45, 6.3), (-0.75, -2.25, 7.3)], r=0.075) | mat("ginkgo_bark", color=(0.35, 0.29, 0.24), roughness=0.90) | smooth(40) | group("ginkgo/trunk")
+
+limb_10 = tube([(0.05, 0.05, 6.1), (1.15, 0.85, 7.2), (1.75, 1.20, 7.9)], r=0.055) | mat("ginkgo_bark", color=(0.36, 0.30, 0.25), roughness=0.90) | smooth(35) | group("ginkgo/trunk")
+limb_11 = tube([(-0.05, 0.05, 6.2), (-1.20, 0.80, 7.3), (-1.80, 1.15, 8.0)], r=0.055) | mat("ginkgo_bark", color=(0.36, 0.30, 0.25), roughness=0.90) | smooth(35) | group("ginkgo/trunk")
+limb_12 = tube([(0.05, -0.05, 6.0), (1.05, -1.10, 7.1), (1.55, -1.55, 7.7)], r=0.055) | mat("ginkgo_bark", color=(0.36, 0.30, 0.25), roughness=0.90) | smooth(35) | group("ginkgo/trunk")
+limb_13 = tube([(-0.05, -0.05, 6.3), (-1.00, -1.10, 7.4), (-1.50, -1.50, 8.0)], r=0.055) | mat("ginkgo_bark", color=(0.36, 0.30, 0.25), roughness=0.90) | smooth(35) | group("ginkgo/trunk")
+
+# Heritage Stone Tree-Protection Ring (visible in Modern Era, hidden in Ancient Era)
+tree_ring = pipe(1.32, 1.08, 0.34, segs=18, z0=0.0)
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.78)
+  | smooth(25)
+  | group("ginkgo/tree_ring")

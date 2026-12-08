@@ -1,0 +1,23 @@
+{
+  "name": "suzhou-pingjiang-metaverse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Two-era 3D Digital Twin Metaverse of Suzhou Pingjiang Experimental School and Changzhou County School powered by forma-3d (Rust/WASM) and Three.js.",
+  "scripts": {
+    "build:models": "node scripts/build-models.mjs",
+    "build:web": "vite build",
+    "build": "node scripts/build-models.mjs && vite build",
+    "dev": "vite --port 5174 --host 127.0.0.1",
+    "preview": "vite preview --port 4173 --host 127.0.0.1"
+  },
+  "dependencies": {
+    "@oddbird/popover-polyfill": "^0.7.3",
+    "invokers-polyfill": "^1.0.5",
+    "three": "^0.175.0"
+  },
+  "devDependencies": {
+    "forma-3d": "^0.4.6",
+    "vite": "^6.2.0"
+  }
+}

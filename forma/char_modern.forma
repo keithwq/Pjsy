@@ -1,0 +1,176 @@
+# Articulated Modern Teacher & Pingjiang Experimental School Student
+# Z-up, meters. Front faces -Y (exports to +Z in Three.js).
+# Teacher at x=-1.2 (~1.73m), Student at x=+1.2 (~1.48m).
+# Full 10-bone hierarchy: torso, head, upper_arm_l/r, forearm_l/r, thigh_l/r, shin_l/r.
+# Sculpted 3D nose, ears, rounded shoulders, elbow/knee joints, painted face_skin UV material.
+
+def oval(cx, cy, rx, ry, n=12) = [(cx + rx * cos(2*pi*i/n), cy + ry * sin(2*pi*i/n)) for i in range(n)]
+
+# ================= MODERN TEACHER (~1.73m) =================
+mt_face = sphere(0.098) | scale(0.92, 0.98, 1.12) | move(-1.2, 0, 1.56)
+  | mat("face_skin", color=(0.90, 0.75, 0.63), roughness=0.64) | smooth(48) | group("modern_teacher/head")
+
+mt_nose = box(0.020, 0.026, 0.032) | bevel(all, 0.007) | rot(12, 0, 0) | move(-1.2, -0.092, 1.555)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(30) | group("modern_teacher/head")
+
+mt_neck_ears = cyl(0.042, 0.11, segs=12, at=(-1.2, 0.004, 1.42))
+  | add(sphere(0.022) | scale(0.55, 0.80, 1.25) | move(-1.290, 0.01, 1.555))
+  | add(sphere(0.022) | scale(0.55, 0.80, 1.25) | move(-1.110, 0.01, 1.555))
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("modern_teacher/head")
+
+mt_hair = sphere(0.104) | scale(0.95, 1.03, 1.02) | move(-1.2, 0.018, 1.59)
+  | mat("hair_black", color=(0.11, 0.10, 0.10), roughness=0.84) | smooth(40) | group("modern_teacher/head")
+
+mt_glasses = box(0.042, 0.012, 0.020) | move(-1.234, -0.094, 1.572)
+  | add(box(0.042, 0.012, 0.020) | move(-1.166, -0.094, 1.572))
+  | add(box(0.026, 0.010, 0.005) | move(-1.200, -0.096, 1.576))
+  | mat("dark_metal", color=(0.18, 0.19, 0.22), metallic=0.65, roughness=0.30) | group("modern_teacher/head")
+
+mt_torso = loft([
+  (0.84, oval(-1.2, 0, 0.172, 0.118, 16)),
+  (1.05, oval(-1.2, 0, 0.165, 0.112, 16)),
+  (1.27, oval(-1.2, 0, 0.200, 0.126, 16)),
+  (1.39, oval(-1.2, 0, 0.125, 0.096, 16))
+], segs=16)
+  | mat("teacher_blazer", color=(0.24, 0.29, 0.36), roughness=0.78) | smooth(48) | group("modern_teacher/torso")
+
+mt_shirt = box(0.09, 0.10, 0.18, at=(-1.2, -0.058, 1.25))
+  | mat("shirt_white", color=(0.94, 0.94, 0.92), roughness=0.80) | group("modern_teacher/torso")
+mt_lanyard = box(0.036, 0.016, 0.16, at=(-1.2, -0.124, 1.19))
+  | mat("uniform_lake_blue", color=(0.20, 0.56, 0.72), roughness=0.50) | group("modern_teacher/torso")
+
+# Articulated Arms
+mt_uarm_l = sphere(0.052, at=(-1.40, 0, 1.33))
+  | add(loft([(1.09, oval(-1.42, 0, 0.044, 0.044, 12)), (1.33, oval(-1.40, 0, 0.050, 0.050, 12))], segs=12))
+  | add(sphere(0.044, at=(-1.42, 0, 1.09)))
+  | mat("teacher_blazer", color=(0.24, 0.29, 0.36), roughness=0.78) | smooth(45) | group("modern_teacher/upper_arm_l")
+
+mt_farm_l = sphere(0.042, at=(-1.42, 0, 1.09))
+  | add(loft([(0.87, oval(-1.42, 0, 0.036, 0.036, 12)), (1.09, oval(-1.42, 0, 0.043, 0.043, 12))], segs=12))
+  | mat("teacher_blazer", color=(0.24, 0.29, 0.36), roughness=0.78) | smooth(45) | group("modern_teacher/forearm_l")
+mt_hand_l = sphere(0.034) | scale(0.85, 0.95, 1.25) | move(-1.42, -0.012, 0.84)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("modern_teacher/forearm_l")
+
+mt_uarm_r = sphere(0.052, at=(-1.00, 0, 1.33))
+  | add(loft([(1.09, oval(-0.98, 0, 0.044, 0.044, 12)), (1.33, oval(-1.00, 0, 0.050, 0.050, 12))], segs=12))
+  | add(sphere(0.044, at=(-0.98, 0, 1.09)))
+  | mat("teacher_blazer", color=(0.24, 0.29, 0.36), roughness=0.78) | smooth(45) | group("modern_teacher/upper_arm_r")
+
+mt_farm_r = sphere(0.042, at=(-0.98, 0, 1.09))
+  | add(loft([(0.87, oval(-0.98, 0, 0.036, 0.036, 12)), (1.09, oval(-0.98, 0, 0.043, 0.043, 12))], segs=12))
+  | mat("teacher_blazer", color=(0.24, 0.29, 0.36), roughness=0.78) | smooth(45) | group("modern_teacher/forearm_r")
+mt_hand_r = sphere(0.034) | scale(0.85, 0.95, 1.25) | move(-0.98, -0.012, 0.84)
+  | mat("skin_warm", color=(0.88, 0.72, 0.60), roughness=0.66) | smooth(35) | group("modern_teacher/forearm_r")
+mt_tablet = box(0.022, 0.18, 0.24) | bevel(all, 0.004) | move(-0.96, -0.07, 0.87)
+  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.5, roughness=0.34) | group("modern_teacher/forearm_r")
+
+# Articulated Legs
+mt_thigh_l = sphere(0.078, at=(-1.29, 0, 0.85))
+  | add(loft([(0.45, oval(-1.29, 0, 0.068, 0.070, 12)), (0.85, oval(-1.29, 0, 0.082, 0.084, 12))], segs=12))
+  | add(sphere(0.066, at=(-1.29, 0, 0.45)))
+  | mat("cloth_dark", color=(0.16, 0.17, 0.20), roughness=0.82) | smooth(45) | group("modern_teacher/thigh_l")
+
+mt_shin_l = sphere(0.064, at=(-1.29, 0, 0.45))
+  | add(loft([(0.062, oval(-1.29, 0, 0.052, 0.055, 12)), (0.45, oval(-1.29, 0, 0.065, 0.068, 12))], segs=12))
+  | mat("cloth_dark", color=(0.16, 0.17, 0.20), roughness=0.82) | smooth(45) | group("modern_teacher/shin_l")
+mt_shoe_l = box(0.092, 0.195, 0.060) | bevel(top_rim, 0.020) | move(-1.29, -0.030, 0.030)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.12), roughness=0.58) | group("modern_teacher/shin_l")
+
+mt_thigh_r = sphere(0.078, at=(-1.11, 0, 0.85))
+  | add(loft([(0.45, oval(-1.11, 0, 0.068, 0.070, 12)), (0.85, oval(-1.11, 0, 0.082, 0.084, 12))], segs=12))
+  | add(sphere(0.066, at=(-1.11, 0, 0.45)))
+  | mat("cloth_dark", color=(0.16, 0.17, 0.20), roughness=0.82) | smooth(45) | group("modern_teacher/thigh_r")
+
+mt_shin_r = sphere(0.064, at=(-1.11, 0, 0.45))
+  | add(loft([(0.062, oval(-1.11, 0, 0.052, 0.055, 12)), (0.45, oval(-1.11, 0, 0.065, 0.068, 12))], segs=12))
+  | mat("cloth_dark", color=(0.16, 0.17, 0.20), roughness=0.82) | smooth(45) | group("modern_teacher/shin_r")
+mt_shoe_r = box(0.092, 0.195, 0.060) | bevel(top_rim, 0.020) | move(-1.11, -0.030, 0.030)
+  | mat("cloth_dark", color=(0.11, 0.11, 0.12), roughness=0.58) | group("modern_teacher/shin_r")
+
+
+# ================= MODERN PINGJIANG STUDENT (~1.48m) =================
+ms_face = sphere(0.092) | scale(0.94, 0.98, 1.09) | move(1.2, 0, 1.33)
+  | mat("face_skin", color=(0.91, 0.76, 0.65), roughness=0.62) | smooth(48) | group("modern_student/head")
+
+ms_nose = box(0.018, 0.022, 0.028) | bevel(all, 0.006) | rot(12, 0, 0) | move(1.2, -0.088, 1.326)
+  | mat("skin_warm", color=(0.89, 0.74, 0.62), roughness=0.64) | smooth(30) | group("modern_student/head")
+
+ms_neck_ears = cyl(0.039, 0.095, segs=12, at=(1.2, 0.004, 1.21))
+  | add(sphere(0.020) | scale(0.55, 0.80, 1.22) | move(1.114, 0.01, 1.326))
+  | add(sphere(0.020) | scale(0.55, 0.80, 1.22) | move(1.286, 0.01, 1.326))
+  | mat("skin_warm", color=(0.89, 0.74, 0.62), roughness=0.64) | smooth(35) | group("modern_student/head")
+
+ms_hair = sphere(0.098) | scale(0.96, 1.03, 1.00) | move(1.2, 0.016, 1.36)
+  | mat("hair_black", color=(0.11, 0.10, 0.10), roughness=0.84) | smooth(40) | group("modern_student/head")
+
+ms_torso = loft([
+  (0.70, oval(1.2, 0, 0.152, 0.106, 16)),
+  (0.92, oval(1.2, 0, 0.146, 0.102, 16)),
+  (1.12, oval(1.2, 0, 0.175, 0.112, 16)),
+  (1.21, oval(1.2, 0, 0.110, 0.085, 16))
+], segs=16)
+  | mat("uniform_navy", color=(0.12, 0.18, 0.34), roughness=0.80) | smooth(48) | group("modern_student/torso")
+
+ms_collar = cyl(0.114, 0.042, segs=14, at=(1.2, -0.008, 1.19))
+  | mat("uniform_lake_blue", color=(0.20, 0.56, 0.72), roughness=0.74) | smooth(35) | group("modern_student/torso")
+
+ms_chest_stripe = box(0.29, 0.08, 0.028, at=(1.2, 0.0, 1.135))
+  | mat("uniform_lake_blue", color=(0.22, 0.58, 0.74), roughness=0.74) | group("modern_student/torso")
+
+ms_scarf = cone(0.056, 0.012, 0.21, segs=10) | rot(180, 0, 0) | move(1.2, -0.106, 1.075)
+  | mat("red_scarf", color=(0.86, 0.14, 0.12), roughness=0.72) | smooth(30) | group("modern_student/torso")
+
+ms_backpack = box(0.24, 0.13, 0.31, at=(1.2, 0.158, 0.96))
+  | bevel(all, 0.03, segs=2)
+  | add(box(0.18, 0.05, 0.15, at=(1.2, 0.226, 0.90)) | bevel(all, 0.02))
+  | mat("uniform_lake_blue", color=(0.18, 0.38, 0.58), roughness=0.76) | group("modern_student/torso")
+
+# Articulated Arms
+ms_uarm_l = sphere(0.046, at=(1.02, 0, 1.15))
+  | add(loft([(0.94, oval(1.00, 0, 0.041, 0.041, 12)), (1.15, oval(1.02, 0, 0.045, 0.045, 12))], segs=12))
+  | add(sphere(0.041, at=(1.00, 0, 0.94)))
+  | mat("uniform_navy", color=(0.12, 0.18, 0.34), roughness=0.80) | smooth(45) | group("modern_student/upper_arm_l")
+
+ms_farm_l = sphere(0.039, at=(1.00, 0, 0.94))
+  | add(loft([(0.75, oval(1.00, 0, 0.034, 0.034, 12)), (0.94, oval(1.00, 0, 0.040, 0.040, 12))], segs=12))
+  | mat("uniform_navy", color=(0.12, 0.18, 0.34), roughness=0.80) | smooth(45) | group("modern_student/forearm_l")
+ms_hand_l = sphere(0.031) | scale(0.85, 0.95, 1.22) | move(1.00, -0.010, 0.72)
+  | mat("skin_warm", color=(0.89, 0.74, 0.62), roughness=0.64) | smooth(35) | group("modern_student/forearm_l")
+
+ms_uarm_r = sphere(0.046, at=(1.38, 0, 1.15))
+  | add(loft([(0.94, oval(1.40, 0, 0.041, 0.041, 12)), (1.15, oval(1.38, 0, 0.045, 0.045, 12))], segs=12))
+  | add(sphere(0.041, at=(1.40, 0, 0.94)))
+  | mat("uniform_navy", color=(0.12, 0.18, 0.34), roughness=0.80) | smooth(45) | group("modern_student/upper_arm_r")
+
+ms_farm_r = sphere(0.039, at=(1.40, 0, 0.94))
+  | add(loft([(0.75, oval(1.40, 0, 0.034, 0.034, 12)), (0.94, oval(1.40, 0, 0.040, 0.040, 12))], segs=12))
+  | mat("uniform_navy", color=(0.12, 0.18, 0.34), roughness=0.80) | smooth(45) | group("modern_student/forearm_r")
+ms_hand_r = sphere(0.031) | scale(0.85, 0.95, 1.22) | move(1.40, -0.010, 0.72)
+  | mat("skin_warm", color=(0.89, 0.74, 0.62), roughness=0.64) | smooth(35) | group("modern_student/forearm_r")
+
+# Articulated Legs
+ms_thigh_l = sphere(0.068, at=(1.12, 0, 0.71))
+  | add(loft([(0.37, oval(1.12, 0, 0.058, 0.061, 12)), (0.71, oval(1.12, 0, 0.068, 0.072, 12))], segs=12))
+  | add(sphere(0.056, at=(1.12, 0, 0.37)))
+  | mat("uniform_navy", color=(0.11, 0.16, 0.30), roughness=0.82) | smooth(45) | group("modern_student/thigh_l")
+
+ms_shin_l = sphere(0.055, at=(1.12, 0, 0.37))
+  | add(loft([(0.058, oval(1.12, 0, 0.046, 0.050, 12)), (0.37, oval(1.12, 0, 0.057, 0.060, 12))], segs=12))
+  | mat("uniform_navy", color=(0.11, 0.16, 0.30), roughness=0.82) | smooth(45) | group("modern_student/shin_l")
+ms_shoe_l = box(0.084, 0.168, 0.044) | bevel(top_rim, 0.016) | move(1.12, -0.025, 0.034)
+  | mat("shirt_white", color=(0.93, 0.93, 0.91), roughness=0.66) | group("modern_student/shin_l")
+ms_sole_l = box(0.088, 0.174, 0.014) | bevel(all, 0.003) | move(1.12, -0.025, 0.007)
+  | mat("cloth_dark", color=(0.18, 0.19, 0.22), roughness=0.84) | group("modern_student/shin_l")
+
+ms_thigh_r = sphere(0.068, at=(1.28, 0, 0.71))
+  | add(loft([(0.37, oval(1.28, 0, 0.058, 0.061, 12)), (0.71, oval(1.28, 0, 0.068, 0.072, 12))], segs=12))
+  | add(sphere(0.056, at=(1.28, 0, 0.37)))
+  | mat("uniform_navy", color=(0.11, 0.16, 0.30), roughness=0.82) | smooth(45) | group("modern_student/thigh_r")
+
+ms_shin_r = sphere(0.055, at=(1.28, 0, 0.37))
+  | add(loft([(0.058, oval(1.28, 0, 0.046, 0.050, 12)), (0.37, oval(1.28, 0, 0.057, 0.060, 12))], segs=12))
+  | mat("uniform_navy", color=(0.11, 0.16, 0.30), roughness=0.82) | smooth(45) | group("modern_student/shin_r")
+ms_shoe_r = box(0.084, 0.168, 0.044) | bevel(top_rim, 0.016) | move(1.28, -0.025, 0.034)
+  | mat("shirt_white", color=(0.93, 0.93, 0.91), roughness=0.66) | group("modern_student/shin_r")
+ms_sole_r = box(0.088, 0.174, 0.014) | bevel(all, 0.003) | move(1.28, -0.025, 0.007)
+  | mat("cloth_dark", color=(0.18, 0.19, 0.22), roughness=0.84) | group("modern_student/shin_r")

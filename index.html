@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%231b2636'/><text x='16' y='22' text-anchor='middle' font-size='18' fill='%23e0b85c'>平</text></svg>" />
+  <title>苏州平江实验学校 ⇄ 明嘉靖长洲县学 · 时空数字孪生</title>
+  <link rel="stylesheet" href="/src/styles/main.css" />
+</head>
+<body>
+  <canvas id="viewport" aria-label="苏州平江实验学校与明代长洲县学三维时空数字孪生场景"></canvas>
+
+  <!-- Startup Loading Overlay -->
+  <div id="loading-screen" class="loading-screen" role="status" aria-live="polite">
+    <div class="loading-card">
+      <div class="loading-seal">平江 ⇄ 长洲</div>
+      <h1 class="loading-title">八百年文脉 · 校园时空数字孪生</h1>
+      <p id="loading-status" class="loading-status">正在加载轻量化 Cycles AO 建筑群与核显渲染管线…</p>
+      <div class="loading-track">
+        <div id="loading-progress-bar" class="loading-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compact Top Bar -->
+  <header class="hud-topbar" aria-label="主控制栏">
+    <div class="brand-cluster">
+      <span class="era-badge" id="era-badge">当代 · 2026</span>
+      <div class="brand-titles">
+        <span class="brand-main" id="era-title">苏州市平江实验学校</span>
+        <span class="brand-sub" id="era-subtitle">明代长洲县学旧址 · 24h活态校园 · 全空间可达</span>
+      </div>
+    </div>
+
+    <!-- Era Switcher -->
+    <div class="era-switcher" role="group" aria-label="古今一键切换">
+      <button type="button" class="era-btn" data-era="ancient" id="btn-era-ancient">明·长洲县学</button>
+      <button type="button" class="era-btn is-active" data-era="modern" id="btn-era-modern">今·平江实验</button>
+      <button type="button" class="era-toggle-pill" id="btn-era-toggle" title="快捷键 T">穿越 (T)</button>
+    </div>
+
+    <!-- Live 24h Digital Twin Clock & Real-World Sync Strip -->
+    <div class="clock-cluster" role="group" aria-label="24小时时空仿真与现实同步">
+      <button type="button" class="clock-time-btn" id="btn-clock-open" popovertarget="schedule-popover" title="打开作息时间表与自定义事件">
+        <span id="sim-clock-text">16:50</span>
+        <span class="clock-event-tag" id="sim-event-tag">放学前夕</span>
+      </button>
+      <button type="button" class="clock-mini-btn" id="btn-clock-mode" title="切换 仿真时钟 / 苏州实时同步">仿真</button>
+      <button type="button" class="clock-mini-btn" id="btn-clock-pause" title="暂停/继续仿真">⏸</button>
+      <button type="button" class="clock-mini-btn" id="btn-clock-speed" title="切换仿真倍速">1×</button>
+      <button type="button" class="clock-mini-btn weather-pill-btn" id="btn-weather-pill" popovertarget="time-popover" title="苏州实时天气与天气覆盖">
+        <span id="weather-pill-icon">☀</span><span id="weather-pill-temp">18°C</span>
+      </button>
+    </div>
+
+    <!-- Action Cluster -->
+    <div class="action-cluster">
+      <button type="button" class="hud-btn hud-btn-accent" id="btn-predict-open" title="基于历年同期+近30日台账+实时天气预测">
+        时空预测
+      </button>
+      <button type="button" class="hud-btn" id="btn-roster-open" popovertarget="roster-popover" title="接管任意师生 (P)">
+        接管角色
+      </button>
+      <button type="button" class="hud-btn" id="btn-map-open" title="实时平面导览图 (M)">
+        实时地图
+      </button>
+      <button type="button" class="hud-btn" id="btn-cruise-open" popovertarget="tour-popover" title="自动巡览 (C)">
+        巡览
+      </button>
+      <button type="button" class="hud-btn" id="btn-time-open" popovertarget="time-popover">
+        天时 · 画质
+      </button>
+      <button type="button" class="hud-btn sound-toggle-btn" id="btn-sound-toggle" title="开关校园铃声/广播操/雨声声景">
+        🔊
+      </button>
+      <button type="button" class="hud-btn" command="show-modal" commandfor="about-dialog">
+        档案
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Bell / Event Toast Banner -->
+  <div id="event-toast" class="event-toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- Schedule & Custom Event Popover -->
+  <div id="schedule-popover" popover="auto" class="glass-popover" aria-label="24小时作息与自定义事件设定">
+    <div class="popover-head">
+      <div class="popover-section-title">24小时校园作息仿真（06:30 ~ 21:00）</div>
+      <button type="button" class="popover-close-btn" popovertarget="schedule-popover" popovertargetaction="hide" aria-label="关闭">✕</button>
+    </div>
+    <div class="slider-row">
+      <input type="range" id="sim-time-slider" min="390" max="1260" step="5" value="1010" aria-label="拖动仿真时刻" />
+      <span id="sim-slider-val" class="slider-val">16:50</span>
+    </div>
+    <div class="time-grid" role="group" aria-label="预设作息时刻">
+      <button type="button" class="time-chip event-jump-chip" data-minute="460">07:40 早入校</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="485">08:05 升旗礼</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="540">09:00 正式上课</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="600">10:00 课间操 ★</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="625">10:25 自由课间</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="735">12:15 午间自习</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="870">14:30 银杏写生</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="1020">17:00 放学接送</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="1170">19:30 夜幕静谧</button>
+    </div>
+    <div class="popover-divider"></div>
+    <div class="popover-section-title">自定义事件设定器（任意时间点绑定校园事件）</div>
+    <div class="custom-event-form">
+      <input type="time" id="custom-event-time" value="10:00" min="06:30" max="21:00" aria-label="设定时间" />
+      <select id="custom-event-type" aria-label="选择事件类型">
+        <option value="calisthenics">阳光大课间 · 广播体操</option>
+        <option value="flag_raising">周一升旗仪式</option>
+        <option value="in_class">全员上课入室（操场清空）</option>
+        <option value="ginkgo_sketch">古银杏林户外写生</option>
+        <option value="winter_run">冬季阳光耐力跑</option>
+        <option value="rainy_indoor_break">雨天室内眼保健操/连廊</option>
+        <option value="dismissal">放学高峰（门外电动车接送）</option>
+        <option value="recess">大课间运动 / 释奠礼</option>
+        <option value="morning_arrival">早入校（南门护学）</option>
+        <option value="noon_study">午间书院自习</option>
+        <option value="night_quiet">夜幕闭门亮灯</option>
+      </select>
+      <button type="button" class="hud-btn hud-btn-accent" id="btn-apply-custom-event">设定并跳转</button>
+    </div>
+    <p class="popover-desc" id="sim-event-desc"></p>
+  </div>
+
+  <!-- Live Teacher & Student Takeover Roster Popover -->
+  <div id="roster-popover" popover="auto" class="glass-popover roster-popover" aria-label="全校师生名册与一键接管">
+    <div class="popover-head">
+      <div class="popover-section-title">古今师生名册（点击任意角色无缝接管）</div>
+      <button type="button" class="popover-close-btn" popovertarget="roster-popover" popovertargetaction="hide" aria-label="关闭">✕</button>
+    </div>
+    <div class="roster-tabs" role="tablist">
+      <button type="button" class="time-chip is-active" data-roster-filter="all">全部师生</button>
+      <button type="button" class="time-chip" data-roster-filter="teacher">老师 / 教谕</button>
+      <button type="button" class="time-chip" data-roster-filter="student">学生 / 生员</button>
+    </div>
+    <div id="roster-list" class="roster-list"></div>
+  </div>
+
+  <!-- Tour Routes & Indoor Portals Popover -->
+  <div id="tour-popover" popover="auto" class="glass-popover" aria-label="自动巡览与全空间入口">
+    <div class="popover-head">
+      <div class="popover-section-title">智能自动巡览路线（点击屏幕可随时暂停接管）</div>
+      <button type="button" class="popover-close-btn" popovertarget="tour-popover" popovertargetaction="hide" aria-label="关闭">✕</button>
+    </div>
+    <div class="route-list">
+      <button type="button" class="route-btn is-active" data-route="daily_theater">
+        <strong>校园一日时空剧场线 ★</strong>
+        <span>07:40 入校 → 09:00 课堂与空操场 → 10:15 课间 → 17:00 放学电动车接娃</span>
+      </button>
+      <button type="button" class="route-btn" data-route="axis">
+        <strong>中轴古今穿越全景线</strong>
+        <span>干将东路南门 → 泮桥 → 大成殿内外 → 东西翼/东西庑 → 北区</span>
+      </button>
+      <button type="button" class="route-btn" data-route="indoor">
+        <strong>室内研学深度游（含东西庑/洪武卧碑）</strong>
+        <span>大成殿室内 → 长元教室 / 西庑 → 明伦堂卧碑 → 平江书院 / 东庑</span>
+      </button>
+      <button type="button" class="route-btn" data-route="campus_life">
+        <strong>师生生活漫游线</strong>
+        <span>泮桥邂逅 → 古银杏大道 → 行健操场 → 南门烟火气</span>
+      </button>
+    </div>
+    <label class="cruise-opt">
+      <input type="checkbox" id="chk-auto-era" />
+      <span>中轴巡览至大成殿时自动切换古今时代</span>
+    </label>
+    <div class="popover-divider"></div>
+    <div class="popover-section-title">一键步入室内与校园空间</div>
+    <div class="time-grid">
+      <button type="button" class="time-chip indoor-jump" data-vp="dacheng_in">大成殿室内</button>
+      <button type="button" class="time-chip indoor-jump" data-vp="classroom_in" id="pop-btn-cls">长元教室内</button>
+      <button type="button" class="time-chip indoor-jump" data-vp="library_in" id="pop-btn-lib">平江书院内</button>
+      <button type="button" class="time-chip indoor-jump" data-vp="gate" id="pop-btn-gate">门外接送区</button>
+    </div>
+  </div>
+
+  <!-- Time-of-Day Lighting, Quality & Shortcuts Popover -->
+  <div id="time-popover" popover="auto" class="glass-popover" aria-label="天时光影、核显画质与快捷键">
+    <div class="popover-head">
+      <div class="popover-section-title">天时光影快捷预设</div>
+      <button type="button" class="popover-close-btn" popovertarget="time-popover" popovertargetaction="hide" aria-label="关闭">✕</button>
+    </div>
+    <div class="time-grid" role="group" aria-label="光影时段">
+      <button type="button" class="time-chip" data-time="morning">清晨薄雾</button>
+      <button type="button" class="time-chip" data-time="autumn">秋阳金辉</button>
+      <button type="button" class="time-chip is-active" data-time="sunset">暮色余晖</button>
+      <button type="button" class="time-chip" data-time="night">华灯初上</button>
+    </div>
+    <div class="popover-divider"></div>
+    <div class="popover-section-title">现实同步与姑苏天气（Open-Meteo + 手动演练）</div>
+    <p class="popover-desc" id="weather-detail-text">正在获取苏州实况气象…</p>
+    <div class="weather-grid" role="group" aria-label="天气模式">
+      <button type="button" class="time-chip weather-chip is-active" data-weather="auto">📡 苏州实况</button>
+      <button type="button" class="time-chip weather-chip" data-weather="clear">☀ 晴朗</button>
+      <button type="button" class="time-chip weather-chip" data-weather="cloudy">☁ 多云</button>
+      <button type="button" class="time-chip weather-chip" data-weather="rain">🌧 细雨打伞</button>
+      <button type="button" class="time-chip weather-chip" data-weather="heavy_rain">⛈ 暴雨积水</button>
+      <button type="button" class="time-chip weather-chip" data-weather="fog">🌫 古城晨雾</button>
+      <button type="button" class="time-chip weather-chip" data-weather="snow">❄ 姑苏瑞雪</button>
+    </div>
+    <div class="popover-divider"></div>
+    <div class="popover-section-title">画质与性能（<span id="quality-hint">核显均衡</span>）</div>
+    <div class="quality-grid" role="group" aria-label="画质档位">
+      <button type="button" class="time-chip quality-chip" data-quality="low">流畅（手机/低配核显 · 36人）</button>
+      <button type="button" class="time-chip quality-chip is-active" data-quality="balanced">核显均衡（默认推荐 · DPR 1.0直出）</button>
+      <button type="button" class="time-chip quality-chip" data-quality="high">臻享（独显 · 2K阴影+泛光）</button>
+    </div>
+    <div class="popover-divider"></div>
+    <div class="popover-section-title">快捷键与多维操控</div>
+    <ul class="shortcut-list">
+      <li><kbd>T</kbd> 一键穿越明嘉靖(1541) ⇄ 当代(2026)</li>
+      <li><kbd>P</kbd> 快速接管/退出当前时代师生角色</li>
+      <li><kbd>M</kbd> 展开/关闭实时交互校园平面图</li>
+      <li><kbd>V</kbd> 切换自由漫游 / 全景鸟瞰 · <kbd>W A S D</kbd> 移动</li>
+      <li><kbd>C</kbd> 启动/停止自动巡览</li>
+    </ul>
+  </div>
+
+  <!-- Controlled Actor Action Bar (Student / Teacher Takeover & Multi-View Controls) -->
+  <aside id="role-control-bar" class="student-pov-bar" hidden aria-label="角色接管与多维视角控制">
+    <div class="spov-identity">
+      <span class="spov-badge" id="rc-badge">已接管 · 张思远</span>
+      <span class="spov-desc" id="rc-desc">点击地面/地图/空座行走入座（双击慢跑），拖拽环视</span>
+    </div>
+    <div class="spov-actions">
+      <button type="button" class="spov-btn is-active" data-view-mode="actor_tp">第三人称</button>
+      <button type="button" class="spov-btn" data-view-mode="actor_fp">第一人称</button>
+      <button type="button" class="spov-btn" data-view-mode="walk">自由漫游</button>
+      <!-- Student-specific actions -->
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-emote">举手发言</button>
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-guide">日程导引</button>
+      <!-- Teacher-specific actions -->
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-lecture" hidden>开讲授课</button>
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-calisthenics" hidden>组织课间操</button>
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-bell-class" hidden>敲上课铃</button>
+      <button type="button" class="spov-btn spov-role-act" id="btn-act-bell-dismiss" hidden>敲放学铃</button>
+      <button type="button" class="spov-btn" id="btn-act-stand" hidden>起身</button>
+      <button type="button" class="spov-btn spov-exit" id="btn-act-exit">退出接管</button>
+    </div>
+  </aside>
+
+  <!-- Non-Blocking Inspector Card for Clicked Actors, Seats & Landmarks -->
+  <aside id="inspector-card" class="inspector-card" hidden aria-live="polite">
+    <div class="inspector-header">
+      <span class="inspector-role" id="inspector-role">人物</span>
+      <button type="button" class="inspector-close" id="inspector-close" aria-label="关闭卡片">✕</button>
+    </div>
+    <h2 class="inspector-name" id="inspector-name"></h2>
+    <p class="inspector-subtitle" id="inspector-subtitle"></p>
+    <p class="inspector-desc" id="inspector-desc"></p>
+    <div class="inspector-actions">
+      <button type="button" class="inspector-walk-btn inspector-takeover-btn" id="inspector-takeover-btn" hidden>接管此角色</button>
+      <button type="button" class="inspector-walk-btn" id="inspector-walk-btn" hidden>走过去细看</button>
+    </div>
+  </aside>
+
+  <!-- Walk Mode Hint Pill -->
+  <div id="walk-hint" class="walk-hint" hidden>
+    自由漫游中 · 点击地面寻路或 <kbd>W A S D</kbd> 移动 · 拖拽环视 · <kbd>V</kbd> 返回鸟瞰
+  </div>
+
+  <!-- Auto-Cruise Floating Bar -->
+  <aside id="cruise-bar" class="cruise-bar" hidden aria-label="自动巡览控制">
+    <div class="cruise-top">
+      <div class="cruise-meta">
+        <span class="cruise-tag" id="cruise-route-label">校园一日时空剧场线</span>
+        <strong class="cruise-stop" id="cruise-stop-title">07:40 早入校</strong>
+      </div>
+      <div class="cruise-controls">
+        <button type="button" class="cruise-btn" id="cruise-prev">上一站</button>
+        <button type="button" class="cruise-btn cruise-btn-primary" id="cruise-pause">暂停</button>
+        <button type="button" class="cruise-btn" id="cruise-next">下一站</button>
+        <button type="button" class="cruise-btn" id="cruise-speed">1.0×</button>
+        <button type="button" class="cruise-btn cruise-btn-stop" id="cruise-stop">停止</button>
+      </div>
+    </div>
+    <p class="cruise-narration" id="cruise-narration"></p>
+    <div class="cruise-progress-track">
+      <div class="cruise-progress-fill" id="cruise-progress-fill"></div>
+    </div>
+  </aside>
+
+  <!-- Collapsible Live Campus Mini-Map (Bottom-Right) -->
+  <aside id="mini-map-wrap" class="mini-map-wrap" aria-label="实时校园小地图">
+    <div class="mini-map-head">
+      <span class="mini-map-title">实时平面图</span>
+      <div class="mini-map-btns">
+        <button type="button" class="mini-map-btn" id="btn-mini-expand" title="展开交互大图">大图</button>
+        <button type="button" class="mini-map-btn" id="btn-mini-toggle" title="折叠/展开">▾</button>
+      </div>
+    </div>
+    <canvas id="mini-map-canvas" width="210" height="240" aria-label="点击空间快速定位"></canvas>
+    <div class="mini-map-legend">
+      <span><i class="dot dot-stu"></i>学子</span>
+      <span><i class="dot dot-tea"></i>师长</span>
+      <span><i class="dot dot-par"></i>家长/车</span>
+    </div>
+  </aside>
+
+  <!-- Bottom Compact Viewpoint Strip -->
+  <nav id="viewpoint-bar" class="viewpoint-bar" aria-label="快速视角与室内传送">
+    <button type="button" class="vp-btn is-active" data-vp="overview">全景鸟瞰</button>
+    <button type="button" class="vp-btn" data-vp="dacheng">大成殿</button>
+    <button type="button" class="vp-btn" data-vp="dacheng_in">大成殿室内</button>
+    <button type="button" class="vp-btn" data-vp="classroom_in" id="vp-btn-cls">长元教室内</button>
+    <button type="button" class="vp-btn" data-vp="library_in" id="vp-btn-lib">平江书院内</button>
+    <button type="button" class="vp-btn" data-vp="panchi">泮池泮桥</button>
+    <button type="button" class="vp-btn" data-vp="gate" id="vp-btn-gate">南门 · 接送区</button>
+    <button type="button" class="vp-btn" data-vp="north" id="vp-btn-north">行健空间</button>
+  </nav>
+
+  <!-- Full-View Interactive Live Campus Map Dialog -->
+  <dialog id="map-dialog" closedby="any" class="map-dialog" aria-labelledby="map-dialog-title">
+    <div class="dialog-header">
+      <div>
+        <h1 id="map-dialog-title">古今实时校园平面导览图（点击空间直达 · 点击人物接管）</h1>
+        <p id="map-live-stats" class="map-stats">加载实时态势…</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="close" class="dialog-close-x" aria-label="关闭平面图">✕</button>
+      </form>
+    </div>
+    <div class="map-dialog-body">
+      <canvas id="full-map-canvas" width="540" height="600"></canvas>
+      <div id="map-space-choice" class="map-space-choice" hidden>
+        <strong data-choice-title>前往空间</strong>
+        <div class="map-choice-btns">
+          <button type="button" class="hud-btn is-active" data-choice-walk>沿路网走过去</button>
+          <button type="button" class="hud-btn hud-btn-accent" data-choice-tp>一键传送进入</button>
+          <button type="button" class="hud-btn" data-choice-cancel>取消</button>
+        </div>
+      </div>
+    </div>
+    <div class="map-dialog-footer">
+      <div class="mini-map-legend">
+        <span><i class="dot dot-stu"></i>学生/生员</span>
+        <span><i class="dot dot-tea"></i>老师/教谕</span>
+        <span><i class="dot dot-par"></i>接送家长与电动车</span>
+        <span><i class="dot dot-me"></i>当前视角</span>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Native Modal Dialog for Campus Archive -->
+  <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
+    <div class="dialog-header">
+      <h1 id="about-title">苏州平江实验学校 ⇄ 明嘉靖(1541)长洲县学 · 时空数字孪生档案</h1>
+      <form method="dialog">
+        <button type="submit" value="close" class="dialog-close-x" aria-label="关闭档案弹窗">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body">
+      <p class="dialog-lead">
+        本项目基于 <strong>Forma-3D 水密参数化建模 + Headless Blender Cycles AO 离线烘焙 + 全局单例 PBR 材质合批架构</strong>构建，以普通办公电脑核显浏览器为第一性能基线（全量模型 ≤ 14 MB，单帧 Draw Calls ≤ 160）。完整再现 1541 年明嘉靖迁建后的<strong>长洲县学</strong>与今日<strong>苏州市平江实验学校</strong>。
+      </p>
+      <div class="dialog-grid">
+        <section class="dialog-card">
+          <h2>24小时活态仿真与校门闭环</h2>
+          <ul>
+            <li><strong>09:00 上课清场</strong>：行健操场彻底清空，师生沿稀疏路网步行进入教室与书院落座。</li>
+            <li><strong>17:00 放学接送</strong>：z=48 电动南校门开启，干将东路停满实例化电动车与接娃家长。</li>
+            <li><strong>全空间可达</strong>：大成殿、明伦堂（洪武卧碑）、长元学斋、平江书院、敞开东西庑均可防穿墙步入。</li>
+          </ul>
+        </section>
+        <section class="dialog-card">
+          <h2>古今任意师生无缝接管</h2>
+          <ul>
+            <li><strong>学生/生员体验</strong>：点地行走/慢跑、入座课桌蒲团、举手发言/拱手致礼、日程导引。</li>
+            <li><strong>老师/教谕体验</strong>：站上讲台「开讲授课」触发全班举手互动，或随时敲响上下课铃/击云板号令全校！</li>
+            <li><strong>交互平面图</strong>：实时热力点位一目了然，点击空间即可飞入、步行或传送直达。</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+    <form method="dialog" class="dialog-footer">
+      <button type="submit" value="done" class="dialog-primary-btn" autofocus>继续体验数字孪生</button>
+    </form>
+  </dialog>
+
+  <!-- Floating Nearby NPC Dialogue Speech Bubbles -->
+  <div id="speech-bubbles" class="speech-bubbles" aria-hidden="true"></div>
+
+  <!-- Spatio-Temporal Prediction Dialog -->
+  <dialog id="predict-dialog" closedby="any" class="predict-dialog" aria-labelledby="predict-dialog-title">
+    <div class="dialog-header">
+      <div>
+        <h1 id="predict-dialog-title">姑苏平江 · 时空实况预测系统（历年同期 × 近30日台账 × 实时天时）</h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" value="close" class="dialog-close-x" aria-label="关闭预测面板">✕</button>
+      </form>
+    </div>
+    <div class="dialog-body predict-body">
+      <section class="predict-hero">
+        <div class="predict-hero-top">
+          <span class="predict-badge" id="predict-badge">实时推演</span>
+          <span class="predict-conf" id="predict-confidence">置信度 95%</span>
+        </div>
+        <h2 class="predict-title" id="predict-title">阳光大课间 · 广播体操</h2>
+        <p class="predict-summary" id="predict-summary">结合过去四年同期记录与近30日台账，正在推演此时此刻校园态势…</p>
+        <div class="predict-hero-actions">
+          <button type="button" class="hud-btn hud-btn-accent" id="btn-predict-apply">一键同步此刻实况</button>
+          <button type="button" class="hud-btn" id="btn-predict-calisthenics">10:00 广播体操演练</button>
+          <button type="button" class="hud-btn" id="btn-predict-bell">试听校园打铃声</button>
+        </div>
+      </section>
+
+      <section class="predict-spaces">
+        <h3>空间人群分布预测（含南门电动车预期：<strong id="predict-ebike-est">0</strong> 辆）</h3>
+        <div id="predict-space-bars" class="space-bars"></div>
+      </section>
+
+      <div class="predict-columns">
+        <section class="predict-col-card">
+          <h3>过去四年同期校史对照（±7日窗口）</h3>
+          <ul id="predict-multiyear-list" class="predict-list"></ul>
+        </section>
+        <section class="predict-col-card">
+          <h3>近30天校园动态与时间衰减权重</h3>
+          <ul id="predict-recent-list" class="predict-list"></ul>
+        </section>
+      </div>
+
+      <section class="ledger-add-card">
+        <h3>登记今日实况事件（写入近30日台账并实时修正预测）</h3>
+        <div class="ledger-form">
+          <input type="text" id="ledger-title" placeholder="例如：阳光广播体操展示 / 雨天书院阅读节" maxlength="40" aria-label="今日事件名称" />
+          <select id="ledger-type" aria-label="对应活动类型">
+            <option value="calisthenics">阳光大课间 · 广播体操</option>
+            <option value="flag_raising">升旗仪式</option>
+            <option value="ginkgo_sketch">古银杏户外写生</option>
+            <option value="winter_run">冬季阳光长跑</option>
+            <option value="rainy_indoor_break">雨天室内课间</option>
+            <option value="in_class">全员课堂授课</option>
+            <option value="weekend_heritage_tour">校史研学开放日</option>
+            <option value="dismissal">放学护学接送</option>
+          </select>
+          <button type="button" class="hud-btn hud-btn-accent" id="btn-ledger-add">记录今日事件</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

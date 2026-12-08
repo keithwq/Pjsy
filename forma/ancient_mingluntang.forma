@@ -1,0 +1,76 @@
+# Mingluntang Confucian Lecture Hall (5-bay hall with Suzhou Matouqiang gables)
+# Z-up, meters. Front faces -Y (South). Upgraded with open walkable central doorway.
+
+terrace = box(23.6, 13.0, 0.68, at=(0, 0, 0.34))
+  | mat("granite_stone", color=(0.59, 0.59, 0.57), roughness=0.78)
+  | group("minglun/base")
+
+_step = box(5.0, 0.42, 0.17) | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.78)
+steps_s = inst(_step, at=[(0, -6.7 - i*0.40, 0.58 - i*0.17) for i in range(4)], group="minglun/base", name="m_step")
+
+interior_floor = box(20.2, 8.2, 0.05, at=(0, 0.4, 0.68))
+  | mat("golden_brick", color=(0.34, 0.33, 0.31), roughness=0.52)
+  | group("minglun/base")
+
+# Front & Rear Colonnade (6 pillars, 5 bays with Granite Plinths & Eave Beams)
+def mx(i) = -10.2 + i * 4.08
+_plinth = cyl(0.32, 0.16, segs=12, z0=0.68) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.74) | smooth(30)
+_col = cone(0.24, 0.20, 4.02, segs=14, z0=0.82) | mat("vermilion_wood", color=(0.52, 0.14, 0.11), roughness=0.45) | smooth(35)
+plinths_f = inst(_plinth, at=[(mx(i), -4.6, 0) for i in range(6)], group="minglun/columns", name="mpl_f")
+cols_f = inst(_col, at=[(mx(i), -4.6, 0) for i in range(6)], group="minglun/columns", name="mcol_f")
+cols_r = inst(_col, at=[(mx(i), 4.6, 0) for i in range(6)], group="minglun/columns", name="mcol_r")
+eave_beam_f = box(20.8, 0.34, 0.38, at=(0, -4.6, 4.92)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("minglun/columns")
+
+# White Plaster Enclosure & Stepped Suzhou Matouqiang Gable Walls
+wall_n = box(20.6, 0.38, 4.15, at=(0, 4.5, 2.75)) | mat("suzhou_white_plaster", color=(0.90, 0.88, 0.84), roughness=0.88) | group("minglun/walls")
+
+def matou_wall(x_pos) = box(0.42, 9.6, 5.05, at=(x_pos, 0, 3.20))
+  | add(box(0.42, 6.2, 1.45, at=(x_pos, 0, 6.35)))
+  | add(box(0.42, 3.0, 1.30, at=(x_pos, 0, 7.65)))
+  | mat("suzhou_white_plaster", color=(0.90, 0.88, 0.84), roughness=0.88)
+
+gable_w = matou_wall(-10.35) | group("minglun/walls")
+gable_e = matou_wall(10.35) | group("minglun/walls")
+
+_cap_w = box(0.62, 9.8, 0.22, at=(-10.35, 0, 5.75))
+  | add(box(0.62, 6.4, 0.22, at=(-10.35, 0, 7.10)))
+  | add(box(0.62, 3.2, 0.22, at=(-10.35, 0, 8.35)))
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76)
+cap_w = _cap_w | group("minglun/walls")
+cap_e = _cap_w | mirror(x) | group("minglun/walls")
+
+# Split Front Lattice Screen leaving central 3.5m open doorway + swung-open doors
+shoji_l = box(8.2, 0.08, 3.55, at=(-5.85, -3.55, 2.55))
+  | mat("window_shoji", color=(0.92, 0.80, 0.58), roughness=0.58, emissive=(0.95, 0.72, 0.36), emissive_strength=0.35)
+  | group("minglun/facade")
+shoji_r = box(8.2, 0.08, 3.55, at=(5.85, -3.55, 2.55))
+  | mat("window_shoji", color=(0.92, 0.80, 0.58), roughness=0.58, emissive=(0.95, 0.72, 0.36), emissive_strength=0.35)
+  | group("minglun/facade")
+
+_lat = box(0.11, 0.16, 3.85) | mat("lattice_wood", color=(0.33, 0.13, 0.09), roughness=0.52)
+lat_posts_l = inst(_lat, at=[(-9.6 + i*1.1, -3.52, 2.65) for i in range(8)], group="minglun/facade", name="ml_lat_l")
+lat_posts_r = inst(_lat, at=[(1.9 + i*1.1, -3.52, 2.65) for i in range(8)], group="minglun/facade", name="ml_lat_r")
+_lat_h = box(8.2, 0.18, 0.11) | mat("lattice_wood", color=(0.33, 0.13, 0.09), roughness=0.52)
+lat_rails_lr = inst(_lat_h, at=[(-5.85,-3.52,1.65),(-5.85,-3.52,2.55),(-5.85,-3.52,3.45),(5.85,-3.52,1.65),(5.85,-3.52,2.55),(5.85,-3.52,3.45)], group="minglun/facade", name="ml_h")
+_gable_win = box(0.46, 1.35, 1.15) | add(box(0.50, 0.12, 1.15)) | add(box(0.50, 1.35, 0.12)) | mat("lattice_wood", color=(0.34, 0.14, 0.09), roughness=0.52)
+gable_wins = inst(_gable_win, at=[(-10.35, 0, 3.15), (10.35, 0, 3.15)], group="minglun/walls", name="ml_gw")
+
+door_l = box(1.55, 0.12, 3.30, at=(-1.72, -2.75, 2.35)) | rot(0, 0, 72)
+  | mat("aged_timber", color=(0.44, 0.18, 0.11), roughness=0.45) | group("minglun/facade")
+door_r = box(1.55, 0.12, 3.30, at=(1.72, -2.75, 2.35)) | rot(0, 0, -72)
+  | mat("aged_timber", color=(0.44, 0.18, 0.11), roughness=0.45) | group("minglun/facade")
+
+plaque = box(3.6, 0.20, 1.25, at=(0, -4.72, 4.35)) | mat("gold_ornament", color=(0.80, 0.64, 0.24), metallic=0.75, roughness=0.34) | group("minglun/plaque")
+
+# Curved Suzhou Tile Roof with Raised Tile Ribs & Finials
+def p2(u) = u * u
+roof_s = sheet([[(-10.1 + ix*(20.2/10.0), -(iy/4.0)*5.8, 8.25 - 3.65*(iy/4.0) + 0.42*(iy/4.0)*(iy/4.0) + 0.35*p2(-1.0 + ix/5.0)*(iy/4.0)) for ix in range(11)] for iy in range(5)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("minglun/roof")
+roof_n = sheet([[(-10.1 + ix*(20.2/10.0), (iy/4.0)*5.8, 8.25 - 3.65*(iy/4.0) + 0.42*(iy/4.0)*(iy/4.0) + 0.35*p2(-1.0 + ix/5.0)*(iy/4.0)) for ix in range(11)] for iy in range(5)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("minglun/roof")
+_m_rib_s = tube([(0, 0.0, 8.32), (0, -5.75, 5.10)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.27), roughness=0.68)
+_m_rib_n = tube([(0, 0.0, 8.32), (0, 5.75, 5.10)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.27), roughness=0.68)
+m_ribs_s = inst(_m_rib_s, at=[(-9.1 + i*1.40, 0, 0) for i in range(14)], group="minglun/roof", name="mrs")
+m_ribs_n = inst(_m_rib_n, at=[(-9.1 + i*1.40, 0, 0) for i in range(14)], group="minglun/roof", name="mrn")
+ridge = box(20.1, 0.36, 0.42, at=(0, 0, 8.38)) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("minglun/roof")
+ridge_fin = cyl(0.16, 0.42, segs=10, at=(0, 0, 8.75)) | mat("gold_ornament", color=(0.78, 0.62, 0.24), metallic=0.65, roughness=0.36) | group("minglun/roof")

@@ -1,55 +1,110 @@
 import * as THREE from 'three';
 
+/* global __ASSET_VERSION__ */
+const ASSET_VER = typeof __ASSET_VERSION__ !== 'undefined' ? __ASSET_VERSION__ : '1';
+
+export function assetUrl(relPath) {
+  const clean = relPath.startsWith('/') ? relPath.slice(1) : relPath;
+  return `${import.meta.env.BASE_URL}${clean}?v=${ASSET_VER}`;
+}
+
 export const QUALITY_PRESETS = {
   low: {
     id: 'low',
     label: '流畅',
-    desc: '手机与老旧核显省电优先',
+    desc: '手机、微信与老旧核显极速省电',
     maxDpr: 1.0,
+    targetFps: 42,
     shadowSize: 1024,
+    shadowFrustum: 58,
     shadowType: THREE.PCFShadowMap,
+    treeCanopyShadow: false,
+    useHdri: false,
+    usePointLights: false,
+    useDetailMaps: false,
+    canvasTexScale: 0.5,
     useBloom: false,
-    maxActors: 36,
+    maxActors: 24,
     maxEbikes: 10,
     maxAnisotropy: 2,
     npcFarThrottle: true,
-    fallingLeaves: 48,
+    lod1Distance: 13,
+    fallingLeaves: 36,
+    disposeInactiveEra: true,
   },
   balanced: {
     id: 'balanced',
     label: '核显均衡',
     desc: '默认推荐：普通办公电脑核显流畅写实',
     maxDpr: 1.0,
+    targetFps: 60,
     shadowSize: 1024,
+    shadowFrustum: 76,
     shadowType: THREE.PCFShadowMap,
+    treeCanopyShadow: true,
+    useHdri: true,
+    usePointLights: false,
+    useDetailMaps: true,
+    canvasTexScale: 0.75,
     useBloom: false,
-    maxActors: 55,
+    maxActors: 52,
     maxEbikes: 16,
     maxAnisotropy: 4,
     npcFarThrottle: true,
-    fallingLeaves: 85,
+    lod1Distance: 20,
+    fallingLeaves: 80,
+    disposeInactiveEra: false,
   },
   high: {
     id: 'high',
     label: '臻享',
     desc: '高分辨率、软阴影与泛光特效（独显）',
     maxDpr: 1.5,
+    targetFps: 0,
     shadowSize: 2048,
+    shadowFrustum: 104,
     shadowType: THREE.PCFSoftShadowMap,
+    treeCanopyShadow: true,
+    useHdri: true,
+    usePointLights: true,
+    useDetailMaps: true,
+    canvasTexScale: 1.0,
     useBloom: true,
     maxActors: 65,
     maxEbikes: 24,
     maxAnisotropy: 8,
     npcFarThrottle: false,
+    lod1Distance: 32,
     fallingLeaves: 150,
+    disposeInactiveEra: false,
   },
 };
 
-export function detectDefaultQuality(renderer) {
-  const isCoarsePointer = typeof window !== 'undefined' &&
-    (window.matchMedia?.('(pointer: coarse)')?.matches || window.innerWidth <= 820);
+export function detectHardwareProfile() {
+  if (typeof window === 'undefined') {
+    return { isMobile: false, isLowMemory: false, antialias: true, powerPreference: 'high-performance' };
+  }
+  const ua = navigator?.userAgent || '';
+  const isTouchMobile =
+    window.matchMedia?.('(pointer: coarse)')?.matches ||
+    window.innerWidth <= 820 ||
+    /Android|iPhone|iPad|iPod|MicroMessenger|Mobile/i.test(ua);
+  const devMem = Number(navigator?.deviceMemory || 8);
+  const cores = Number(navigator?.hardwareConcurrency || 8);
+  const isLowMemory = isTouchMobile || devMem <= 4 || cores <= 4;
+  const highDprMobile = isTouchMobile && (window.devicePixelRatio || 1) >= 2.0;
 
-  if (isCoarsePointer) {
+  return {
+    isMobile: isTouchMobile,
+    isLowMemory,
+    antialias: !highDprMobile && devMem > 2,
+    powerPreference: isTouchMobile ? 'default' : 'high-performance',
+  };
+}
+
+export function detectDefaultQuality(renderer) {
+  const hw = detectHardwareProfile();
+  if (hw.isMobile || (typeof navigator !== 'undefined' && Number(navigator.deviceMemory || 8) <= 4)) {
     return 'low';
   }
 
@@ -65,12 +120,37 @@ export function detectDefaultQuality(renderer) {
   }
 
   const lower = gpuName.toLowerCase();
-  if (/swiftshader|llvmpipe|software|adreno|mali|powervr/.test(lower)) {
+  if (/swiftshader|llvmpipe|software|adreno|mali|powervr|uhd graphics 6[0123]0|hd graphics [456]/.test(lower)) {
     return 'low';
   }
 
-  // First hardware baseline: office iGPU & unknown desktop GPUs always start on 'balanced'
-  // (maxDpr=1.0, 1024px PCF shadows, zero EffectComposer/Bloom FBO overhead).
-  // Users on dedicated GPUs can manually opt into 'high' (臻享).
   return 'balanced';
+}
+
+/**
+ * Schedules non-urgent background work (such as idle prefetching) using Prioritized Task Scheduling
+ * with graceful zero-dependency fallback on Safari / legacy WebViews.
+ */
+export function scheduleBackgroundTask(callback, delayMs = 0) {
+  const run = () => {
+    if (typeof window !== 'undefined' && 'scheduler' in window && typeof window.scheduler?.postTask === 'function') {
+      window.scheduler.postTask(callback, { priority: 'background' });
+    } else if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => callback(), { timeout: 2500 });
+    } else {
+      setTimeout(callback, 32);
+    }
+  };
+  if (delayMs > 0) {
+    setTimeout(run, delayMs);
+  } else {
+    run();
+  }
+}
+
+export function yieldToMain() {
+  if (typeof window !== 'undefined' && 'scheduler' in window && typeof window.scheduler?.yield === 'function') {
+    return window.scheduler.yield();
+  }
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }

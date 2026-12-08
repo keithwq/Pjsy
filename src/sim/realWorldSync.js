@@ -194,17 +194,44 @@ export function createRealWorldSync() {
     for (const fn of listeners) fn(st);
   }
 
-  async function refreshNow() {
-    const url =
-      `https://api.open-meteo.com/v1/forecast?latitude=${SUZHOU_COORDS.lat}&longitude=${SUZHOU_COORDS.lon}` +
-      '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&timezone=Asia%2FShanghai';
+  async function fetchJsonWithTimeout(url, timeoutMs) {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 5000);
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
       const res = await fetch(url, { signal: ctrl.signal });
       clearTimeout(timer);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const json = await res.json();
+      const ctype = res.headers.get('content-type') || '';
+      if (!ctype.includes('json')) throw new Error('Non-JSON payload');
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timer);
+      throw err;
+    }
+  }
+
+  async function refreshNow() {
+    if (typeof document !== 'undefined' && document.hidden && liveData) {
+      return getState();
+    }
+    const directUrl =
+      `https://api.open-meteo.com/v1/forecast?latitude=${SUZHOU_COORDS.lat}&longitude=${SUZHOU_COORDS.lon}` +
+      '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&timezone=Asia%2FShanghai';
+    const isLocalDev = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+    const proxyUrl = import.meta.env.VITE_WEATHER_PROXY_URL || (!isLocalDev ? '/api/suzhou-weather' : null);
+
+    try {
+      let json = null;
+      if (proxyUrl) {
+        try {
+          json = await fetchJsonWithTimeout(proxyUrl, 1600);
+        } catch {
+          json = null;
+        }
+      }
+      if (!json) {
+        json = await fetchJsonWithTimeout(directUrl, 2800);
+      }
       const cur = json?.current;
       if (!cur) throw new Error('Empty weather payload');
       const mapped = mapWmoCodeToCondition(Number(cur.weather_code ?? 0), Number(cur.precipitation ?? 0));
@@ -219,7 +246,6 @@ export function createRealWorldSync() {
         fetchedAt: new Date().toISOString(),
       };
     } catch {
-      clearTimeout(timer);
       if (!liveData) liveData = buildFallbackLive();
     }
     emit();

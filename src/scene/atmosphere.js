@@ -156,24 +156,20 @@ export function createAtmosphereSystem(scene) {
   haloInst.visible = false;
   scene.add(haloInst);
 
-  // 2. Incense Smoke Wisps over Bronze Cauldron on Yuetai (Ancient Era)
-  const smokeGroup = new THREE.Group();
-  smokeGroup.position.set(0, 3.6, -10.2);
-  scene.add(smokeGroup);
-
-  const wispGeo = new THREE.SphereGeometry(0.18, 8, 8);
+  // 2. Incense Smoke Wisps over Bronze Cauldron on Yuetai (1 InstancedMesh = 1 Draw Call instead of 14!)
+  const WISP_COUNT = 14;
+  const wispGeo = new THREE.SphereGeometry(0.18, 7, 7);
   const wispMat = new THREE.MeshBasicMaterial({
     color: 0xeae6dc,
     transparent: true,
-    opacity: 0.22,
+    opacity: 0.20,
     depthWrite: false,
   });
-  const wisps = [];
-  for (let i = 0; i < 14; i++) {
-    const w = new THREE.Mesh(wispGeo, wispMat.clone());
-    smokeGroup.add(w);
-    wisps.push({ mesh: w, phase: i / 14 });
-  }
+  const smokeInst = new THREE.InstancedMesh(wispGeo, wispMat, WISP_COUNT);
+  smokeInst.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  smokeInst.position.set(0, 3.6, -10.2);
+  smokeInst.visible = false;
+  scene.add(smokeInst);
 
   // 3. Temporal Era-Switch Ripple Ring
   const rippleGeo = new THREE.RingGeometry(0.85, 1.0, 64);
@@ -239,7 +235,7 @@ export function createAtmosphereSystem(scene) {
       rippleMat.color.setHex(era === 'ancient' ? 0xd9a844 : 0x4ca6c8);
     },
     setEra(era) {
-      smokeGroup.visible = era === 'ancient';
+      smokeInst.visible = era === 'ancient';
     },
     update(dt, elapsed, cameraPos = null) {
       const windRad = ((currentWeather.windDirDeg ?? 115) * Math.PI) / 180;
@@ -355,18 +351,23 @@ export function createAtmosphereSystem(scene) {
         haloInst.instanceMatrix.needsUpdate = true;
       }
 
-      // Update incense wisps
-      if (smokeGroup.visible) {
-        for (const w of wisps) {
-          const t = (elapsed * 0.24 + w.phase) % 1;
-          w.mesh.position.set(
-            Math.sin(t * 6.0 + w.phase * 10) * 0.22 * t,
+      // Update incense wisps (1 single InstancedMesh buffer upload!)
+      if (smokeInst.visible) {
+        for (let i = 0; i < WISP_COUNT; i++) {
+          const ph = i / WISP_COUNT;
+          const t = (elapsed * 0.24 + ph) % 1;
+          const fade = Math.sin(t * Math.PI);
+          dummy.position.set(
+            Math.sin(t * 6.0 + ph * 10) * 0.22 * t,
             t * 3.6,
-            Math.cos(t * 5.0 + w.phase * 7) * 0.18 * t
+            Math.cos(t * 5.0 + ph * 7) * 0.18 * t
           );
-          w.mesh.scale.setScalar(0.6 + t * 2.2);
-          w.mesh.material.opacity = Math.sin(t * Math.PI) * 0.22;
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar((0.55 + t * 2.1) * Math.max(0.05, fade));
+          dummy.updateMatrix();
+          smokeInst.setMatrixAt(i, dummy.matrix);
         }
+        smokeInst.instanceMatrix.needsUpdate = true;
       }
 
       // Update temporal transition ripple

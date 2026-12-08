@@ -187,6 +187,14 @@ export function createSoundscape({ initialMuted = false } = {}) {
       }
       return muted;
     },
+    setSuspended(suspended) {
+      if (!ctx) return;
+      if (suspended && ctx.state === 'running') {
+        ctx.suspend().catch(() => {});
+      } else if (!suspended && !muted && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    },
     toggleMute() {
       return this.setMuted(!muted);
     },

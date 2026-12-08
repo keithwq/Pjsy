@@ -324,6 +324,7 @@ export function initHud({
   }
 
   function renderQualityState(tier) {
+    document.body.dataset.quality = tier;
     document.querySelectorAll('.quality-chip[data-quality]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.quality === tier);
     });
@@ -516,6 +517,7 @@ export function initHud({
 
   return {
     syncEra(era) { renderEraState(era); },
+    syncQuality(tier) { renderQualityState(tier); },
     syncMode(mode, actor) {
       currentMode = mode;
       controlledActor = actor || null;

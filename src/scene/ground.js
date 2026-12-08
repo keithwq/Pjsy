@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   createPhotographicPbrMaterial,
+  createScaledCanvas,
   getFoliageCardTexture,
   getSuzhouOldTownFacadeTextures,
   registerGlowMaterial,
@@ -17,12 +18,7 @@ function withUv1(geo) {
  * Generates North-South Athletic Track + Soccer Turf + South Basketball Court texture (44m x 74m)
  */
 function createSportsFieldTexture() {
-  const w = 512;
-  const h = 1024;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx, W: w, H: h } = createScaledCanvas(512, 1024);
 
   ctx.fillStyle = '#3f6834';
   ctx.fillRect(0, 0, w, h);
@@ -114,12 +110,7 @@ function createSportsFieldTexture() {
 }
 
 function createPickupApronTexture() {
-  const w = 1024;
-  const h = 256;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx, W: w, H: h } = createScaledCanvas(1024, 256);
 
   ctx.fillStyle = '#b4b1aa';
   ctx.fillRect(0, 0, w, 146);
@@ -201,25 +192,83 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     metalness: 0.76,
   });
 
+  function scaleBoxUvs(geo, scaleX, scaleY = 1) {
+    const uv = geo.attributes.uv;
+    if (uv) {
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * scaleX, uv.getY(i) * scaleY);
+      }
+      uv.needsUpdate = true;
+    }
+    return withUv1(geo);
+  }
+
   function addSolidWall(parent, x, z, len, rotY) {
     const grp = new THREE.Group();
     grp.position.set(x, 0, z);
     grp.rotation.y = rotY;
+    const uvScale = Math.max(0.25, len / 96.0);
 
-    const plinth = new THREE.Mesh(withUv1(new THREE.BoxGeometry(len, 0.55, 0.65)), baseMat);
+    const plinth = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 0.55, 0.65), uvScale, 1), baseMat);
     plinth.position.y = 0.275;
     plinth.receiveShadow = true;
 
-    const body = new THREE.Mesh(withUv1(new THREE.BoxGeometry(len, 2.95, 0.44)), wallMat);
+    const body = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 2.95, 0.44), uvScale, 1), wallMat);
     body.position.y = 2.02;
     body.castShadow = true;
     body.receiveShadow = true;
 
-    const coping = new THREE.Mesh(withUv1(new THREE.BoxGeometry(len + 0.3, 0.24, 0.76)), tileMat);
-    coping.position.y = 3.60;
+    // Pitched Suzhou dark-tile coping & ridge
+    const roofGeo = createGableRoofGeometry();
+    const coping = new THREE.Mesh(roofGeo, tileMat);
+    coping.scale.set(0.76, 0.36, len + 0.3);
+    coping.rotation.y = Math.PI / 2;
+    coping.position.y = 3.48;
     coping.castShadow = true;
 
-    grp.add(plinth, body, coping);
+    const ridge = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len + 0.34, 0.12, 0.14), uvScale, 1), tileMat);
+    ridge.position.y = 3.84;
+    ridge.castShadow = true;
+
+    grp.add(plinth, body, coping, ridge);
+
+    // Segmented Suzhou wall piers (buttresses) every ~9m
+    const pierCount = Math.max(2, Math.floor(len / 9.0) + 1);
+    const pierGeo = withUv1(new THREE.BoxGeometry(0.58, 3.50, 0.58));
+    const pierInst = new THREE.InstancedMesh(pierGeo, wallMat, pierCount);
+    const pCapGeo = withUv1(new THREE.BoxGeometry(0.74, 0.16, 0.74));
+    const pCapInst = new THREE.InstancedMesh(pCapGeo, tileMat, pierCount);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < pierCount; i++) {
+      const lx = -len * 0.5 + (i / (pierCount - 1)) * len;
+      dummy.position.set(lx, 1.75, 0);
+      dummy.updateMatrix();
+      pierInst.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(lx, 3.56, 0);
+      dummy.updateMatrix();
+      pCapInst.setMatrixAt(i, dummy.matrix);
+    }
+    pierInst.castShadow = true;
+    pierInst.receiveShadow = true;
+    grp.add(pierInst, pCapInst);
+
+    // Decorative Suzhou lattice windows (漏窗) every ~18m
+    const winCount = Math.floor(len / 18.0);
+    if (winCount > 0) {
+      const winFrameGeo = new THREE.BoxGeometry(1.45, 1.10, 0.48);
+      const winFrameInst = new THREE.InstancedMesh(winFrameGeo, railMat, winCount);
+      const winInnerGeo = new THREE.BoxGeometry(1.22, 0.88, 0.50);
+      const winInnerInst = new THREE.InstancedMesh(winInnerGeo, tileMat, winCount);
+      for (let i = 0; i < winCount; i++) {
+        const lx = -len * 0.5 + ((i + 0.5) / winCount) * len;
+        dummy.position.set(lx, 2.15, 0);
+        dummy.updateMatrix();
+        winFrameInst.setMatrixAt(i, dummy.matrix);
+        winInnerInst.setMatrixAt(i, dummy.matrix);
+      }
+      grp.add(winFrameInst, winInnerInst);
+    }
+
     parent.add(grp);
   }
 
@@ -233,12 +282,13 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     const cx = (xStart + xEnd) * 0.5;
     const grp = new THREE.Group();
     grp.position.set(cx, 0, 48.0);
+    const uvScale = Math.max(0.25, len / 96.0);
 
-    const plinth = new THREE.Mesh(withUv1(new THREE.BoxGeometry(len, 0.48, 0.60)), baseMat);
+    const plinth = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 0.48, 0.60), uvScale, 1), baseMat);
     plinth.position.y = 0.24;
     plinth.receiveShadow = true;
 
-    const lowWall = new THREE.Mesh(withUv1(new THREE.BoxGeometry(len, 0.82, 0.42)), wallMat);
+    const lowWall = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 0.82, 0.42), uvScale, 1), wallMat);
     lowWall.position.y = 0.89;
     lowWall.castShadow = true;
     lowWall.receiveShadow = true;
@@ -250,14 +300,16 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
 
     grp.add(plinth, lowWall, topBeam, midBeam);
 
-    const pierCount = Math.max(2, Math.floor(len / 8.5));
+    // Inset piers slightly from ends so they do not clip corner walls or gate far-piers
+    const span = Math.max(4, len - 1.2);
+    const pierCount = Math.max(2, Math.floor(span / 8.5));
     const pierGeo = withUv1(new THREE.BoxGeometry(0.62, 2.95, 0.62));
     const pierInst = new THREE.InstancedMesh(pierGeo, wallMat, pierCount);
     const capGeo = withUv1(new THREE.BoxGeometry(0.84, 0.20, 0.84));
     const capInst = new THREE.InstancedMesh(capGeo, tileMat, pierCount);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < pierCount; i++) {
-      const lx = -len * 0.5 + (i / (pierCount - 1)) * len;
+      const lx = -span * 0.5 + (i / (pierCount - 1)) * span;
       dummy.position.set(lx, 1.475, 0);
       dummy.updateMatrix();
       pierInst.setMatrixAt(i, dummy.matrix);
@@ -268,8 +320,9 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     pierInst.castShadow = true;
     grp.add(pierInst, capInst);
 
-    const barCount = Math.floor(len / 0.55);
-    const barGeo = new THREE.BoxGeometry(0.045, 1.32, 0.045);
+    // Realistic 15cm iron picket spacing
+    const barCount = Math.max(10, Math.floor((len - 0.6) / 0.15));
+    const barGeo = new THREE.BoxGeometry(0.036, 1.32, 0.036);
     const barInst = new THREE.InstancedMesh(barGeo, railMat, barCount);
     for (let i = 0; i < barCount; i++) {
       const lx = -len * 0.5 + 0.3 + (i / barCount) * (len - 0.6);

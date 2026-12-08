@@ -52,7 +52,10 @@ def render_ginkgo_frond_texture(out_png):
     scene.render.resolution_x = 512
     scene.render.resolution_y = 512
     scene.render.film_transparent = True
-    scene.render.image_settings.file_format = 'PNG'
+    is_webp = out_png.lower().endswith('.webp')
+    scene.render.image_settings.file_format = 'WEBP' if is_webp else 'PNG'
+    if is_webp:
+        scene.render.image_settings.quality = 84
     scene.render.image_settings.color_mode = 'RGBA'
     scene.view_settings.view_transform = 'Standard'
     scene.view_settings.exposure = -0.35

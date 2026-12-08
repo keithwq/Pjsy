@@ -486,8 +486,12 @@ def attach_preview_pbr(pbr_dir):
         if not spec or not spec.get("slot"):
             continue
         slot_dir = os.path.join(pbr_dir, spec["slot"])
-        diff_p = os.path.join(slot_dir, "diff.jpg")
-        nor_p = os.path.join(slot_dir, "nor_gl.jpg")
+        diff_p = os.path.join(slot_dir, "diff.webp")
+        if not os.path.exists(diff_p):
+            diff_p = os.path.join(slot_dir, "diff.jpg")
+        nor_p = os.path.join(slot_dir, "nor_gl.webp")
+        if not os.path.exists(nor_p):
+            nor_p = os.path.join(slot_dir, "nor_gl.jpg")
         nt = mat.node_tree
         bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
         if not bsdf:

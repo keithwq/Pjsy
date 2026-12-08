@@ -603,8 +603,8 @@ export function createNavigation(
           const pz = aPos.z;
           const av = resolveActorAvoidance(aPos.x, aPos.z, dirX, dirZ, controlledActor.id, pool, { minDist: 0.66 });
           const next = resolveWalkCollision(
-            aPos.x + av.vx * curSpeed * dt + av.pushX * Math.min(0.45, dt * 4.5),
-            aPos.z + av.vz * curSpeed * dt + av.pushZ * Math.min(0.45, dt * 4.5),
+            aPos.x + av.vx * curSpeed * dt + av.pushX * 0.72,
+            aPos.z + av.vz * curSpeed * dt + av.pushZ * 0.72,
             currentEra,
             false,
             { exemptSeatId: pendingSeat?.id || null }
@@ -621,7 +621,7 @@ export function createNavigation(
           // Even when player stands still, separate cleanly from overlapping NPCs
           const av = resolveActorAvoidance(aPos.x, aPos.z, 0, 0, controlledActor.id, pool, { minDist: 0.62 });
           if (Math.abs(av.pushX) > 0.001 || Math.abs(av.pushZ) > 0.001) {
-            const next = resolveWalkCollision(aPos.x + av.pushX * Math.min(0.35, dt * 4), aPos.z + av.pushZ * Math.min(0.35, dt * 4), currentEra);
+            const next = resolveWalkCollision(aPos.x + av.pushX * 0.65, aPos.z + av.pushZ * 0.65, currentEra);
             aPos.x = next.x;
             aPos.z = next.z;
           }

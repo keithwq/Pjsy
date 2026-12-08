@@ -1024,7 +1024,7 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
     if (d2 < effMin * effMin) {
       if (d2 > 1e-6) {
         const d = Math.sqrt(d2);
-        const overlap = (effMin - d) * (otherSit ? 0.9 : 0.55);
+        const overlap = (effMin - d) * (otherSit ? 0.92 : 0.75);
         pushX += (dx / d) * overlap;
         pushZ += (dz / d) * overlap;
       } else {
@@ -1052,6 +1052,12 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
     if (d2 < 2.6 && d2 > 0.15 && !other.path?.length) {
       yieldTargets.push(other);
     }
+  }
+
+  const pushLen = Math.hypot(pushX, pushZ);
+  if (pushLen > 0.42) {
+    pushX = (pushX / pushLen) * 0.42;
+    pushZ = (pushZ / pushLen) * 0.42;
   }
 
   const vLen = Math.hypot(vx, vz);

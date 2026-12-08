@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { enhanceModelMaterials, getContactShadowTexture } from '../materials/pbrMaterials.js';
+import { assetUrl, yieldToMain } from '../scene/quality.js';
+import { createScaledCanvas, enhanceModelMaterials, getContactShadowTexture } from '../materials/pbrMaterials.js';
 import {
   INTERACTIVE_SEATS,
   PODIUMS,
@@ -55,20 +57,13 @@ function getAtlasVariantMaterial(sourceMat, { hexColor, faceUrl } = {}) {
   const baseTex = sourceMat.map;
   const baseImg = baseTex?.image;
   if (baseImg) {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 256;
-    const ctx = canvas.getContext('2d');
+    const { canvas, ctx } = createScaledCanvas(512, 256);
     ctx.drawImage(baseImg, 0, 0, 512, 256);
 
     const applyTint = () => {
       if (hexColor !== undefined) {
         const c = new THREE.Color(hexColor);
         ctx.fillStyle = `#${c.getHexString()}`;
-        // Blender v in [0, 0.25] (bottom) corresponds to canvas y in [192, 256] (bottom) when flipY=false!
-        // Wait: with glTF flipY=false, texture v=0 is TOP of image! Let's fill both top & bottom robe cells cleanly:
-        // Wait: in Blender save_rgba_png, row 0 (y=0..64) is written to BOTTOM of PNG (canvas y=192..256).
-        // With glTF flipY=false, UV v=0 samples TOP of PNG, while Blender glTF exporter flips V -> (1-v) so UV v=0 samples BOTTOM of PNG (canvas y=192..256)!
         ctx.fillRect(256, 192, 64, 64);
       }
     };
@@ -119,17 +114,41 @@ function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
   root.add(model);
 
   const primaryHex = colorOverrides ? Object.values(colorOverrides)[0] : undefined;
+  let lod0Mesh = null;
+  let lod1Mesh = null;
 
   model.traverse((child) => {
     if (!child.isMesh || !child.material) return;
-    // Office iGPU baseline: single-primitive SkinnedMesh + shared InstancedMesh ground shadows!
     child.castShadow = false;
     child.receiveShadow = true;
     const isArr = Array.isArray(child.material);
     const mats = isArr ? child.material : [child.material];
     const nextMats = mats.map((mat) => getAtlasVariantMaterial(mat, { hexColor: primaryHex, faceUrl }));
     child.material = isArr ? nextMats : nextMats[0];
+
+    if (child.isSkinnedMesh) {
+      if ((child.name || '').includes('LOD1')) {
+        lod1Mesh = child;
+      } else if (!lod0Mesh) {
+        lod0Mesh = child;
+      }
+    }
   });
+
+  // Share ONE single Skeleton & GPU bone DataTexture across LOD0 (~2850 tris) and LOD1 (~880 tris)!
+  if (lod0Mesh && lod1Mesh) {
+    lod1Mesh.bind(lod0Mesh.skeleton, lod0Mesh.bindMatrix);
+    lod1Mesh.visible = false;
+    lod0Mesh.visible = true;
+  }
+
+  let activeLod = 0;
+  function setLodLevel(level) {
+    if (!lod0Mesh || !lod1Mesh || activeLod === level) return;
+    activeLod = level;
+    lod0Mesh.visible = level === 0;
+    lod1Mesh.visible = level === 1;
+  }
 
   // Virtual shadow flag (rendered in ONE shared InstancedMesh per era -> 1 Draw Call for all 60 actors!)
   const contactShadow = { visible: true };
@@ -172,6 +191,8 @@ function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
     headBone,
     spineBone,
     playAction,
+    setLodLevel,
+    getLodLevel: () => activeLod,
     getActionName: () => currentActionName,
     setHeadHidden(hidden) {
       if (headBone) headBone.scale.setScalar(hidden ? 0.001 : 1.0);
@@ -183,12 +204,12 @@ function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
 // ROSTER GENERATORS (Modern 2026 & Ming 1541)
 // =========================================================================
 const MODERN_TEACHER_SPECS = [
-  { id: 'mod_t_chen', name: '陈老师', title: '五(2)班班主任 · 平江教学区', room: 'classroom', podiumId: 'pod_classroom', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x2c4257, quote: '“欢迎接管老师角色，站上五(2)班智慧讲台即可开讲或敲响全校铃声！”' },
-  { id: 'mod_t_gu', name: '顾老师', title: '平江书院 · 阅读指导师', room: 'library', podiumId: 'pod_library', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x5c3d42, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
-  { id: 'mod_t_sun', name: '孙老师', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x2d3f50, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书画非遗与德润报告厅。”' },
-  { id: 'mod_t_lin', name: '林老师', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x3b4d63, quote: '“1541年明嘉靖迁建长洲县学于此，今天依然书声琅琅。”' },
-  { id: 'mod_t_zhao', name: '赵教练', title: '行健空间 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x274d6e, quote: '“西侧行健操场宽阔规整，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
-  { id: 'mod_t_wang', name: '王老师', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x4b423b, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
+  { id: 'mod_t_chen', name: '陈老师', title: '五(2)班班主任 · 平江教学区', room: 'classroom', podiumId: 'pod_classroom', face: assetUrl('textures/custom/face_modern_teacher_m.webp'), color: 0x2c4257, quote: '“欢迎接管老师角色，站上五(2)班智慧讲台即可开讲或敲响全校铃声！”' },
+  { id: 'mod_t_gu', name: '顾老师', title: '平江书院 · 阅读指导师', room: 'library', podiumId: 'pod_library', face: assetUrl('textures/custom/face_modern_teacher_f.webp'), color: 0x5c3d42, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
+  { id: 'mod_t_sun', name: '孙老师', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', face: assetUrl('textures/custom/face_modern_teacher_m.webp'), color: 0x2d3f50, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书画非遗与德润报告厅。”' },
+  { id: 'mod_t_lin', name: '林老师', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', face: assetUrl('textures/custom/face_modern_teacher_f.webp'), color: 0x3b4d63, quote: '“1541年明嘉靖迁建长洲县学于此，今天依然书声琅琅。”' },
+  { id: 'mod_t_zhao', name: '赵教练', title: '行健空间 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', face: assetUrl('textures/custom/face_modern_teacher_m.webp'), color: 0x274d6e, quote: '“西侧行健操场宽阔规整，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
+  { id: 'mod_t_wang', name: '王老师', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', face: assetUrl('textures/custom/face_modern_teacher_f.webp'), color: 0x4b423b, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
 ];
 
 const MODERN_STUDENT_NAMES = [
@@ -220,8 +241,10 @@ const MING_ROBE_COLORS = [0x8fb0a8, 0x9ebbb4, 0x829fae, 0x739087, 0x90a890, 0x6a
 
 export async function createActorSystem(scene, initialEra = 'modern') {
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const protos = {};
   const eraSpawned = { modern: false, ancient: false };
+  const eraSpawning = { modern: null, ancient: null };
 
   const eraGroups = {
     modern: new THREE.Group(),
@@ -278,7 +301,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
   async function loadProto(key, file) {
     if (protos[key]) return protos[key];
-    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${file}`);
+    const gltf = await loader.loadAsync(assetUrl(`models/${file}`));
     protos[key] = {
       scene: enhanceModelMaterials(gltf.scene, { isCharacter: true }),
       animations: gltf.animations || [],
@@ -286,27 +309,34 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     return protos[key];
   }
 
-  async function ensureEraLoaded(era) {
+  async function ensureEraLoaded(era, allowYield = false) {
     if (eraSpawned[era]) return;
-    if (era === 'modern') {
-      await Promise.all([
-        loadProto('modern_teacher', 'char_modern_teacher.glb'),
-        loadProto('modern_student', 'char_modern_student.glb'),
-        loadProto('modern_parent', 'char_modern_parent.glb'),
-      ]);
-      spawnModernRoster();
-    } else {
-      await Promise.all([
-        loadProto('ancient_teacher', 'char_ming_teacher.glb'),
-        loadProto('ancient_student', 'char_ming_student.glb'),
-      ]);
-      spawnAncientRoster();
-    }
-    eraSpawned[era] = true;
-    applyQualityBudget();
-    if (lastEventSnap) {
-      applyScheduleEvent(lastEventSnap, { instant: true, onlyEra: era });
-    }
+    if (eraSpawning[era]) return eraSpawning[era];
+    eraSpawning[era] = (async () => {
+      if (era === 'modern') {
+        await Promise.all([
+          loadProto('modern_teacher', 'char_modern_teacher.glb'),
+          loadProto('modern_student', 'char_modern_student.glb'),
+          loadProto('modern_parent', 'char_modern_parent.glb'),
+        ]);
+        if (allowYield) await yieldToMain();
+        await spawnModernRoster(allowYield);
+      } else {
+        await Promise.all([
+          loadProto('ancient_teacher', 'char_ming_teacher.glb'),
+          loadProto('ancient_student', 'char_ming_student.glb'),
+        ]);
+        if (allowYield) await yieldToMain();
+        await spawnAncientRoster(allowYield);
+      }
+      eraSpawned[era] = true;
+      eraSpawning[era] = null;
+      applyQualityBudget();
+      if (lastEventSnap) {
+        applyScheduleEvent(lastEventSnap, { instant: true, onlyEra: era });
+      }
+    })();
+    return eraSpawning[era];
   }
 
   function registerActor(actor, group) {
@@ -337,7 +367,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     actors.push(actor);
   }
 
-  function spawnModernRoster() {
+  async function spawnModernRoster(allowYield = false) {
     const seats = INTERACTIVE_SEATS.modern;
     const clsSeats = seats.filter((s) => s.room === 'classroom');
     const libSeats = seats.filter((s) => s.room === 'library');
@@ -389,7 +419,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       const isGirl = i % 2 === 1;
       const uniHex = [0x1c2d54, 0x203460, 0x192848][i % 3];
       const rig = buildRigInstance(protos.modern_student, {
-        faceUrl: isGirl ? `${import.meta.env.BASE_URL}textures/custom/face_modern_girl.png` : undefined,
+        faceUrl: isGirl ? assetUrl('textures/custom/face_modern_girl.webp') : undefined,
         colorOverrides: { modern_student_robe: uniHex },
       });
       rig.root.scale.setScalar(0.94 + (i % 3) * 0.03);
@@ -444,11 +474,13 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       }, eraGroups.modern);
     });
 
+    if (allowYield) await yieldToMain();
+
     // 3. Parents (16) + School Security Guards (2) for Morning Arrival & 17:00 Dismissal E-Bike Pickup!
     for (let i = 0; i < 16; i++) {
       const isMom = i % 2 === 0;
       const rig = buildRigInstance(protos.modern_parent, {
-        faceUrl: isMom ? `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_f.png` : `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_m.png`,
+        faceUrl: isMom ? assetUrl('textures/custom/face_modern_parent_f.webp') : assetUrl('textures/custom/face_modern_parent_m.webp'),
         colorOverrides: { modern_parent_robe: PARENT_COAT_COLORS[i % PARENT_COAT_COLORS.length] },
       });
       const slot = EBIKE_PARKING_SLOTS[i % EBIKE_PARKING_SLOTS.length];
@@ -488,7 +520,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     // 2 School Security Guards at South Gate
     for (let g = 0; g < 2; g++) {
       const rig = buildRigInstance(protos.modern_parent, {
-        faceUrl: `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_m.png`,
+        faceUrl: assetUrl('textures/custom/face_modern_parent_m.webp'),
         colorOverrides: { modern_parent_robe: 0x1e2c44, modern_parent_pants: 0x141b29 },
       });
       const gx = g === 0 ? -4.2 : 4.2;
@@ -524,7 +556,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     }
   }
 
-  function spawnAncientRoster() {
+  async function spawnAncientRoster(allowYield = false) {
     const seats = INTERACTIVE_SEATS.ancient;
     const mlSeats = seats.filter((s) => s.room === 'mingluntang');
     const xsSeats = seats.filter((s) => s.room === 'xianshimiao');
@@ -566,6 +598,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         jogPhase: 0,
       }, eraGroups.ancient);
     });
+
+    if (allowYield) await yieldToMain();
 
     // 2. Ming Scholars (38)
     ANCIENT_STUDENT_NAMES.forEach((name, i) => {
@@ -622,14 +656,51 @@ export async function createActorSystem(scene, initialEra = 'modern') {
   }
 
   let currentEra = initialEra;
-  let maxActorsBudget = 55;
+  let maxActorsBudget = 52;
   let farThrottleEnabled = true;
+  let lod1DistSq = 34 * 34;
+  let allowInactiveDispose = false;
+  let inactiveDisposeTimer = null;
   let frameCounter = 0;
   let lastEventSnap = null;
   let controlledActorId = null;
   let lectureBoostUntil = 0;
   let lectureBoostRoom = null;
   let weatherState = { precip: 'none', code: 0, tempC: 16 };
+
+  const viewFrustum = new THREE.Frustum();
+  const projScreenMatrix = new THREE.Matrix4();
+  const actorBoundSphere = new THREE.Sphere(new THREE.Vector3(), 1.25);
+
+  function disposeInactiveEraActors(targetEra) {
+    if (!allowInactiveDispose || targetEra === currentEra || !eraSpawned[targetEra]) return;
+    const grp = eraGroups[targetEra];
+    for (let i = actors.length - 1; i >= 0; i--) {
+      if (actors[i].era === targetEra) {
+        const a = actors[i];
+        a.rig.mixer.stopAllAction();
+        grp.remove(a.rig.root);
+        actors.splice(i, 1);
+      }
+    }
+    for (let i = interactableMeshes.length - 1; i >= 0; i--) {
+      if (interactableMeshes[i].userData?.interactable?.era === targetEra) {
+        interactableMeshes.splice(i, 1);
+      }
+    }
+    const keys = targetEra === 'modern'
+      ? ['modern_teacher', 'modern_student', 'modern_parent']
+      : ['ancient_teacher', 'ancient_student'];
+    for (const k of keys) {
+      if (protos[k]?.scene) {
+        protos[k].scene.traverse((o) => {
+          if (o.isMesh) o.geometry?.dispose?.();
+        });
+        delete protos[k];
+      }
+    }
+    eraSpawned[targetEra] = false;
+  }
 
   function isRainyWeather() {
     return weatherState.precip === 'rain' || weatherState.precip === 'heavy_rain';
@@ -1159,15 +1230,25 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     ensureEraLoaded,
     async setEra(era) {
       currentEra = era;
+      if (inactiveDisposeTimer) {
+        clearTimeout(inactiveDisposeTimer);
+        inactiveDisposeTimer = null;
+      }
       if (!eraSpawned[era]) {
-        await ensureEraLoaded(era);
+        await ensureEraLoaded(era, true);
       }
       eraGroups.modern.visible = era === 'modern';
       eraGroups.ancient.visible = era === 'ancient';
+      if (allowInactiveDispose) {
+        const staleEra = era === 'ancient' ? 'modern' : 'ancient';
+        inactiveDisposeTimer = setTimeout(() => disposeInactiveEraActors(staleEra), 45000);
+      }
     },
-    setQualityBudget(maxActors, farThrottle) {
+    setQualityBudget(maxActors, farThrottle, lod1Distance = 20, disposeInactive = false) {
       maxActorsBudget = maxActors;
       farThrottleEnabled = farThrottle;
+      lod1DistSq = lod1Distance * lod1Distance;
+      allowInactiveDispose = !!disposeInactive;
       applyQualityBudget();
     },
     setWeather(nextWeather) {
@@ -1284,12 +1365,19 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       hints.sort((u, v) => u.dist - v.dist);
       return hints.slice(0, 2);
     },
-    update(dt, elapsed, cameraPos) {
+    update(dt, elapsed, cameraOrPos) {
       frameCounter += 1;
+      const isCamera = !!(cameraOrPos && cameraOrPos.isCamera);
+      const cameraPos = isCamera ? cameraOrPos.position : cameraOrPos;
+      if (isCamera) {
+        projScreenMatrix.multiplyMatrices(cameraOrPos.projectionMatrix, cameraOrPos.matrixWorldInverse);
+        viewFrustum.setFromProjectionMatrix(projScreenMatrix);
+      }
       const highAerial = cameraPos ? cameraPos.y > 14.0 : false;
       const rainy = isRainyWeather();
       const activeList = [];
       const collidablePool = [];
+      let anyMoverCount = 0;
 
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
@@ -1300,7 +1388,9 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         }
         if (a.controlledByPlayer) {
           a.rig.root.visible = true;
+          a.rig.setLodLevel(0);
           collidablePool.push(a);
+          anyMoverCount += 1;
           continue;
         }
 
@@ -1325,6 +1415,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           }
         }
         a.rig.root.visible = !occludedIndoor;
+        if (a.path.length > 0 || a.jogActive) anyMoverCount += 1;
         activeList.push(a);
         collidablePool.push(a);
       }
@@ -1345,8 +1436,21 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           const rz = 21.5 + (a.jogLoop % 2) * 1.1;
           const nx = -67.5 + Math.cos(ang) * rx;
           const nz = -46.5 + Math.sin(ang) * rz;
+          const jdx = nx - pos.x;
+          const jdz = nz - pos.z;
+          const jdist = Math.hypot(jdx, jdz) || 1;
+          const jAvoid = resolveActorAvoidance(pos.x, pos.z, jdx / jdist, jdz / jdist, a.id, collidablePool, {
+            minDist: 0.68,
+            lookAhead: 2.0,
+          });
+          const jNext = resolveWalkCollision(
+            nx + jAvoid.pushX * 0.72,
+            nz + jAvoid.pushZ * 0.72,
+            a.era,
+            true
+          );
           const ty = Math.atan2(-Math.sin(ang) * rx, Math.cos(ang) * rz);
-          pos.set(nx, 0.02, nz);
+          pos.set(jNext.x, sampleGroundFast(jNext.x, jNext.z, a.era).y, jNext.z);
           a.rig.root.rotation.y = ty;
           a.velX = 0;
           a.velZ = 0;
@@ -1399,11 +1503,17 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
             const prevX = pos.x;
             const prevZ = pos.z;
-            const candX = pos.x + a.velX * dt + avoid.pushX * Math.min(0.4, dt * 4.5);
-            const candZ = pos.z + a.velZ * dt + avoid.pushZ * Math.min(0.4, dt * 4.5);
-            const next = resolveWalkCollision(candX, candZ, a.era, true, {
+            const candX = pos.x + a.velX * dt + avoid.pushX * 0.72;
+            const candZ = pos.z + a.velZ * dt + avoid.pushZ * 0.72;
+            let next = resolveWalkCollision(candX, candZ, a.era, true, {
               exemptSeatId: a.targetSeat?.id || null,
             });
+            const postSep = resolveActorAvoidance(next.x, next.z, 0, 0, a.id, collidablePool, { minDist: 0.66 });
+            if (Math.abs(postSep.pushX) > 0.005 || Math.abs(postSep.pushZ) > 0.005) {
+              next = resolveWalkCollision(next.x + postSep.pushX * 0.45, next.z + postSep.pushZ * 0.45, a.era, true, {
+                exemptSeatId: a.targetSeat?.id || null,
+              });
+            }
             pos.x = next.x;
             pos.z = next.z;
             pos.y = sampleGroundFast(next.x, next.z, a.era).y;
@@ -1413,11 +1523,12 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
             if (actualSpd < 0.25) {
               a.stuckTime = (a.stuckTime || 0) + dt;
-              if (a.stuckTime > 1.2 && a.path.length > 1) {
+              if (a.stuckTime > 1.4 && a.path.length > 1) {
                 a.path.shift();
                 a.stuckTime = 0;
-              } else if (a.stuckTime > 2.4) {
-                const fin = resolveWalkCollision(tgt.x, tgt.z, a.era, true, {
+              } else if (a.stuckTime > 3.2) {
+                const finSep = resolveActorAvoidance(tgt.x, tgt.z, 0, 0, a.id, collidablePool, { minDist: 0.68 });
+                const fin = resolveWalkCollision(tgt.x + finSep.pushX, tgt.z + finSep.pushZ, a.era, true, {
                   exemptSeatId: a.targetSeat?.id || null,
                 });
                 pos.set(fin.x, sampleGroundFast(fin.x, fin.z, a.era).y, fin.z);
@@ -1451,12 +1562,14 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             }
           }
         } else {
-          // Stationary actor: keep separation from moving actors & yield gently when player approaches!
+          // Stationary actor: skip O(N) separation checks completely when no movers are active & only check on staggered ticks!
           const isSeated = a.state === 'sit' || a.goalAction === 'Sit';
-          if (!isSeated && !a.jogActive) {
+          if (!isSeated && !a.jogActive && anyMoverCount > 0 && ((frameCounter + i) % 2 === 0)) {
             const avoid = resolveActorAvoidance(pos.x, pos.z, 0, 0, a.id, collidablePool, { minDist: 0.66 });
             if (Math.abs(avoid.pushX) > 0.001 || Math.abs(avoid.pushZ) > 0.001) {
-              const next = resolveWalkCollision(pos.x + avoid.pushX * Math.min(0.45, dt * 4.0), pos.z + avoid.pushZ * Math.min(0.45, dt * 4.0), a.era, true);
+              const next = resolveWalkCollision(pos.x + avoid.pushX * 0.65, pos.z + avoid.pushZ * 0.65, a.era, true, {
+                exemptSeatId: a.targetSeat?.id || null,
+              });
               pos.x = next.x;
               pos.z = next.z;
               pos.y = sampleGroundFast(next.x, next.z, a.era).y;
@@ -1493,23 +1606,42 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           }
         }
 
-        // 2. Skip skeletal mixer update when occluded indoors; relaxed 55m / 30Hz throttle for distant NPCs
+        // 2. Skip skeletal mixer update when occluded indoors OR outside camera frustum (0Hz off-screen!)
+        //    Switch SkinnedMesh LOD0 (~2850 tris) <-> LOD1 (~880 tris) by distance, with 3-tier distance mixer throttle!
         if (!a.rig.root.visible) continue;
+        if (isCamera) {
+          actorBoundSphere.center.set(pos.x, pos.y + 0.85, pos.z);
+          if (!viewFrustum.intersectsSphere(actorBoundSphere)) {
+            continue;
+          }
+        }
         const distSq = cameraPos ? pos.distanceToSquared(cameraPos) : 0;
-        if (farThrottleEnabled && distSq > 55 * 55) {
+        a.rig.setLodLevel(distSq > lod1DistSq ? 1 : 0);
+
+        let mixerUpdated = false;
+        if (farThrottleEnabled && distSq > 38 * 38) {
+          if ((frameCounter + i) % 4 === 0) {
+            a.rig.mixer.update(dt * 4);
+            mixerUpdated = true;
+          }
+        } else if (farThrottleEnabled && distSq > 18 * 18) {
           if ((frameCounter + i) % 2 === 0) {
             a.rig.mixer.update(dt * 2);
+            mixerUpdated = true;
           }
         } else {
           a.rig.mixer.update(dt);
+          mixerUpdated = true;
         }
 
-        // Subtle procedural secondary motion (turning lean & head glance) after mixer update
-        if (a.rig.spineBone && Math.abs(turnLean) > 0.005) {
-          a.rig.spineBone.rotation.z += turnLean;
-        }
-        if (a.rig.headBone && Math.abs(a.headYaw || 0) > 0.01) {
-          a.rig.headBone.rotation.y += a.headYaw;
+        // Subtle procedural secondary motion (turning lean & head glance) ONLY on frames where mixer updated bones
+        if (mixerUpdated) {
+          if (a.rig.spineBone && Math.abs(turnLean) > 0.005) {
+            a.rig.spineBone.rotation.z = THREE.MathUtils.clamp(a.rig.spineBone.rotation.z + turnLean, -0.25, 0.25);
+          }
+          if (a.rig.headBone && Math.abs(a.headYaw || 0) > 0.01) {
+            a.rig.headBone.rotation.y = THREE.MathUtils.clamp(a.rig.headBone.rotation.y + a.headYaw, -0.75, 0.75);
+          }
         }
       }
 

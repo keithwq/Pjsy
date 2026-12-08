@@ -30,16 +30,21 @@ def clear_scene():
 
 def save_rgba_png(path, width, height, rgba_floats):
     import numpy as np
+    import tempfile
     img = bpy.data.images.new(os.path.basename(path), width=width, height=height, alpha=True)
     img.pixels.foreach_set(np.asarray(rgba_floats, dtype=np.float32))
     img.filepath_raw = os.path.abspath(path)
     img.file_format = 'PNG'
-    img.save()
+    try:
+        img.save()
+    except RuntimeError:
+        img.filepath_raw = os.path.join(tempfile.gettempdir(), os.path.basename(path))
+        img.save()
     return img
 
 
 def generate_face_portrait(path, role_kind):
-    """Generates a crisp 256x256 studio-painted East Asian portrait PNG."""
+    """Generates a clean, friendly stylized East Asian portrait PNG (avoids uncanny valley)."""
     import numpy as np
 
     S = 256
@@ -52,76 +57,84 @@ def generate_face_portrait(path, role_kind):
     is_female = role_kind in ("modern_girl", "modern_teacher_f", "modern_parent_f")
 
     if is_young:
-        skin_hi = np.array([0.94, 0.78, 0.66], dtype=np.float32)
-        skin_lo = np.array([0.85, 0.66, 0.54], dtype=np.float32)
+        skin_hi = np.array([0.95, 0.81, 0.70], dtype=np.float32)
+        skin_lo = np.array([0.89, 0.72, 0.60], dtype=np.float32)
     elif is_ming_t:
-        skin_hi = np.array([0.87, 0.69, 0.56], dtype=np.float32)
-        skin_lo = np.array([0.74, 0.55, 0.43], dtype=np.float32)
+        skin_hi = np.array([0.89, 0.73, 0.61], dtype=np.float32)
+        skin_lo = np.array([0.80, 0.63, 0.51], dtype=np.float32)
     else:
-        skin_hi = np.array([0.90, 0.74, 0.61], dtype=np.float32)
-        skin_lo = np.array([0.79, 0.61, 0.49], dtype=np.float32)
+        skin_hi = np.array([0.92, 0.77, 0.66], dtype=np.float32)
+        skin_lo = np.array([0.84, 0.68, 0.56], dtype=np.float32)
 
-    rad = np.sqrt(((u - 0.5) * 1.15) ** 2 + ((v - 0.52) * 1.05) ** 2)
-    grad_t = np.clip(rad / 0.55, 0.0, 1.0)[..., None]
+    rad = np.sqrt(((u - 0.5) * 1.10) ** 2 + ((v - 0.52) * 1.02) ** 2)
+    grad_t = np.clip(rad / 0.60, 0.0, 1.0)[..., None]
     rgb = skin_hi * (1.0 - grad_t) + skin_lo * grad_t
 
-    cheek_r = 0.24 if (is_young or is_female) else 0.13
-    for cx in (0.35, 0.65):
-        d = ((u - cx) / 0.085) ** 2 + ((v - 0.43) / 0.065) ** 2
-        w = np.exp(-d * 1.4)[..., None] * cheek_r
-        rgb = rgb * (1.0 - w) + np.array([0.88, 0.44, 0.39], dtype=np.float32) * w
+    # Soft warm blush
+    cheek_r = 0.22 if (is_young or is_female) else 0.11
+    for cx in (0.34, 0.66):
+        d = ((u - cx) / 0.095) ** 2 + ((v - 0.42) / 0.065) ** 2
+        w = np.exp(-d * 1.5)[..., None] * cheek_r
+        rgb = rgb * (1.0 - w) + np.array([0.92, 0.54, 0.48], dtype=np.float32) * w
 
-    for ex in (0.382, 0.618):
-        d = ((u - ex) / 0.065) ** 2 + ((v - 0.55) / 0.042) ** 2
-        sh = np.exp(-d * 1.6)[..., None] * 0.14
-        rgb = rgb * (1.0 - sh) + np.array([0.46, 0.28, 0.20], dtype=np.float32) * sh
+    # Subtle stylized nose bridge & tip shadow (no harsh white stripe)
+    d_nh = ((u - 0.5) / 0.018) ** 2 + ((v - 0.46) / 0.055) ** 2
+    nh = np.exp(-d_nh * 1.6)[..., None] * 0.07
+    rgb = np.clip(rgb + nh * np.array([1.0, 0.94, 0.88], dtype=np.float32), 0.0, 1.0)
+    d_ns = ((u - 0.5) / 0.024) ** 2 + ((v - 0.395) / 0.012) ** 2
+    ns = np.exp(-d_ns * 1.8)[..., None] * 0.11
+    rgb = rgb * (1.0 - ns) + np.array([0.56, 0.36, 0.28], dtype=np.float32) * ns
 
-    d_nh = ((u - 0.5) / 0.015) ** 2 + ((v - 0.48) / 0.075) ** 2
-    nh = np.exp(-d_nh * 1.5)[..., None] * 0.16
-    rgb = np.clip(rgb + nh * np.array([1.0, 0.92, 0.86], dtype=np.float32), 0.0, 1.0)
-    d_ns = ((u - 0.5) / 0.032) ** 2 + ((v - 0.375) / 0.016) ** 2
-    ns = np.exp(-d_ns * 1.8)[..., None] * 0.16
-    rgb = rgb * (1.0 - ns) + np.array([0.42, 0.25, 0.18], dtype=np.float32) * ns
-
-    brow_col = np.array([0.14, 0.12, 0.11], dtype=np.float32) if is_ming_t else np.array([0.06, 0.05, 0.05], dtype=np.float32)
+    # Soft-feathered curved eyebrows
+    brow_col = np.array([0.24, 0.21, 0.20], dtype=np.float32) if is_ming_t else np.array([0.14, 0.11, 0.10], dtype=np.float32)
+    brow_thick = 0.009 if not is_female else 0.0072
     for side in (-1, 1):
         bx_c = 0.5 + side * 0.115
         rel_x = (u - bx_c) * side
-        arch_v = 0.626 - 0.05 * (rel_x ** 2) + 0.005 * np.sin(rel_x * 12.0)
-        mask = (np.abs(rel_x) < 0.068) & (np.abs(v - arch_v) < (0.0086 if not is_female else 0.0068))
-        alpha_b = np.where(mask, 0.88, 0.0)[..., None]
+        arch_v = 0.628 - 0.035 * (rel_x ** 2) - 0.06 * np.maximum(0.0, rel_x - 0.02)
+        dx_m = np.clip(1.0 - np.maximum(0.0, np.abs(rel_x) - 0.048) / 0.022, 0.0, 1.0)
+        dy_m = np.exp(-((v - arch_v) / brow_thick) ** 2 * 1.4)
+        alpha_b = (dx_m * dy_m * 0.78)[..., None]
         rgb = rgb * (1.0 - alpha_b) + brow_col * alpha_b
 
+    # Friendly stylized eyes (soft off-white sclera, warm dark-brown iris, soft curved lash)
     for ex in (0.382, 0.618):
-        ew = 0.054
-        eh = 0.028 if (is_young or is_female) else 0.024
-        ed = ((u - ex) / ew) ** 2 + ((v - 0.548) / eh) ** 2
-        sclera_m = np.clip(1.0 - np.maximum(0.0, ed - 0.85) * 6.0, 0.0, 1.0)[..., None]
-        rgb = rgb * (1.0 - sclera_m) + np.array([0.97, 0.96, 0.94], dtype=np.float32) * sclera_m
+        ew = 0.050
+        eh = 0.032 if is_young else (0.028 if is_female else 0.025)
+        ed = ((u - ex) / ew) ** 2 + ((v - 0.545) / eh) ** 2
+        sclera_m = np.clip(1.0 - np.maximum(0.0, ed - 0.78) * 4.5, 0.0, 1.0)[..., None]
+        rgb = rgb * (1.0 - sclera_m) + np.array([0.94, 0.93, 0.91], dtype=np.float32) * sclera_m
 
-        iris_d = np.sqrt((u - ex) ** 2 + (v - 0.548) ** 2)
-        iris_m = np.clip(1.0 - np.maximum(0.0, (iris_d / (eh * 0.86)) - 0.85) * 6.0, 0.0, 1.0)[..., None]
-        rgb = rgb * (1.0 - iris_m) + np.array([0.14, 0.09, 0.06], dtype=np.float32) * iris_m
+        iris_r = eh * 0.88
+        iris_d = np.sqrt(((u - ex) * 0.95) ** 2 + ((v - 0.545) * 1.0) ** 2)
+        iris_m = np.clip(1.0 - np.maximum(0.0, (iris_d / iris_r) - 0.78) * 4.5, 0.0, 1.0)[..., None]
+        rgb = rgb * (1.0 - iris_m) + np.array([0.20, 0.13, 0.10], dtype=np.float32) * iris_m
 
-        pup_m = np.clip(1.0 - np.maximum(0.0, (iris_d / (eh * 0.44)) - 0.80) * 6.0, 0.0, 1.0)[..., None]
-        rgb = rgb * (1.0 - pup_m) + np.array([0.03, 0.02, 0.02], dtype=np.float32) * pup_m
+        pup_m = np.clip(1.0 - np.maximum(0.0, (iris_d / (iris_r * 0.52)) - 0.75) * 4.5, 0.0, 1.0)[..., None]
+        rgb = rgb * (1.0 - pup_m) + np.array([0.07, 0.05, 0.04], dtype=np.float32) * pup_m
 
-        cat_d = np.sqrt((u - (ex - 0.007)) ** 2 + (v - 0.556) ** 2)
-        cat_m = np.clip(1.0 - (cat_d / 0.0075), 0.0, 1.0)[..., None]
-        rgb = np.clip(rgb + cat_m * 0.92, 0.0, 1.0)
+        # Soft eye catchlight (subtle, not laser-sharp)
+        cat_d = np.sqrt((u - (ex - 0.008)) ** 2 + (v - 0.555) ** 2)
+        cat_m = np.clip(1.0 - (cat_d / 0.0085), 0.0, 1.0)[..., None]
+        rgb = np.clip(rgb + cat_m * 0.45, 0.0, 1.0)
 
-        lash_v = 0.548 + eh * np.sqrt(np.clip(1.0 - ((u - ex) / (ew * 1.05)) ** 2, 0.0, 1.0))
-        lash_m = (np.abs(u - ex) < ew * 1.05) & (np.abs(v - lash_v) < 0.0055)
-        lash_a = np.where(lash_m, 0.92, 0.0)[..., None]
-        rgb = rgb * (1.0 - lash_a) + np.array([0.06, 0.05, 0.04], dtype=np.float32) * lash_a
+        # Curved upper lash & subtle crease
+        lash_v = 0.545 + eh * np.sqrt(np.clip(1.0 - ((u - ex) / (ew * 1.08)) ** 2, 0.0, 1.0))
+        dx_l = np.clip(1.0 - np.maximum(0.0, np.abs(u - ex) - ew * 0.95) / 0.012, 0.0, 1.0)
+        dy_l = np.exp(-((v - lash_v) / 0.0055) ** 2 * 1.6)
+        lash_a = (dx_l * dy_l * 0.82)[..., None]
+        rgb = rgb * (1.0 - lash_a) + np.array([0.11, 0.08, 0.07], dtype=np.float32) * lash_a
 
-    lip_col = np.array([0.74, 0.34, 0.31], dtype=np.float32) if is_female else np.array([0.66, 0.36, 0.32], dtype=np.float32)
-    lip_d = ((u - 0.5) / 0.060) ** 2 + ((v - 0.295) / 0.017) ** 2
-    lip_m = np.clip(1.0 - np.maximum(0.0, lip_d - 0.72) * 3.5, 0.0, 1.0)[..., None] * 0.78
+    # Gentle smile mouth
+    lip_col = np.array([0.78, 0.42, 0.39], dtype=np.float32) if (is_female or is_young) else np.array([0.70, 0.42, 0.38], dtype=np.float32)
+    lip_d = ((u - 0.5) / 0.052) ** 2 + ((v - 0.305) / 0.015) ** 2
+    lip_m = np.clip(1.0 - np.maximum(0.0, lip_d - 0.65) * 3.0, 0.0, 1.0)[..., None] * 0.55
     rgb = rgb * (1.0 - lip_m) + lip_col * lip_m
-    mouth_line = (np.abs(u - 0.5) < 0.056) & (np.abs(v - (0.294 + 1.8 * ((u - 0.5) ** 2))) < 0.0032)
-    ml_a = np.where(mouth_line, 0.58, 0.0)[..., None]
-    rgb = rgb * (1.0 - ml_a) + np.array([0.36, 0.16, 0.14], dtype=np.float32) * ml_a
+    mouth_v = 0.304 + 2.4 * ((u - 0.5) ** 2)
+    dx_m = np.clip(1.0 - np.maximum(0.0, np.abs(u - 0.5) - 0.042) / 0.012, 0.0, 1.0)
+    dy_m = np.exp(-((v - mouth_v) / 0.0032) ** 2 * 1.6)
+    ml_a = (dx_m * dy_m * 0.48)[..., None]
+    rgb = rgb * (1.0 - ml_a) + np.array([0.46, 0.22, 0.20], dtype=np.float32) * ml_a
 
     rgba = np.concatenate([rgb, np.ones((S, S, 1), dtype=np.float32)], axis=-1).reshape(-1)
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
@@ -377,11 +390,9 @@ def build_sculpted_head_mesh(cfg, mats, face_mat):
         x *= 0.90 * jaw_scale
         z *= 1.14
         if y < -0.02 * s:
-            nose_w = math.exp(-((x / (0.015 * s)) ** 2) - (((z - (-0.012 * s)) / (0.024 * s)) ** 2))
-            brow_w = math.exp(-((x / (0.048 * s)) ** 2) - (((z - (0.025 * s)) / (0.015 * s)) ** 2))
-            eye_sock_w = math.exp(-(((abs(x) - 0.032 * s) / (0.018 * s)) ** 2) - (((z - (0.010 * s)) / (0.012 * s)) ** 2))
-            chin_w = math.exp(-((x / (0.024 * s)) ** 2) - (((z - (-0.072 * s)) / (0.020 * s)) ** 2))
-            y -= (nose_w * 0.022 + brow_w * 0.008 + chin_w * 0.008 - eye_sock_w * 0.007) * s
+            nose_w = math.exp(-((x / (0.020 * s)) ** 2) - (((z - (-0.012 * s)) / (0.026 * s)) ** 2))
+            chin_w = math.exp(-((x / (0.026 * s)) ** 2) - (((z - (-0.072 * s)) / (0.022 * s)) ** 2))
+            y -= (nose_w * 0.011 + chin_w * 0.005) * s
         v.co = hc + Vector((x, y, z))
 
     uv_layer = bm.loops.layers.uv.new("UVMap")
@@ -443,12 +454,12 @@ def add_garment_accessories(role, cfg, mats, badge_img=None):
 
     hc = Vector((0.0, 0.0, 1.56 * s))
     bm_hair = bmesh.new()
-    bmesh.ops.create_uvsphere(bm_hair, u_segments=16, v_segments=12, radius=0.098 * s)
+    bmesh.ops.create_uvsphere(bm_hair, u_segments=16, v_segments=12, radius=0.104 * s)
     for v in bm_hair.verts:
         v.co.x *= 0.94
-        v.co.z *= 1.04
-        v.co += hc + Vector((0, 0.016 * s, 0.022 * s))
-    del_faces = [f for f in bm_hair.faces if f.calc_center_median().y < -0.055 * s and f.calc_center_median().z < hc.z + 0.048 * s]
+        v.co.z *= 1.05
+        v.co += hc + Vector((0, 0.018 * s, 0.024 * s))
+    del_faces = [f for f in bm_hair.faces if f.calc_center_median().y < -0.048 * s and f.calc_center_median().z < hc.z + 0.054 * s]
     bmesh.ops.delete(bm_hair, geom=del_faces, context='FACES')
     make_bmesh_obj("Hair", bm_hair, mats["hair_mat"], "Head")
 

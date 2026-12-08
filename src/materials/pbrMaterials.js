@@ -1,10 +1,30 @@
 import * as THREE from 'three';
+import { assetUrl } from '../scene/quality.js';
 
 const textureCache = new Map();
 const loader = new THREE.TextureLoader();
 const glowMaterials = new Set();
+const registeredPbrEntries = [];
 
 let currentAnisotropy = 4;
+let currentUseDetailMaps = true;
+let currentCanvasScale = 1.0;
+
+export function getCanvasTextureScale() {
+  return currentCanvasScale;
+}
+
+export function createScaledCanvas(logicalW, logicalH) {
+  const sc = currentCanvasScale;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(32, Math.round(logicalW * sc));
+  canvas.height = Math.max(32, Math.round(logicalH * sc));
+  const ctx = canvas.getContext('2d');
+  if (sc !== 1.0) {
+    ctx.scale(sc, sc);
+  }
+  return { canvas, ctx, W: logicalW, H: logicalH };
+}
 
 export function registerGlowMaterial(mat, baseEmissiveIntensity = 0.5) {
   if (!mat) return mat;
@@ -48,8 +68,60 @@ export function setGlobalAnisotropy(anisotropy) {
   }
 }
 
+function applyDetailMapsToEntry(entry, enable) {
+  const { mat, slot, repeatX, repeatY, flipY, normalScale, preserveCyclesAo, aoIntensity } = entry;
+  if (!mat) return;
+  if (enable) {
+    const base = `textures/pbr/${slot}`;
+    const normalMap = loadSharedTexture(assetUrl(`${base}/nor_gl.webp`), { srgb: false, repeatX, repeatY, flipY });
+    const ormMap = loadSharedTexture(assetUrl(`${base}/orm.webp`), { srgb: false, repeatX, repeatY, flipY });
+    let changed = false;
+    if (mat.normalMap !== normalMap) {
+      mat.normalMap = normalMap;
+      mat.normalScale = new THREE.Vector2(normalScale, normalScale);
+      changed = true;
+    }
+    if (mat.roughnessMap !== ormMap) {
+      mat.roughnessMap = ormMap;
+      changed = true;
+    }
+    if (!preserveCyclesAo && mat.aoMap !== ormMap) {
+      mat.aoMap = ormMap;
+      mat.aoMapIntensity = aoIntensity;
+      changed = true;
+    }
+    if (changed) mat.needsUpdate = true;
+  } else {
+    let changed = false;
+    if (mat.normalMap) {
+      mat.normalMap = null;
+      changed = true;
+    }
+    if (mat.roughnessMap) {
+      mat.roughnessMap = null;
+      changed = true;
+    }
+    if (!preserveCyclesAo && mat.aoMap) {
+      mat.aoMap = null;
+      changed = true;
+    }
+    if (changed) mat.needsUpdate = true;
+  }
+}
+
+export function setMaterialDetailQuality({ useDetailMaps = true, canvasScale = 1.0 } = {}) {
+  currentCanvasScale = Math.max(0.35, Math.min(1.0, canvasScale));
+  if (currentUseDetailMaps !== useDetailMaps) {
+    currentUseDetailMaps = useDetailMaps;
+    for (const entry of registeredPbrEntries) {
+      applyDetailMapsToEntry(entry, useDetailMaps);
+    }
+  }
+}
+
 /**
- * Loads global singleton 512px Poly Haven CC0 photographic PBR map sets from public/textures/pbr/<slot>/
+ * Loads global singleton 512px Poly Haven CC0 photographic WebP + packed ORM map sets
+ * (On mobile `low` tier, skips downloading normal & ORM maps completely!)
  */
 export function createPhotographicPbrMaterial(
   slot,
@@ -62,24 +134,33 @@ export function createPhotographicPbrMaterial(
     aoIntensity = 0.85,
   } = {}
 ) {
-  const base = `${import.meta.env.BASE_URL}textures/pbr/${slot}`;
-  const map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, repeatX, repeatY });
-  const normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, repeatX, repeatY });
-  const roughnessMap = loadSharedTexture(`${base}/rough.jpg`, { srgb: false, repeatX, repeatY });
-  const aoMap = loadSharedTexture(`${base}/ao.jpg`, { srgb: false, repeatX, repeatY });
+  const base = `textures/pbr/${slot}`;
+  const map = loadSharedTexture(assetUrl(`${base}/diff.webp`), { srgb: true, repeatX, repeatY });
 
-  return new THREE.MeshStandardMaterial({
+  const mat = new THREE.MeshStandardMaterial({
     color,
     map,
-    normalMap,
-    normalScale: new THREE.Vector2(normalScale, normalScale),
-    roughnessMap,
     roughness,
-    aoMap,
     aoMapIntensity: aoIntensity,
     metalness: 0.02,
     envMapIntensity: 0.68,
   });
+
+  const entry = {
+    mat,
+    slot,
+    repeatX,
+    repeatY,
+    flipY: true,
+    normalScale,
+    preserveCyclesAo: false,
+    aoIntensity,
+  };
+  registeredPbrEntries.push(entry);
+  if (currentUseDetailMaps) {
+    applyDetailMapsToEntry(entry, true);
+  }
+  return mat;
 }
 
 /**
@@ -159,24 +240,36 @@ const SHARED_PBR_BINDINGS = {
 };
 
 function bindSharedSlotMaps(mat, binding) {
-  const base = `${import.meta.env.BASE_URL}textures/pbr/${binding.slot}`;
-  mat.map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, flipY: false });
-  mat.normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, flipY: false });
-  mat.normalScale = new THREE.Vector2(binding.normalScale, binding.normalScale);
-  mat.roughnessMap = loadSharedTexture(`${base}/rough.jpg`, { srgb: false, flipY: false });
+  const base = `textures/pbr/${binding.slot}`;
+  mat.map = loadSharedTexture(assetUrl(`${base}/diff.webp`), { srgb: true, flipY: false });
   mat.color.setHex(binding.color);
   mat.roughness = binding.roughness;
   mat.envMapIntensity = binding.env;
+
+  const entry = {
+    mat,
+    slot: binding.slot,
+    repeatX: 1,
+    repeatY: 1,
+    flipY: false,
+    normalScale: binding.normalScale,
+    preserveCyclesAo: true,
+    aoIntensity: mat.aoMapIntensity ?? 0.85,
+  };
+  registeredPbrEntries.push(entry);
+  if (currentUseDetailMaps) {
+    applyDetailMapsToEntry(entry, true);
+  }
   mat.needsUpdate = true;
 }
 
 /**
- * Mounts global shared 512px photographic PBR maps onto lightweight Blender-baked GLB meshes
+ * Mounts global shared 512px photographic WebP PBR maps onto lightweight Blender-baked GLB meshes
  * while STRICTLY preserving every building's unique Cycles-baked UVMap_AO (`mat.aoMap`).
  */
 export function enhanceModelMaterials(root, { isCharacter = false, isTree = false } = {}) {
   const frondTex = isTree
-    ? loadSharedTexture(`${import.meta.env.BASE_URL}textures/custom/ginkgo_frond.png`, { srgb: true, flipY: false })
+    ? loadSharedTexture(assetUrl('textures/custom/ginkgo_frond.webp'), { srgb: true, flipY: false })
     : null;
 
   root.traverse((obj) => {
@@ -234,20 +327,12 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
   return root;
 }
 
-export function createPlaqueTexture(text, style = 'ancient_gold', width = 3.0, height = 1.0) {
+function renderPlaqueCanvas(text, style = 'ancient_gold', width = 3.0, height = 1.0) {
   const aspect = Math.max(0.2, Math.min(10.0, width / Math.max(0.1, height)));
   const isVertical = aspect < 0.75;
-  const canvas = document.createElement('canvas');
-  if (isVertical) {
-    canvas.width = 256;
-    canvas.height = Math.min(1024, Math.max(320, Math.round(256 / aspect)));
-  } else {
-    canvas.height = 256;
-    canvas.width = Math.min(2048, Math.max(256, Math.round(256 * aspect)));
-  }
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
+  const logicalW = isVertical ? 256 : Math.min(2048, Math.max(256, Math.round(256 * aspect)));
+  const logicalH = isVertical ? Math.min(1024, Math.max(320, Math.round(256 / aspect))) : 256;
+  const { canvas, ctx, W, H } = createScaledCanvas(logicalW, logicalH);
 
   if (style === 'ancient_gold') {
     ctx.fillStyle = '#1b1612';
@@ -309,10 +394,18 @@ export function createPlaqueTexture(text, style = 'ancient_gold', width = 3.0, h
   } else {
     ctx.fillText(text, W / 2, H / 2 + 4);
   }
+  return canvas;
+}
 
+export function createPlaqueTexture(text, style = 'ancient_gold', width = 3.0, height = 1.0) {
+  const cacheKey = `plaque|${text}|${style}|${width.toFixed(2)}|${height.toFixed(2)}|${currentCanvasScale}`;
+  if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+
+  const canvas = renderPlaqueCanvas(text, style, width, height);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = currentAnisotropy;
+  textureCache.set(cacheKey, tex);
   return tex;
 }
 
@@ -329,14 +422,163 @@ export function createPlaqueMesh(text, width, height, style = 'ancient_gold') {
   return mesh;
 }
 
+/**
+ * Lossless Multi-Plaque Texture Atlas & Static Geometry Merger
+ * - Packs N plaques at 100% of their original pixel dimensions with 8px bleed-extruded mipmap gutters
+ * - Bakes per-plaque exact roughness & metalness into a companion ORM atlas (zero shading compromise!)
+ * - Collapses 12~15 separate plaque Draw Calls & materials into 1 single Mesh Draw Call!
+ */
+export function createPlaqueBatchBuilder() {
+  const items = [];
+  const dummy = new THREE.Object3D();
+
+  return {
+    add(text, width, height, style = 'ancient_gold', { pos = [0, 0, 0], rotY = 0, rotX = 0 } = {}) {
+      const srcCanvas = renderPlaqueCanvas(text, style, width, height);
+      const roughness = style === 'stone_carved' || style === 'heritage_red' ? 0.72 : 0.38;
+      const metalness = style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.05;
+      items.push({
+        srcCanvas,
+        wPx: srcCanvas.width,
+        hPx: srcCanvas.height,
+        width,
+        height,
+        roughness,
+        metalness,
+        pos,
+        rotY,
+        rotX,
+      });
+    },
+    build() {
+      if (items.length === 0) return null;
+      const PAD = 8;
+      const maxSingleW = items.reduce((m, it) => Math.max(m, it.wPx + PAD * 2), 256);
+      const atlasW = Math.max(maxSingleW, Math.min(2048, Math.pow(2, Math.ceil(Math.log2(maxSingleW)))));
+
+      // Shelf bin-packing at 100% native pixel resolution
+      let curX = PAD;
+      let curY = PAD;
+      let rowH = 0;
+      for (const it of items) {
+        if (curX + it.wPx + PAD > atlasW && curX > PAD) {
+          curX = PAD;
+          curY += rowH + PAD * 2;
+          rowH = 0;
+        }
+        it.px = curX;
+        it.py = curY;
+        curX += it.wPx + PAD * 2;
+        rowH = Math.max(rowH, it.hPx);
+      }
+      const rawAtlasH = curY + rowH + PAD;
+      const atlasH = Math.pow(2, Math.ceil(Math.log2(Math.max(128, rawAtlasH))));
+
+      const colCanvas = document.createElement('canvas');
+      colCanvas.width = atlasW;
+      colCanvas.height = atlasH;
+      const colCtx = colCanvas.getContext('2d');
+      colCtx.fillStyle = '#1e1c1a';
+      colCtx.fillRect(0, 0, atlasW, atlasH);
+
+      const ormCanvas = document.createElement('canvas');
+      ormCanvas.width = atlasW;
+      ormCanvas.height = atlasH;
+      const ormCtx = ormCanvas.getContext('2d');
+      ormCtx.fillStyle = 'rgb(255, 128, 12)';
+      ormCtx.fillRect(0, 0, atlasW, atlasH);
+
+      const positions = [];
+      const normals = [];
+      const uvs = [];
+      const indices = [];
+      let vertOffset = 0;
+
+      const vTmp = new THREE.Vector3();
+      const nTmp = new THREE.Vector3();
+
+      for (const it of items) {
+        const { srcCanvas, px, py, wPx, hPx, roughness, metalness, width, height, pos, rotY, rotX } = it;
+        // Extrude 4px border margin around each sub-image so mipmapping never bleeds adjacent plaques
+        colCtx.drawImage(srcCanvas, 0, 0, wPx, 1, px, py - 4, wPx, 4);
+        colCtx.drawImage(srcCanvas, 0, hPx - 1, wPx, 1, px, py + hPx, wPx, 4);
+        colCtx.drawImage(srcCanvas, 0, 0, 1, hPx, px - 4, py, 4, hPx);
+        colCtx.drawImage(srcCanvas, wPx - 1, 0, 1, hPx, px + wPx, py, 4, hPx);
+        colCtx.drawImage(srcCanvas, px, py, wPx, hPx);
+
+        const rByte = Math.round(roughness * 255);
+        const mByte = Math.round(metalness * 255);
+        ormCtx.fillStyle = `rgb(255, ${rByte}, ${mByte})`;
+        ormCtx.fillRect(px - 4, py - 4, wPx + 8, hPx + 8);
+
+        // Append transformed 4-vertex quad into merged BufferGeometry
+        dummy.position.set(pos[0], pos[1], pos[2]);
+        dummy.rotation.set(rotX, rotY, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+
+        const hw = width * 0.5;
+        const hh = height * 0.5;
+        const u0 = px / atlasW;
+        const u1 = (px + wPx) / atlasW;
+        // Canvas y=0 is top -> Three.js flipY=true UV v=1 is top!
+        const vTop = 1.0 - py / atlasH;
+        const vBot = 1.0 - (py + hPx) / atlasH;
+
+        const corners = [
+          [-hw, hh, 0, u0, vTop],
+          [hw, hh, 0, u1, vTop],
+          [-hw, -hh, 0, u0, vBot],
+          [hw, -hh, 0, u1, vBot],
+        ];
+        nTmp.set(0, 0, 1).transformDirection(dummy.matrix);
+        for (const [cx, cy, cz, u, v] of corners) {
+          vTmp.set(cx, cy, cz).applyMatrix4(dummy.matrix);
+          positions.push(vTmp.x, vTmp.y, vTmp.z);
+          normals.push(nTmp.x, nTmp.y, nTmp.z);
+          uvs.push(u, v);
+        }
+        indices.push(
+          vertOffset, vertOffset + 2, vertOffset + 1,
+          vertOffset + 2, vertOffset + 3, vertOffset + 1
+        );
+        vertOffset += 4;
+      }
+
+      const colTex = new THREE.CanvasTexture(colCanvas);
+      colTex.colorSpace = THREE.SRGBColorSpace;
+      colTex.anisotropy = currentAnisotropy;
+      textureCache.set(`plaque_atlas_${textureCache.size}`, colTex);
+      items.length = 0;
+
+      const ormTex = new THREE.CanvasTexture(ormCanvas);
+      ormTex.colorSpace = THREE.NoColorSpace;
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.setIndex(indices);
+      geo.computeBoundingSphere();
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: colTex,
+        roughnessMap: ormTex,
+        metalnessMap: ormTex,
+        roughness: 1.0,
+        metalness: 1.0,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = false;
+      mesh.receiveShadow = true;
+      return mesh;
+    },
+  };
+}
+
 export function createExhibitionBoardMesh(title, lines, width, height, style = 'museum') {
   const aspect = Math.max(0.8, Math.min(4.2, width / Math.max(0.2, height)));
-  const canvas = document.createElement('canvas');
-  canvas.height = 512;
-  canvas.width = Math.round(512 * aspect);
-  const W = canvas.width;
-  const H = canvas.height;
-  const ctx = canvas.getContext('2d');
+  const { canvas, ctx, W, H } = createScaledCanvas(Math.round(512 * aspect), 512);
 
   if (style === 'blackboard') {
     ctx.fillStyle = '#1b4032';
@@ -419,15 +661,8 @@ export function createExhibitionBoardMesh(title, lines, width, height, style = '
 export function getNorthSchoolFacadeTextures() {
   if (textureCache.has('north_facade')) return textureCache.get('north_facade');
   const S = 512;
-  const c = document.createElement('canvas');
-  c.width = S;
-  c.height = S;
-  const ctx = c.getContext('2d');
-
-  const ec = document.createElement('canvas');
-  ec.width = S;
-  ec.height = S;
-  const ectx = ec.getContext('2d');
+  const { canvas: c, ctx } = createScaledCanvas(S, S);
+  const { canvas: ec, ctx: ectx } = createScaledCanvas(S, S);
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, S, S);
 
@@ -513,15 +748,8 @@ export function getNorthSchoolFacadeTextures() {
 export function getSuzhouOldTownFacadeTextures() {
   if (textureCache.has('oldtown_facade')) return textureCache.get('oldtown_facade');
   const S = 512;
-  const c = document.createElement('canvas');
-  c.width = S;
-  c.height = S;
-  const ctx = c.getContext('2d');
-
-  const ec = document.createElement('canvas');
-  ec.width = S;
-  ec.height = S;
-  const ectx = ec.getContext('2d');
+  const { canvas: c, ctx } = createScaledCanvas(S, S);
+  const { canvas: ec, ctx: ectx } = createScaledCanvas(S, S);
   ectx.fillStyle = '#000000';
   ectx.fillRect(0, 0, S, S);
 
@@ -570,18 +798,10 @@ export function getSuzhouOldTownFacadeTextures() {
  * Generates rich illustrated Canvas cultural murals, blackboards, posters, Suzhou polychrome friezes & Song maps!
  */
 export function createCulturalArtworkMesh(kind, width, height, { title = '', lines = [] } = {}) {
-  const canvas = document.createElement('canvas');
-  if (kind === 'couplet') {
-    canvas.width = 160;
-    canvas.height = 1024;
-  } else {
-    const aspect = Math.max(0.6, Math.min(4.0, width / Math.max(0.2, height)));
-    canvas.height = 512;
-    canvas.width = Math.round(512 * aspect);
-  }
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width;
-  const H = canvas.height;
+  const aspect = Math.max(0.6, Math.min(4.0, width / Math.max(0.2, height)));
+  const logicalW = kind === 'couplet' ? 160 : Math.round(512 * aspect);
+  const logicalH = kind === 'couplet' ? 1024 : 512;
+  const { canvas, ctx, W, H } = createScaledCanvas(logicalW, logicalH);
 
   if (kind === 'blackboard_art') {
     // Student Hand-Drawn Classroom Back Blackboard Newspaper 《平江少年 · 银杏季》

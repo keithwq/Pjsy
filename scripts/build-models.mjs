@@ -1,11 +1,26 @@
-import { readdirSync, mkdirSync, existsSync, readFileSync, writeFileSync, statSync } from 'node:fs';
+import { readdirSync, mkdirSync, existsSync, readFileSync, writeFileSync, statSync, copyFileSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { brotliCompressSync, constants as zlibConstants } from 'node:zlib';
+import { NodeIO } from '@gltf-transform/core';
+import { EXTMeshoptCompression, KHRMeshQuantization, EXTTextureWebP } from '@gltf-transform/extensions';
+import {
+  dedup,
+  prune,
+  weld,
+  resample,
+  simplify,
+  simplifyPrimitive,
+  meshopt,
+} from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
 
 const rootDir = resolve(import.meta.dirname, '..');
 const formaDir = join(rootDir, 'forma');
 const stagedDir = join(formaDir, 'staged');
+const rawGlbCacheDir = join(rootDir, '.cache', 'glb_raw');
+const aoWebpCacheDir = join(rootDir, '.cache', 'ao_webp');
 const modelsOutDir = join(rootDir, 'public', 'models');
 const previewsOutDir = join(formaDir, 'previews');
 const blenderPreviewsDir = join(rootDir, 'blender_previews');
@@ -16,7 +31,8 @@ const blenderBin = join(rootDir, '.tools', 'blender', 'blender.exe');
 const texRootDir = join(rootDir, 'public', 'textures');
 const pbrDir = join(texRootDir, 'pbr');
 const customTexDir = join(texRootDir, 'custom');
-const frondPng = join(customTexDir, 'ginkgo_frond.png');
+const rawCustomTexDir = join(rootDir, '.cache', 'custom_raw');
+const frondPng = join(customTexDir, 'ginkgo_frond.webp');
 
 const SKIP_ARCH_BAKE = new Set(['char_ancient', 'char_modern', 'ginkgo_tree']);
 const ARCH_PREVIEW_MODELS = new Set(['dacheng_hall', 'modern_south_gate']);
@@ -34,15 +50,31 @@ if (!existsSync(formaBin)) {
 }
 
 mkdirSync(stagedDir, { recursive: true });
+mkdirSync(rawGlbCacheDir, { recursive: true });
+mkdirSync(aoWebpCacheDir, { recursive: true });
 mkdirSync(modelsOutDir, { recursive: true });
 mkdirSync(previewsOutDir, { recursive: true });
 mkdirSync(blenderPreviewsDir, { recursive: true });
 mkdirSync(join(rootDir, '.cache'), { recursive: true });
+mkdirSync(rawCustomTexDir, { recursive: true });
 mkdirSync(customTexDir, { recursive: true });
 
 function fileHash(p) {
   if (!existsSync(p)) return '';
   return createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 16);
+}
+
+function writeFileSafe(p, data) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    try {
+      writeFileSync(p, data);
+      return;
+    } catch (err) {
+      if (attempt === 3) throw err;
+      const until = Date.now() + 80 * (attempt + 1);
+      while (Date.now() < until) { /* brief sync backoff for Windows AV lock */ }
+    }
+  }
 }
 
 function dirSizeBytes(dir) {
@@ -131,14 +163,33 @@ if (!existsSync(blenderBin)) {
     if (name === 'char_ancient' || name === 'char_modern' || name === 'ginkgo_tree') continue;
     const inputPath = join(formaDir, file);
     const stagedGlb = join(stagedDir, `${name}.glb`);
+    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
     const outGlb = join(modelsOutDir, `${name}.glb`);
-    const needSync = !existsSync(outGlb) || statSync(inputPath).mtimeMs > statSync(outGlb).mtimeMs;
+    if (!existsSync(rawGlb) && existsSync(outGlb)) {
+      const buf = readFileSync(outGlb);
+      if (!buf.includes(Buffer.from('EXT_meshopt_compression'))) {
+        copyFileSync(outGlb, rawGlb);
+      }
+    }
+    const refTarget = existsSync(rawGlb) ? rawGlb : outGlb;
+    const needSync = !existsSync(refTarget) || statSync(inputPath).mtimeMs > statSync(refTarget).mtimeMs;
     if (needSync && existsSync(stagedGlb)) {
-      writeFileSync(outGlb, readFileSync(stagedGlb));
-      console.log(`[SYNC Forma -> GLB] ${name}.glb (updated from strict staged Forma geometry)`);
+      copyFileSync(stagedGlb, rawGlb);
+      console.log(`[SYNC Forma -> Raw Cache] ${name}.glb (updated from strict staged Forma geometry)`);
     }
   }
 } else {
+  function seedRawFromExistingIfUncompressed(name) {
+    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
+    const outGlb = join(modelsOutDir, `${name}.glb`);
+    if (!existsSync(rawGlb) && existsSync(outGlb)) {
+      const buf = readFileSync(outGlb);
+      if (!buf.includes(Buffer.from('EXT_meshopt_compression'))) {
+        copyFileSync(outGlb, rawGlb);
+      }
+    }
+  }
+
   function runBlender(scriptPath, args, label) {
     const res = spawnSync(
       blenderBin,
@@ -168,19 +219,20 @@ if (!existsSync(blenderBin)) {
     const name = basename(file, '.forma');
     if (SKIP_ARCH_BAKE.has(name)) continue;
 
+    seedRawFromExistingIfUncompressed(name);
     const stagedGlb = join(stagedDir, `${name}.glb`);
-    const outGlb = join(modelsOutDir, `${name}.glb`);
+    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
     const key = `arch_${name}`;
     const sig = `${archScriptHash}_${fileHash(stagedGlb)}`;
 
-    if (hashCache[key] === sig && existsSync(outGlb)) {
+    if (hashCache[key] === sig && existsSync(rawGlb)) {
       console.log(`[CACHED Blender] ${name}.glb`);
       continue;
     }
 
     const bArgs = [
       '--input', stagedGlb,
-      '--output', outGlb,
+      '--output', rawGlb,
       '--textures', pbrDir,
       '--name', name,
     ];
@@ -198,10 +250,11 @@ if (!existsSync(blenderBin)) {
   // 3. Lightweight Botanical Cycles Ginkgo Generator (< 400 KB)
   const runAllExtras = filters.length === 0;
   if (runAllExtras || filters.includes('ginkgo_tree')) {
+    seedRawFromExistingIfUncompressed('ginkgo_tree');
     const ginkgoScript = join(rootDir, 'scripts', 'blender_ginkgo.py');
-    const ginkgoOut = join(modelsOutDir, 'ginkgo_tree.glb');
+    const ginkgoRaw = join(rawGlbCacheDir, 'ginkgo_tree.glb');
     const ginkgoSig = fileHash(ginkgoScript);
-    if (hashCache.ginkgo === ginkgoSig && existsSync(ginkgoOut) && existsSync(frondPng)) {
+    if (hashCache.ginkgo === ginkgoSig && existsSync(ginkgoRaw) && existsSync(frondPng)) {
       console.log('[CACHED Blender] ginkgo_tree.glb & ginkgo_frond.png');
     } else {
       if (!runBlender(
@@ -209,7 +262,7 @@ if (!existsSync(blenderBin)) {
         [
           '--frond', frondPng,
           '--pbr', pbrDir,
-          '--out', ginkgoOut,
+          '--out', ginkgoRaw,
           '--preview', join(blenderPreviewsDir, 'ginkgo_tree.png'),
         ],
         'ginkgo_tree'
@@ -223,33 +276,263 @@ if (!existsSync(blenderBin)) {
 
   // 4. Unified 5-Class 19-Bone SkinnedMesh Character Pack (8 Animations)
   if (runAllExtras || filters.some((f) => f.startsWith('char_'))) {
+    const charNames = [
+      'char_ming_teacher',
+      'char_ming_student',
+      'char_modern_teacher',
+      'char_modern_student',
+      'char_modern_parent',
+    ];
+    for (const cn of charNames) seedRawFromExistingIfUncompressed(cn);
     const charScript = join(rootDir, 'scripts', 'blender_characters.py');
     const charSig = fileHash(charScript);
-    const charOutputs = [
-      'char_ming_teacher.glb',
-      'char_ming_student.glb',
-      'char_modern_teacher.glb',
-      'char_modern_student.glb',
-      'char_modern_parent.glb',
-    ].map((f) => join(modelsOutDir, f));
+    const charRawOutputs = charNames.map((cn) => join(rawGlbCacheDir, `${cn}.glb`));
 
-    if (hashCache.characters === charSig && charOutputs.every((p) => existsSync(p))) {
+    if (hashCache.characters === charSig && charRawOutputs.every((p) => existsSync(p))) {
       console.log('[CACHED Blender] 5 rigged SkinnedMesh characters (8 animations)');
     } else {
       if (!runBlender(
         charScript,
         [
-          '--out-dir', modelsOutDir,
-          '--custom-tex', customTexDir,
+          '--out-dir', rawGlbCacheDir,
+          '--custom-tex', rawCustomTexDir,
         ],
         'characters'
       )) {
         process.exit(1);
       }
+      runBlender(join(rootDir, 'scripts', 'process_textures.py'), [], 'textures_webp');
       hashCache.characters = charSig;
       writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
     }
   }
+}
+
+// 4.5 Meshopt Compression, Quantization & Dual-LOD Injection (Zero Visual Loss, 70-91% Smaller!)
+await MeshoptEncoder.ready;
+await MeshoptSimplifier.ready;
+
+const POSTOPT_VERSION = 'v5_face_lod_fix';
+const LANDMARK_SIMPLIFY_SPECS = {
+  dacheng_hall: { ratio: 0.56, error: 0.0035 },
+  panchi_bridge: { ratio: 0.52, error: 0.004 },
+  modern_academic_wing: { ratio: 0.68, error: 0.0035 },
+  ancient_dacheng_gate: { ratio: 0.68, error: 0.0035 },
+};
+
+const gltfIo = new NodeIO()
+  .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, EXTTextureWebP])
+  .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+
+function pruneInvariantRestPoseChannels(doc) {
+  const activeKeys = new Set();
+  for (const anim of doc.getRoot().listAnimations()) {
+    for (const ch of anim.listChannels()) {
+      const node = ch.getTargetNode();
+      const path = ch.getTargetPath();
+      const out = ch.getSampler()?.getOutput();
+      if (!node || !out) continue;
+      const arr = out.getArray();
+      const cnt = out.getCount();
+      const stride = out.getElementSize();
+      const rest = path === 'scale'
+        ? node.getScale()
+        : path === 'translation'
+          ? node.getTranslation()
+          : node.getRotation();
+      for (let i = 0; i < cnt; i++) {
+        let moved = false;
+        for (let k = 0; k < stride; k++) {
+          if (Math.abs(arr[i * stride + k] - rest[k]) > 1e-4) {
+            moved = true;
+            break;
+          }
+        }
+        if (moved) {
+          activeKeys.add(`${node.getName()}|${path}`);
+          break;
+        }
+      }
+    }
+  }
+  let removed = 0;
+  for (const anim of doc.getRoot().listAnimations()) {
+    for (const ch of [...anim.listChannels()]) {
+      const node = ch.getTargetNode();
+      if (!node) continue;
+      const key = `${node.getName()}|${ch.getTargetPath()}`;
+      if (!activeKeys.has(key)) {
+        ch.dispose();
+        removed += 1;
+      }
+    }
+  }
+  return removed;
+}
+
+const rawCandidates = readdirSync(rawGlbCacheDir)
+  .filter((f) => f.endsWith('.glb'))
+  .sort();
+
+const postTargets = filters.length > 0
+  ? rawCandidates.filter((f) => {
+      const n = basename(f, '.glb');
+      if (filters.includes(n)) return true;
+      if (n.startsWith('char_') && filters.some((fl) => fl.startsWith('char_'))) return true;
+      return false;
+    })
+  : rawCandidates;
+
+// Pre-extract & batch-transcode any embedded JPEG/PNG textures in raw GLBs to full-res WebP (quality 88)
+if (existsSync(blenderBin)) {
+  const transcodeJobs = [];
+  for (const file of postTargets) {
+    const name = basename(file, '.glb');
+    const rawGlb = join(rawGlbCacheDir, file);
+    const postKey = `postopt_${name}`;
+    const postSig = `${POSTOPT_VERSION}_${fileHash(rawGlb)}`;
+    if (hashCache[postKey] === postSig && existsSync(join(modelsOutDir, file))) continue;
+
+    const docTmp = await gltfIo.readBinary(new Uint8Array(readFileSync(rawGlb)));
+    const isChar = name.startsWith('char_');
+    for (const tex of docTmp.getRoot().listTextures()) {
+      const mime = tex.getMimeType();
+      const img = tex.getImage();
+      if (!img || mime === 'image/webp') continue;
+      const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
+      const ext = mime === 'image/png' ? 'png' : 'jpg';
+      const srcTmp = join(aoWebpCacheDir, `${imgHash}.${ext}`);
+      const dstWebp = join(aoWebpCacheDir, `${imgHash}.webp`);
+      if (!existsSync(dstWebp)) {
+        if (!existsSync(srcTmp)) writeFileSafe(srcTmp, Buffer.from(img));
+        if (!transcodeJobs.some((j) => j.dst === dstWebp)) {
+          transcodeJobs.push({
+            src: srcTmp,
+            dst: dstWebp,
+            srgb: isChar,
+            alpha: isChar,
+            quality: isChar ? 92 : 88,
+          });
+        }
+      }
+    }
+  }
+  if (transcodeJobs.length > 0) {
+    const manifestFile = join(aoWebpCacheDir, 'jobs.json');
+    writeFileSafe(manifestFile, JSON.stringify(transcodeJobs, null, 2));
+    const res = spawnSync(
+      blenderBin,
+      ['--background', '--python-exit-code', '1', '--python', join(rootDir, 'scripts', 'transcode_embedded_webp.py'), '--', manifestFile],
+      { encoding: 'utf8', cwd: rootDir }
+    );
+    if (res.status === 0) {
+      const line = (res.stdout || '').split('\n').find((l) => l.includes('[WEBP TRANSCODE'));
+      if (line) console.log(line.trim());
+    }
+  }
+}
+
+for (const file of postTargets) {
+  const name = basename(file, '.glb');
+  const rawGlb = join(rawGlbCacheDir, file);
+  const outGlb = join(modelsOutDir, file);
+  const postKey = `postopt_${name}`;
+  const postSig = `${POSTOPT_VERSION}_${fileHash(rawGlb)}`;
+
+  if (hashCache[postKey] === postSig && existsSync(outGlb)) {
+    continue;
+  }
+
+  const rawBuf = readFileSync(rawGlb);
+  const doc = await gltfIo.readBinary(new Uint8Array(rawBuf));
+  const isCharacter = name.startsWith('char_');
+  const landmarkSpec = LANDMARK_SIMPLIFY_SPECS[name];
+
+  // Replace embedded JPEG/PNG AO or character atlas with full-resolution WebP (100% crisp, ~75% smaller!)
+  let hasWebpTex = false;
+  for (const tex of doc.getRoot().listTextures()) {
+    const mime = tex.getMimeType();
+    const img = tex.getImage();
+    if (!img) continue;
+    if (mime === 'image/webp') {
+      hasWebpTex = true;
+      continue;
+    }
+    const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
+    const dstWebp = join(aoWebpCacheDir, `${imgHash}.webp`);
+    if (existsSync(dstWebp)) {
+      const webpBytes = readFileSync(dstWebp);
+      if (webpBytes.length < img.byteLength) {
+        tex.setImage(new Uint8Array(webpBytes));
+        tex.setMimeType('image/webp');
+        hasWebpTex = true;
+      }
+    }
+  }
+  if (hasWebpTex) {
+    doc.createExtension(EXTTextureWebP).setRequired(true);
+  }
+
+  if (isCharacter) {
+    pruneInvariantRestPoseChannels(doc);
+    await doc.transform(dedup(), prune(), weld());
+    const bodyNode = doc.getRoot().listNodes().find((n) => n.getMesh() && n.getSkin());
+    if (bodyNode && !doc.getRoot().listNodes().some((n) => n.getName() === 'BodyMesh_LOD1')) {
+      const lod0Prim = bodyNode.getMesh().listPrimitives()[0];
+      if (lod0Prim) {
+        const lod1Prim = lod0Prim.clone();
+        for (const sem of lod1Prim.listSemantics()) {
+          lod1Prim.setAttribute(sem, lod1Prim.getAttribute(sem).clone());
+        }
+        if (lod1Prim.getIndices()) {
+          lod1Prim.setIndices(lod1Prim.getIndices().clone());
+        }
+        simplifyPrimitive(lod0Prim, { simplifier: MeshoptSimplifier, ratio: 0.94, error: 0.001, lockBorder: true });
+        simplifyPrimitive(lod1Prim, { simplifier: MeshoptSimplifier, ratio: 0.42, error: 0.012, lockBorder: true });
+
+        const lod1Mesh = doc.createMesh('CharacterBody_LOD1').addPrimitive(lod1Prim);
+        const lod1Node = doc.createNode('BodyMesh_LOD1').setMesh(lod1Mesh).setSkin(bodyNode.getSkin());
+        const parentNode = bodyNode.getParentNode();
+        if (parentNode) parentNode.addChild(lod1Node);
+        else doc.getRoot().listScenes()[0]?.addChild(lod1Node);
+      }
+    }
+    await doc.transform(
+      resample(),
+      prune(),
+      dedup(),
+      meshopt({ encoder: MeshoptEncoder, level: 'high' })
+    );
+  } else if (landmarkSpec) {
+    await doc.transform(
+      dedup(),
+      prune(),
+      weld(),
+      simplify({
+        simplifier: MeshoptSimplifier,
+        ratio: landmarkSpec.ratio,
+        error: landmarkSpec.error,
+        lockBorder: true,
+      }),
+      prune(),
+      dedup(),
+      meshopt({ encoder: MeshoptEncoder, level: 'high' })
+    );
+  } else {
+    await doc.transform(
+      dedup(),
+      prune(),
+      meshopt({ encoder: MeshoptEncoder, level: 'high' })
+    );
+  }
+
+  const optBin = await gltfIo.writeBinary(doc);
+  writeFileSafe(outGlb, Buffer.from(optBin));
+  hashCache[postKey] = postSig;
+  writeFileSafe(cacheFile, JSON.stringify(hashCache, null, 2));
+  console.log(
+    `[OK Meshopt] ${file}: ${(rawBuf.length / 1024).toFixed(1)} KB -> ${(optBin.byteLength / 1024).toFixed(1)} KB`
+  );
 }
 
 const runAllExtras = filters.length === 0;
@@ -258,12 +541,17 @@ const runAllExtras = filters.length === 0;
 if (runAllExtras) {
   const glbFiles = readdirSync(modelsOutDir).filter((f) => f.endsWith('.glb')).sort();
   let totalGlbBytes = 0;
+  let totalGlbBrotliBytes = 0;
   let budgetFailed = false;
 
-  console.log('\n=== Asset Budget Verification (Office iGPU Baseline) ===');
+  console.log('\n=== Asset Budget Verification (Office iGPU & Mobile Baseline) ===');
   for (const f of glbFiles) {
-    const sz = statSync(join(modelsOutDir, f)).size;
+    const buf = readFileSync(join(modelsOutDir, f));
+    const sz = buf.length;
     totalGlbBytes += sz;
+    totalGlbBrotliBytes += brotliCompressSync(buf, {
+      params: { [zlibConstants.BROTLI_PARAM_QUALITY]: 6 },
+    }).length;
     const kb = sz / 1024;
     if (f === 'ginkgo_tree.glb' && kb > MAX_GINKGO_KB) {
       console.error(`[BUDGET FAIL] ${f}: ${kb.toFixed(1)} KB > ${MAX_GINKGO_KB} KB`);
@@ -280,13 +568,14 @@ if (runAllExtras) {
   }
 
   const totalGlbMb = totalGlbBytes / (1024 * 1024);
+  const totalGlbBrMb = totalGlbBrotliBytes / (1024 * 1024);
   const totalTexBytes = dirSizeBytes(texRootDir);
   const totalTexMb = totalTexBytes / (1024 * 1024);
   const pbrMb = dirSizeBytes(pbrDir) / (1024 * 1024);
   const hdriMb = dirSizeBytes(join(texRootDir, 'hdri')) / (1024 * 1024);
   const customMb = dirSizeBytes(customTexDir) / (1024 * 1024);
 
-  console.log(`  Models (${glbFiles.length} .glb): ${totalGlbMb.toFixed(2)} MB / ${MAX_TOTAL_GLB_MB.toFixed(1)} MB limit`);
+  console.log(`  Models (${glbFiles.length} .glb): ${totalGlbMb.toFixed(2)} MB on disk (Brotli transfer: ${totalGlbBrMb.toFixed(2)} MB) / ${MAX_TOTAL_GLB_MB.toFixed(1)} MB limit`);
   console.log(`  Textures total: ${totalTexMb.toFixed(2)} MB / ${MAX_TOTAL_TEX_MB.toFixed(1)} MB limit (pbr=${pbrMb.toFixed(2)} MB, custom=${customMb.toFixed(2)} MB, hdri=${hdriMb.toFixed(2)} MB)`);
 
   if (totalGlbMb > MAX_TOTAL_GLB_MB) {

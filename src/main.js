@@ -1,18 +1,15 @@
 import * as THREE from 'three';
 
-import { QUALITY_PRESETS, detectDefaultQuality } from './scene/quality.js';
-import { setGlobalAnisotropy } from './materials/pbrMaterials.js';
+import { QUALITY_PRESETS, detectDefaultQuality, detectHardwareProfile, scheduleBackgroundTask } from './scene/quality.js';
+import { setGlobalAnisotropy, setMaterialDetailQuality } from './materials/pbrMaterials.js';
 import { createEnvironment } from './scene/environment.js';
 import { createGroundSystem } from './scene/ground.js';
 import { buildCampus } from './scene/campusBuilder.js';
 import { createAtmosphereSystem } from './scene/atmosphere.js';
 import { createNavigation } from './scene/navigation.js';
-import { createTourCruise } from './scene/tourCruise.js';
 import { createDigitalTwinEngine } from './sim/digitalTwinEngine.js';
 import { createActorSystem } from './sim/actorSystem.js';
 import { createRealWorldSync } from './sim/realWorldSync.js';
-import { createPredictionEngine } from './sim/predictionEngine.js';
-import { createSoundscape } from './scene/soundscape.js';
 import { getWalkableMeshes, INTERACTIVE_SEATS, PODIUMS, isPositionIndoor } from './world/campusRegistry.js';
 import { createCampusMap } from './ui/campusMap.js';
 import { initHud } from './ui/hud.js';
@@ -23,14 +20,24 @@ async function bootstrap() {
   const loadingBar = document.getElementById('loading-progress-bar');
   const loadingText = document.getElementById('loading-status');
 
+  const hwProfile = detectHardwareProfile();
   const renderer = new THREE.WebGLRenderer({
     canvas,
-    antialias: true,
-    powerPreference: 'high-performance',
+    antialias: hwProfile.antialias,
+    powerPreference: hwProfile.powerPreference,
   });
   const autoTier = detectDefaultQuality(renderer);
   let activeQualityTier = autoTier;
   let activePreset = QUALITY_PRESETS[activeQualityTier];
+  let userLockedQuality = false;
+
+  // Apply detail map & CanvasTexture VRAM scaling BEFORE creating any scene materials!
+  setGlobalAnisotropy(activePreset.maxAnisotropy);
+  setMaterialDetailQuality({
+    useDetailMaps: activePreset.useDetailMaps,
+    canvasScale: activePreset.canvasTexScale,
+  });
+  document.body.dataset.quality = activeQualityTier;
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activePreset.maxDpr));
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -68,16 +75,62 @@ async function bootstrap() {
   }
 
   let currentEra = 'modern';
-  const env = createEnvironment(scene, renderer, activePreset.shadowSize);
+  const env = createEnvironment(scene, renderer, activePreset);
   const ground = createGroundSystem(scene);
   const atmosphere = createAtmosphereSystem(scene);
 
   // 24h Spatio-Temporal Digital Twin Kernel (boots at 16:50, 1x speed -> 17:00 dismissal arrives naturally!)
   const twin = createDigitalTwinEngine({ initialMinutes: 16 * 60 + 50, initialSpeed: 1 });
   const realWorldSync = createRealWorldSync();
-  const predictionEngine = createPredictionEngine();
-  const soundscape = createSoundscape({ initialMuted: false });
   let currentWeather = realWorldSync.getState();
+
+  // Lazy-split Secondary Subsystems (Soundscape, PredictionEngine, TourCruise) out of critical startup bundle!
+  let realSound = null;
+  let soundPromise = null;
+  let soundMuted = false;
+  let soundSuspended = false;
+  function ensureSoundscape() {
+    if (realSound) return Promise.resolve(realSound);
+    if (!soundPromise) {
+      soundPromise = import('./scene/soundscape.js').then(({ createSoundscape }) => {
+        realSound = createSoundscape({ initialMuted: soundMuted });
+        if (soundSuspended) realSound.setSuspended(true);
+        return realSound;
+      });
+    }
+    return soundPromise;
+  }
+  const soundscape = {
+    unlock() { ensureSoundscape().then((s) => s.unlock()); },
+    playBell(type) { if (!soundMuted) ensureSoundscape().then((s) => s.playBell(type)); },
+    setCalisthenicsMusic(active, dist) { if (realSound) realSound.setCalisthenicsMusic(active, dist); },
+    updateAmbience(opts) { if (realSound) realSound.updateAmbience(opts); },
+    setMuted(m) {
+      soundMuted = !!m;
+      if (realSound) realSound.setMuted(soundMuted);
+      else if (!soundMuted) ensureSoundscape();
+      return soundMuted;
+    },
+    toggleMute() { return this.setMuted(!soundMuted); },
+    isMuted: () => (realSound ? realSound.isMuted() : soundMuted),
+    setSuspended(susp) {
+      soundSuspended = !!susp;
+      if (realSound) realSound.setSuspended(soundSuspended);
+    },
+  };
+
+  let realPredEngine = null;
+  let predPromise = null;
+  function ensurePredictionEngine() {
+    if (realPredEngine) return Promise.resolve(realPredEngine);
+    if (!predPromise) {
+      predPromise = import('./sim/predictionEngine.js').then(({ createPredictionEngine }) => {
+        realPredEngine = createPredictionEngine();
+        return realPredEngine;
+      });
+    }
+    return predPromise;
+  }
 
   const unlockAudioOnce = () => {
     soundscape.unlock();
@@ -88,9 +141,16 @@ async function bootstrap() {
   window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
   loadingText.textContent = '正在加载首屏轻量化建筑群与 InstancedMesh 银杏/电动车…';
-  const campus = await buildCampus(scene, currentEra, (ratio) => {
-    loadingBar.style.width = `${Math.round(ratio * 72)}%`;
-  });
+  const campus = await buildCampus(
+    scene,
+    currentEra,
+    (ratio) => {
+      loadingBar.style.width = `${Math.round(ratio * 72)}%`;
+    },
+    { onShadowDirty: () => env.requestShadowRefresh() }
+  );
+  campus.setTreeCanopyShadow(activePreset.treeCanopyShadow);
+  campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
 
   loadingText.textContent = '正在装配 19 骨骼师生/家长数字人池与稀疏路网…';
   const actorSys = await createActorSystem(scene, currentEra);
@@ -123,10 +183,10 @@ async function bootstrap() {
 
   let activeEbikeCount = 0;
 
-  function refreshPrediction(targetMin = null) {
+  function computePredWithEngine(engine, targetMin = null) {
     const snap = twin.getSnapshot();
     const min = typeof targetMin === 'number' ? targetMin : snap.minutes;
-    const pred = predictionEngine.predict({
+    const pred = engine.predict({
       date: currentWeather.realDate || new Date(),
       minutes: min,
       weather: currentWeather,
@@ -134,6 +194,14 @@ async function bootstrap() {
     });
     if (hud) hud.renderPrediction(pred);
     return pred;
+  }
+
+  function refreshPrediction(targetMin = null) {
+    if (realPredEngine) {
+      return computePredWithEngine(realPredEngine, targetMin);
+    }
+    ensurePredictionEngine().then((eng) => computePredWithEngine(eng, targetMin));
+    return null;
   }
 
   function applyWeatherVisuals(w) {
@@ -146,8 +214,10 @@ async function bootstrap() {
 
     const snap = twin.getSnapshot();
     if (snap.clockMode === 'realtime') {
-      const pred = refreshPrediction(snap.minutes);
-      twin.applyPredictedState(pred, { instant: false, era: currentEra });
+      ensurePredictionEngine().then((eng) => {
+        const pred = computePredWithEngine(eng, snap.minutes);
+        twin.applyPredictedState(pred, { instant: false, era: currentEra });
+      });
     }
   }
 
@@ -195,16 +265,39 @@ async function bootstrap() {
 
   twin.subscribe((snap, meta) => syncTwinSnapshot(snap, meta));
 
-  async function applyQuality(tier) {
+  async function applyQuality(tier, { manual = false } = {}) {
+    if (manual) userLockedQuality = true;
     const p = QUALITY_PRESETS[tier] || QUALITY_PRESETS.balanced;
     activeQualityTier = p.id;
     activePreset = p;
+    document.body.dataset.quality = p.id;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.maxDpr));
     renderer.setSize(window.innerWidth, window.innerHeight);
     setGlobalAnisotropy(p.maxAnisotropy);
-    env.setShadowQuality(p.shadowSize, p.shadowType);
+    setMaterialDetailQuality({
+      useDetailMaps: p.useDetailMaps,
+      canvasScale: p.canvasTexScale,
+    });
+    env.setQualityOptions({
+      shadowSize: p.shadowSize,
+      shadowType: p.shadowType,
+      frustum: p.shadowFrustum,
+      enableHdri: p.useHdri,
+      enablePointLights: p.usePointLights,
+    });
+    const snapNow = twin.getSnapshot();
+    const isRtNow = snapNow.clockMode === 'realtime';
+    env.updateBySolarAndWeather({
+      minutes: snapNow.minutes,
+      sunElevationDeg: isRtNow ? currentWeather.sunElevationDeg : null,
+      sunAzimuthDeg: isRtNow ? currentWeather.sunAzimuthDeg : null,
+      weather: currentWeather,
+      force: true,
+    });
+    campus.setTreeCanopyShadow(p.treeCanopyShadow);
+    campus.setDisposeInactiveEra(p.disposeInactiveEra);
     atmosphere.setLeafCount(p.fallingLeaves);
-    actorSys.setQualityBudget(p.maxActors, p.npcFarThrottle);
+    actorSys.setQualityBudget(p.maxActors, p.npcFarThrottle, p.lod1Distance, p.disposeInactiveEra);
 
     const snap = twin.getSnapshot();
     activeEbikeCount = snap.showEbikes ? Math.round(p.maxEbikes * (snap.ebikeRatio || 0)) : 0;
@@ -215,6 +308,7 @@ async function bootstrap() {
       composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.maxDpr));
       composer.setSize(window.innerWidth, window.innerHeight);
     }
+    if (hud) hud.syncQuality?.(p.id);
   }
 
   async function applyEra(era, withRipple = true) {
@@ -239,18 +333,45 @@ async function bootstrap() {
     return era;
   }
 
-  const cruise = createTourCruise({
-    onEraToggle() {
-      const next = currentEra === 'modern' ? 'ancient' : 'modern';
-      applyEra(next, true).then(() => { if (hud) hud.syncEra(next); });
-    },
-    onJumpSimMinute(min) {
-      twin.jumpToMinute(min, { instant: true });
-    },
-    onStateChange(state) {
-      if (hud) hud.renderCruiseState(state);
-    },
-  });
+  let realCruise = null;
+  let cruisePromise = null;
+  let cruiseSpeedState = 1.0;
+  let cruiseAutoEraState = false;
+  function ensureCruise() {
+    if (realCruise) return Promise.resolve(realCruise);
+    if (!cruisePromise) {
+      cruisePromise = import('./scene/tourCruise.js').then(({ createTourCruise }) => {
+        realCruise = createTourCruise({
+          onEraToggle() {
+            const next = currentEra === 'modern' ? 'ancient' : 'modern';
+            applyEra(next, true).then(() => { if (hud) hud.syncEra(next); });
+          },
+          onJumpSimMinute(min) {
+            twin.jumpToMinute(min, { instant: true });
+          },
+          onStateChange(state) {
+            if (hud) hud.renderCruiseState(state);
+          },
+        });
+        realCruise.setEra(currentEra);
+        realCruise.setSpeed(cruiseSpeedState);
+        realCruise.setAutoEraSwitch(cruiseAutoEraState);
+        return realCruise;
+      });
+    }
+    return cruisePromise;
+  }
+  const cruise = {
+    isActive: () => (realCruise ? realCruise.isActive() : false),
+    start(routeId) { ensureCruise().then((c) => c.start(routeId)); },
+    stop() { if (realCruise) realCruise.stop(); },
+    togglePause() { if (realCruise) realCruise.togglePause(); },
+    jumpStop(d) { if (realCruise) realCruise.jumpStop(d); },
+    setSpeed(m) { cruiseSpeedState = m; if (realCruise) realCruise.setSpeed(m); },
+    setAutoEraSwitch(v) { cruiseAutoEraState = !!v; if (realCruise) realCruise.setAutoEraSwitch(v); },
+    setEra(e) { if (realCruise) realCruise.setEra(e); },
+    update(dt, cam) { if (realCruise) realCruise.update(dt, cam); },
+  };
 
   function takeoverActorById(actorId, viewMode = 'actor_tp') {
     if (cruise.isActive()) cruise.stop();
@@ -308,7 +429,7 @@ async function bootstrap() {
       refreshPrediction(presetMin);
     },
     onSelectQuality(tier) {
-      applyQuality(tier);
+      applyQuality(tier, { manual: true });
     },
     onJumpSimMinute(min) {
       twin.jumpToMinute(min, { instant: true });
@@ -327,9 +448,16 @@ async function bootstrap() {
       const nextMode = curMode === 'realtime' ? 'sim' : 'realtime';
       const wNow = realWorldSync.getState();
       currentWeather = wNow;
-      const pred = nextMode === 'realtime' ? refreshPrediction(wNow.realMinutes) : null;
-      twin.setClockMode(nextMode, pred);
-      hud.syncClockMode(nextMode);
+      if (nextMode === 'realtime') {
+        ensurePredictionEngine().then((eng) => {
+          const pred = computePredWithEngine(eng, wNow.realMinutes);
+          twin.setClockMode('realtime', pred);
+          hud.syncClockMode('realtime');
+        });
+      } else {
+        twin.setClockMode('sim', null);
+        hud.syncClockMode('sim');
+      }
     },
     onSelectWeatherMode(mode) {
       const w = realWorldSync.setWeatherMode(mode);
@@ -347,14 +475,16 @@ async function bootstrap() {
     onApplyPrediction() {
       const wNow = realWorldSync.getState();
       currentWeather = wNow;
-      const pred = refreshPrediction(wNow.realMinutes);
-      twin.setClockMode('realtime', pred);
-      hud.syncClockMode('realtime');
+      ensurePredictionEngine().then((eng) => {
+        const pred = computePredWithEngine(eng, wNow.realMinutes);
+        twin.setClockMode('realtime', pred);
+        hud.syncClockMode('realtime');
+      });
     },
     onTestBell() {
       const pred = refreshPrediction();
       soundscape.unlock();
-      soundscape.playBell(pred.bellType || (currentEra === 'ancient' ? 'ming_cloud_gong' : 'class_bell'));
+      soundscape.playBell(pred?.bellType || (currentEra === 'ancient' ? 'ming_cloud_gong' : 'class_bell'));
       hud.showToast('正在试听校园打铃声…');
     },
     onStartCalisthenics() {
@@ -367,13 +497,15 @@ async function bootstrap() {
       }
     },
     onAddLedgerEvent({ title, eventType }) {
-      predictionEngine.addEvent({
-        title,
-        eventType,
-        date: currentWeather.realDate || new Date(),
+      ensurePredictionEngine().then((eng) => {
+        eng.addEvent({
+          title,
+          eventType,
+          date: currentWeather.realDate || new Date(),
+        });
+        const pred = computePredWithEngine(eng);
+        hud.showToast(`已记录今日事件至30天台账，最新预测：${pred.title}`);
       });
-      const pred = refreshPrediction();
-      hud.showToast(`已记录今日事件至30天台账，最新预测：${pred.title}`);
     },
     onApplyCustomEvent(min, eventType) {
       twin.scheduleCustomEvent(min, eventType);
@@ -557,21 +689,10 @@ async function bootstrap() {
       return;
     }
 
-    // 2.5 Small Historical Relics / Steles
-    const visibleBuildingMeshes = [];
-    for (const root of campus.interactableMeshes) {
-      if (!isObjVisible(root)) continue;
-      root.traverse((obj) => { if (obj.isMesh) visibleBuildingMeshes.push(obj); });
-    }
-    const buildingHits = raycaster.intersectObjects(visibleBuildingMeshes, false);
-    let hitBuildingMeta = null;
-    if (buildingHits.length > 0) {
-      let cur = buildingHits[0].object;
-      while (cur && !cur.userData.interactable) cur = cur.parent;
-      hitBuildingMeta = cur?.userData.interactable || null;
-    }
-    if (hitBuildingMeta?.isSmallPoi) {
-      hud.showInspector(hitBuildingMeta);
+    // 2.5 Small Historical Relics / Steles (instant check against 3 small POI planes!)
+    const smallHits = raycaster.intersectObjects(campus.smallPoiMeshes.filter(isObjVisible), false);
+    if (smallHits.length > 0 && smallHits[0].object.userData.interactable) {
+      hud.showInspector(smallHits[0].object.userData.interactable);
       return;
     }
 
@@ -584,9 +705,10 @@ async function bootstrap() {
       }
     }
 
-    // 4. Whole Landmarks
-    if (hitBuildingMeta) {
-      hud.showInspector(hitBuildingMeta);
+    // 4. Whole Landmarks (lightweight bounding-box proxy raycast: ~168 tris instead of 110,000+!)
+    const landmarkHits = raycaster.intersectObjects(campus.landmarkHitMeshes.filter(isObjVisible), false);
+    if (landmarkHits.length > 0 && landmarkHits[0].object.userData.interactable) {
+      hud.showInspector(landmarkHits[0].object.userData.interactable);
     }
   });
 
@@ -663,6 +785,12 @@ async function bootstrap() {
           }
         }
       }
+      let pointLightCount = 0;
+      scene.traverse((o) => { if (o.isPointLight && o.visible) pointLightCount++; });
+      let lod1Actors = 0;
+      for (const a of activeActors) {
+        if (a.rig.root.visible && a.rig.getLodLevel?.() === 1) lod1Actors++;
+      }
       return {
         era: currentEra,
         quality: activeQualityTier,
@@ -672,6 +800,9 @@ async function bootstrap() {
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
         textures: renderer.info.memory.textures,
+        pointLights: pointLightCount,
+        shadowAutoUpdate: renderer.shadowMap.autoUpdate,
+        lod1Actors,
         simTime: twin.getSnapshot().timeText,
         clockMode: twin.getClockMode(),
         weather: {
@@ -696,16 +827,21 @@ async function bootstrap() {
     },
     setEra: (era) => applyEra(era, false).then(() => hud.syncEra(era)),
     jumpMinute: (min) => twin.jumpToMinute(min, { instant: true }),
-    setClockMode: (m) => {
-      const pred = m === 'realtime' ? refreshPrediction(realWorldSync.getState().realMinutes) : null;
+    setClockMode: async (m) => {
+      const eng = m === 'realtime' ? await ensurePredictionEngine() : null;
+      const pred = eng ? computePredWithEngine(eng, realWorldSync.getState().realMinutes) : null;
       return twin.setClockMode(m, pred);
     },
     setWeather: (mode) => realWorldSync.setWeatherMode(mode),
     getWeather: () => realWorldSync.getState(),
-    getPrediction: () => refreshPrediction(),
-    addLedgerEvent: (ev) => {
-      const e = predictionEngine.addEvent(ev || {});
-      return { entry: e, prediction: refreshPrediction() };
+    getPrediction: async () => {
+      const eng = await ensurePredictionEngine();
+      return computePredWithEngine(eng);
+    },
+    addLedgerEvent: async (ev) => {
+      const eng = await ensurePredictionEngine();
+      const e = eng.addEvent(ev || {});
+      return { entry: e, prediction: computePredWithEngine(eng) };
     },
     ringBell: (type) => twin.ringBell(type, currentEra),
     setSoundMuted: (m) => soundscape.setMuted(m),
@@ -720,13 +856,73 @@ async function bootstrap() {
 
   setTimeout(() => { loadingScreen.classList.add('is-hidden'); }, 150);
 
+  // Warm prediction module & register versioned offline-capable Service Worker in idle background
+  scheduleBackgroundTask(() => { ensurePredictionEngine(); }, 260);
+  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+    scheduleBackgroundTask(() => {
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+    }, 1800);
+  }
+
   const clock = new THREE.Clock();
   let lastHudClockSync = 0;
   let lastBubbleSync = 0;
+  let lastRenderedFrameMs = 0;
+  let isPageHidden = document.hidden;
+  let isWindowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
+  const mapDialogEl = document.getElementById('map-dialog');
+  const predictDialogEl = document.getElementById('predict-dialog');
+  const aboutDialogEl = document.getElementById('about-dialog');
   const bubbleVec = new THREE.Vector3();
+
+  // Sliding-window Auto-FPS Governor (steps down quality smoothly on struggling old PCs/phones)
+  let fpsSampleStartMs = performance.now() + 4000;
+  let fpsSampleFrames = 0;
+
+  const wakeRenderImmediately = () => {
+    if (!isWindowFocused) {
+      isWindowFocused = true;
+      lastRenderedFrameMs = 0;
+      fpsSampleStartMs = performance.now() + 1500;
+      fpsSampleFrames = 0;
+    }
+  };
+  window.addEventListener('focus', wakeRenderImmediately);
+  window.addEventListener('blur', () => { isWindowFocused = false; });
+  window.addEventListener('pointerdown', wakeRenderImmediately, { passive: true });
+  window.addEventListener('pointermove', wakeRenderImmediately, { passive: true });
+  window.addEventListener('wheel', wakeRenderImmediately, { passive: true });
+  window.addEventListener('keydown', wakeRenderImmediately, { passive: true });
+
+  document.addEventListener('visibilitychange', () => {
+    isPageHidden = document.hidden;
+    soundscape.setSuspended(isPageHidden);
+    if (isPageHidden) {
+      clock.stop();
+    } else {
+      clock.start();
+      clock.getDelta();
+      fpsSampleStartMs = performance.now() + 2000;
+      fpsSampleFrames = 0;
+      env.requestShadowRefresh();
+    }
+  });
 
   function animate(nowMs) {
     requestAnimationFrame(animate);
+    if (isPageHidden) return;
+
+    // 100% Zero-Visual-Loss Eco Throttling: ONLY drop to 12 FPS when a modal dialog covers the screen or window is unfocused!
+    const isOccludedOrUnfocused =
+      !isWindowFocused ||
+      !!(mapDialogEl?.open || predictDialogEl?.open || aboutDialogEl?.open);
+    const capFps = isOccludedOrUnfocused ? 12 : (activePreset.targetFps || 0);
+    if (capFps > 0 && lastRenderedFrameMs > 0) {
+      const minIntervalMs = 1000 / capFps - 1.2;
+      if (nowMs - lastRenderedFrameMs < minIntervalMs) return;
+    }
+    lastRenderedFrameMs = nowMs;
+
     const dt = Math.min(clock.getDelta(), 0.08);
     const elapsed = clock.elapsedTime;
     elapsedRef = elapsed;
@@ -754,7 +950,7 @@ async function bootstrap() {
 
     ground.water.update(elapsed, env.getSkyHex());
     campus.update(dt, elapsed, camera.position);
-    actorSys.update(dt, elapsed, camera.position);
+    actorSys.update(dt, elapsed, camera);
     atmosphere.setLanternGlow(env.getLanternBoost());
     atmosphere.update(dt, elapsed, camera.position);
 
@@ -770,7 +966,7 @@ async function bootstrap() {
       elapsed,
     });
 
-    if (nowMs - lastBubbleSync > 120) {
+    if (nowMs - lastBubbleSync > 140) {
       lastBubbleSync = nowMs;
       const hints = actorSys.getNearbyDialogueHints(camera.position);
       const projected = [];
@@ -797,15 +993,36 @@ async function bootstrap() {
     campusMap.update(nowMs, {
       actors: actorSys.getActors(currentEra),
       ebikeCount: currentEra === 'modern' ? activeEbikeCount : 0,
-      playerPos: nav.getPlayerFocusPosition(),
+      playerPos: focusPos,
       playerYaw: nav.getCameraYaw(),
-      controlled: !!nav.getControlledActor(),
+      controlled: !!controlled,
     });
+
+    env.tickShadow(focusPos, campus.isGateAnimating());
 
     if (activePreset.useBloom && composer) {
       composer.render();
     } else {
       renderer.render(scene, camera);
+    }
+
+    // Auto-FPS Governor check (3.5s sliding window ONLY when window is actively focused & unoccluded!)
+    if (!isOccludedOrUnfocused && !userLockedQuality && activeQualityTier !== 'low' && nowMs >= fpsSampleStartMs) {
+      fpsSampleFrames += 1;
+      const windowDur = nowMs - fpsSampleStartMs;
+      if (windowDur >= 3500) {
+        const avgFps = (fpsSampleFrames * 1000) / windowDur;
+        if (avgFps < 25) {
+          const nextTier = activeQualityTier === 'high' ? 'balanced' : 'low';
+          const nextLabel = QUALITY_PRESETS[nextTier].label;
+          applyQuality(nextTier, { manual: false });
+          if (hud) hud.showToast(`检测到当前设备负载较高，已自动优化至「${nextLabel}」流畅省电模式`);
+          fpsSampleStartMs = nowMs + 4000;
+        } else {
+          fpsSampleStartMs = nowMs;
+        }
+        fpsSampleFrames = 0;
+      }
     }
   }
   requestAnimationFrame(animate);

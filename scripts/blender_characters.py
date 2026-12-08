@@ -87,7 +87,7 @@ def generate_face_portrait(path, role_kind):
     for side in (-1, 1):
         bx_c = 0.5 + side * 0.115
         rel_x = (u - bx_c) * side
-        arch_v = 0.630 - 0.18 * (rel_x ** 2) + 0.012 * np.sin(rel_x * 16.0)
+        arch_v = 0.626 - 0.05 * (rel_x ** 2) + 0.005 * np.sin(rel_x * 12.0)
         mask = (np.abs(rel_x) < 0.068) & (np.abs(v - arch_v) < (0.0086 if not is_female else 0.0068))
         alpha_b = np.where(mask, 0.88, 0.0)[..., None]
         rgb = rgb * (1.0 - alpha_b) + brow_col * alpha_b
@@ -825,6 +825,21 @@ def bake_animations(arm_obj, height, role):
         pb["UpperArm.L"].rotation_euler = (-0.22, 0.04, 0)
         pb["Forearm.L"].rotation_euler = (-0.34, 0, 0)
 
+    def anim_sit_raise_hand(u):
+        p = u * 2 * math.pi
+        pb["Hips"].location = (0, -0.34 * s, -0.08 * s)
+        pb["Spine"].rotation_euler = (0.06 + math.sin(p) * 0.02, 0, 0)
+        pb["Chest"].rotation_euler = (0.03, 0, 0)
+        pb["Thigh.L"].rotation_euler = (-1.48, 0, 0.04)
+        pb["Thigh.R"].rotation_euler = (-1.48, 0, -0.04)
+        pb["Shin.L"].rotation_euler = (1.48, 0, 0)
+        pb["Shin.R"].rotation_euler = (1.48, 0, 0)
+        pb["UpperArm.L"].rotation_euler = (-0.42, 0.04, 0)
+        pb["Forearm.L"].rotation_euler = (-0.56, 0, 0)
+        pb["UpperArm.R"].rotation_euler = (-2.62 + math.sin(p) * 0.06, 0, -0.08)
+        pb["Forearm.R"].rotation_euler = (-0.18, 0, 0)
+        pb["Head"].rotation_euler = (-0.02, math.sin(p * 0.5) * 0.06, 0)
+
     # 9. Calisthenics (Campus Morning Broadcast Exercises: side raise -> overhead stretch -> chest expansion -> torso twist)
     def anim_calisthenics(u):
         # 4 rhythmic 8-beat phases across u in [0, 1]
@@ -898,6 +913,7 @@ def bake_animations(arm_obj, height, role):
     make_clip("Bow", 42, anim_bow, step=3)
     make_clip("Wave", 36, anim_wave, step=3)
     make_clip("RaiseHand", 36, anim_raise_hand, step=3)
+    make_clip("SitRaiseHand", 36, anim_sit_raise_hand, step=3)
     make_clip("Calisthenics", 48, anim_calisthenics, step=2)
     make_clip("Talk", 36, anim_talk, step=3)
     make_clip("UmbrellaWalk", 24, anim_umbrella_walk, step=2)

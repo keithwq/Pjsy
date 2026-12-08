@@ -11,26 +11,35 @@ import {
 } from '../world/campusRegistry.js';
 
 export const VIEWPOINTS = [
-  { id: 'overview', label: '全景鸟瞰', pos: [54, 42, 66], target: [0, 3, -4] },
-  { id: 'dacheng', label: '大成殿', pos: [18, 12, 6], target: [0, 5.2, -18] },
+  { id: 'overview', label: '全景鸟瞰', pos: [48, 52, 86], target: [-14, 2, -26] },
+  { id: 'dacheng', label: '大成殿', pos: [20, 14, 8], target: [0, 5.2, -18] },
   { id: 'dacheng_in', label: '大成殿室内', pos: [0, 3.1, -20.5], target: [0, 2.7, -28.2] },
   {
     id: 'classroom_in',
-    labelModern: '长元教室内',
+    labelModern: '五(2)教室内',
     labelAncient: '明伦堂室内',
-    posModern: [-32.4, 1.95, -11.0],
-    targetModern: [-38.8, 1.95, -11.0],
-    posAncient: [0, 2.4, -45.6],
-    targetAncient: [0.8, 2.1, -52.0],
+    posModern: [36.0, 2.1, -12.6],
+    targetModern: [36.0, 2.05, -24.2],
+    posAncient: [0, 2.4, -45.4],
+    targetAncient: [1.0, 2.1, -52.0],
   },
   {
     id: 'library_in',
     labelModern: '平江书院内',
     labelAncient: '东庑廊下',
-    posModern: [32.4, 1.95, -11.0],
-    targetModern: [38.8, 1.95, -11.0],
+    posModern: [32.4, 2.15, -9.2],
+    targetModern: [39.2, 1.95, -3.5],
     posAncient: [24.2, 2.2, -9.5],
     targetAncient: [25.6, 1.9, -18.5],
+  },
+  {
+    id: 'changyuan_in',
+    labelModern: '长元学斋内',
+    labelAncient: '西庑廊下',
+    posModern: [-30.6, 2.15, -11.0],
+    targetModern: [-37.2, 1.85, -15.5],
+    posAncient: [-24.2, 2.2, -9.5],
+    targetAncient: [-25.6, 1.9, -18.5],
   },
   { id: 'panchi', label: '泮池泮桥', pos: [11, 6.8, 28.0], target: [0, 1.5, 16.5] },
   {
@@ -44,10 +53,12 @@ export const VIEWPOINTS = [
   },
   {
     id: 'north',
-    labelModern: '行健空间',
-    labelAncient: '明伦堂外观',
-    pos: [-24, 16.5, -23],
-    target: [4, 2.2, -49],
+    labelModern: '西侧操场 · 教学楼',
+    labelAncient: '尊经阁 · 射圃',
+    posModern: [-34, 22.0, 2],
+    targetModern: [-66, 2.0, -42],
+    posAncient: [18, 14.5, -52],
+    targetAncient: [-8, 4.0, -70],
   },
 ];
 
@@ -100,9 +111,9 @@ export function createNavigation(
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.minDistance = 1.4;
-  controls.maxDistance = 140;
+  controls.maxDistance = 210;
   controls.maxPolarAngle = Math.PI * 0.488;
-  controls.target.set(0, 3, -4);
+  controls.target.set(-14, 2, -26);
 
   // Modes: 'orbit' | 'walk' | 'actor_tp' | 'actor_fp' | 'locked' | 'cruise'
   let mode = 'orbit';
@@ -228,7 +239,17 @@ export function createNavigation(
     const vp = VIEWPOINTS.find((v) => v.id === id) || VIEWPOINTS[0];
     const posArr = currentEra === 'ancient' ? (vp.posAncient || vp.pos) : (vp.posModern || vp.pos);
     const tgtArr = currentEra === 'ancient' ? (vp.targetAncient || vp.target) : (vp.targetModern || vp.target);
-    flyTo(posArr, tgtArr, 0.9);
+    const dur = id.endsWith('_in') ? 0.28 : 0.85;
+    flyTo(posArr, tgtArr, dur);
+  }
+
+  function releaseToSafeOrbit() {
+    const indoor = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+    if (indoor) {
+      goToViewpoint('overview');
+    } else {
+      setMode('orbit');
+    }
   }
 
   function goToSpace(spaceId) {
@@ -414,6 +435,7 @@ export function createNavigation(
     triggerEmote,
     goToViewpoint,
     goToSpace,
+    releaseToSafeOrbit,
     setEra(era) {
       currentEra = era;
       clearAutoPath();

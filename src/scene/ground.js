@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import {
   createPhotographicPbrMaterial,
   getFoliageCardTexture,
-  getNorthSchoolFacadeTextures,
   getSuzhouOldTownFacadeTextures,
   registerGlowMaterial,
 } from '../materials/pbrMaterials.js';
@@ -14,9 +13,12 @@ function withUv1(geo) {
   return geo;
 }
 
+/**
+ * Generates North-South Athletic Track + Soccer Turf + South Basketball Court texture (44m x 74m)
+ */
 function createSportsFieldTexture() {
-  const w = 1024;
-  const h = 512;
+  const w = 512;
+  const h = 1024;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -25,67 +27,72 @@ function createSportsFieldTexture() {
   ctx.fillStyle = '#3f6834';
   ctx.fillRect(0, 0, w, h);
 
-  for (let i = 0; i < 4000; i++) {
+  for (let i = 0; i < 4500; i++) {
     ctx.fillStyle = i % 2 === 0 ? 'rgba(130, 175, 85, 0.08)' : 'rgba(28, 56, 22, 0.08)';
     ctx.fillRect((i * 73) % w, (i * 137) % h, 3, 3);
   }
 
-  const tx = 55;
-  const ty = 65;
-  const tw = 615;
-  const th = 382;
-  const tr = th / 2;
+  // North-South Stadium Oval Track (top 68% of canvas)
+  const tx = 62;
+  const ty = 48;
+  const tw = 388;
+  const th = 640;
+  const tr = tw / 2;
 
-  function drawStadiumPath(x, y, width, height, radius) {
+  function drawVerticalStadium(x, y, width, height, radius) {
     ctx.beginPath();
-    ctx.moveTo(x + radius, y);
-    ctx.lineTo(x + width - radius, y);
-    ctx.arc(x + width - radius, y + radius, radius, -Math.PI / 2, Math.PI / 2);
-    ctx.lineTo(x + radius, y + height);
-    ctx.arc(x + radius, y + radius, radius, Math.PI / 2, Math.PI * 1.5);
+    ctx.arc(x + radius, y + radius, radius, Math.PI, 0);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.arc(x + radius, y + height - radius, radius, 0, Math.PI);
     ctx.closePath();
   }
 
-  drawStadiumPath(tx, ty, tw, th, tr);
+  drawVerticalStadium(tx, ty, tw, th, tr);
   ctx.fillStyle = '#a84432';
   ctx.fill();
 
   ctx.strokeStyle = 'rgba(246, 245, 240, 0.88)';
   ctx.lineWidth = 2;
   for (let i = 0; i <= 5; i++) {
-    const pad = i * 13;
-    drawStadiumPath(tx + pad, ty + pad, tw - pad * 2, th - pad * 2, tr - pad);
+    const pad = i * 14;
+    drawVerticalStadium(tx + pad, ty + pad, tw - pad * 2, th - pad * 2, tr - pad);
     ctx.stroke();
   }
 
-  const innerPad = 74;
-  drawStadiumPath(tx + innerPad, ty + innerPad, tw - innerPad * 2, th - innerPad * 2, tr - innerPad);
+  const innerPad = 78;
+  drawVerticalStadium(tx + innerPad, ty + innerPad, tw - innerPad * 2, th - innerPad * 2, tr - innerPad);
   ctx.save();
   ctx.clip();
-  const stripeW = 36;
-  for (let sx = tx; sx < tx + tw; sx += stripeW) {
-    ctx.fillStyle = ((sx / stripeW) | 0) % 2 === 0 ? '#387033' : '#437f3b';
-    ctx.fillRect(sx, ty, stripeW, th);
+  const stripeH = 38;
+  for (let sy = ty; sy < ty + th; sy += stripeH) {
+    ctx.fillStyle = ((sy / stripeH) | 0) % 2 === 0 ? '#387033' : '#437f3b';
+    ctx.fillRect(tx, sy, tw, stripeH);
   }
   ctx.restore();
 
+  // Soccer field pitch markings
+  const fx = tx + 102;
+  const fy = ty + 148;
+  const fw = tw - 204;
+  const fh = th - 296;
   ctx.strokeStyle = 'rgba(255, 255, 255, 0.86)';
   ctx.lineWidth = 2.5;
-  ctx.strokeRect(tx + 120, ty + 100, tw - 240, th - 200);
+  ctx.strokeRect(fx, fy, fw, fh);
   ctx.beginPath();
-  ctx.moveTo(tx + tw / 2, ty + 100);
-  ctx.lineTo(tx + tw / 2, ty + th - 100);
+  ctx.moveTo(fx, fy + fh / 2);
+  ctx.lineTo(fx + fw, fy + fh / 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(tx + tw / 2, ty + th / 2, 37, 0, Math.PI * 2);
+  ctx.arc(fx + fw / 2, fy + fh / 2, 34, 0, Math.PI * 2);
   ctx.stroke();
 
-  const bx = 712;
-  const by = 107;
-  const bw = 265;
-  const bh = 297;
+  // South Basketball Court (bottom section of West Sports Zone)
+  const bx = 112;
+  const by = 735;
+  const bw = 288;
+  const bh = 232;
   ctx.fillStyle = '#255563';
-  ctx.fillRect(bx - 12, by - 12, bw + 24, bh + 24);
+  ctx.fillRect(bx - 16, by - 14, bw + 32, bh + 28);
   ctx.fillStyle = '#2d6a61';
   ctx.fillRect(bx, by, bw, bh);
 
@@ -97,7 +104,7 @@ function createSportsFieldTexture() {
   ctx.lineTo(bx + bw, by + bh / 2);
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(bx + bw / 2, by + bh / 2, 29, 0, Math.PI * 2);
+  ctx.arc(bx + bw / 2, by + bh / 2, 28, 0, Math.PI * 2);
   ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -106,9 +113,6 @@ function createSportsFieldTexture() {
   return tex;
 }
 
-/**
- * Generates crisp Ganjiang East Road pedestrian pickup apron + painted non-motorized e-bike bays + crosswalk texture.
- */
 function createPickupApronTexture() {
   const w = 1024;
   const h = 256;
@@ -117,11 +121,9 @@ function createPickupApronTexture() {
   canvas.height = h;
   const ctx = canvas.getContext('2d');
 
-  // Granite pedestrian apron
   ctx.fillStyle = '#b4b1aa';
   ctx.fillRect(0, 0, w, 146);
 
-  // Subtle tile grid lines
   ctx.strokeStyle = 'rgba(70, 72, 76, 0.14)';
   ctx.lineWidth = 1;
   for (let x = 0; x < w; x += 24) {
@@ -131,7 +133,6 @@ function createPickupApronTexture() {
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
 
-  // Painted Non-Motorized E-Bike Parking Bays (West & East of central gate walkway)
   const drawBay = (x, y, bw, bh, label) => {
     ctx.fillStyle = 'rgba(42, 108, 128, 0.16)';
     ctx.fillRect(x, y, bw, bh);
@@ -146,15 +147,11 @@ function createPickupApronTexture() {
   drawBay(195, 22, 230, 100, '非机动车护学停放区');
   drawBay(599, 22, 230, 100, '非机动车护学停放区');
 
-  // Curb edge
   ctx.fillStyle = '#8b8a84';
   ctx.fillRect(0, 142, w, 8);
-
-  // Asphalt Ganjiang East Road carriageway
   ctx.fillStyle = '#3c4046';
   ctx.fillRect(0, 150, w, 106);
 
-  // Yellow curb line & dashed lane divider
   ctx.fillStyle = '#dfae38';
   ctx.fillRect(0, 153, w, 3);
   ctx.strokeStyle = 'rgba(242, 242, 238, 0.78)';
@@ -166,7 +163,6 @@ function createPickupApronTexture() {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Zebra pedestrian crosswalk directly facing South Gate (x center)
   ctx.fillStyle = 'rgba(244, 243, 238, 0.85)';
   for (let i = 0; i < 8; i++) {
     ctx.fillRect(462 + i * 13, 160, 7, 84);
@@ -181,20 +177,20 @@ function createPickupApronTexture() {
 function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
   const wallMat = createPhotographicPbrMaterial('plaster', {
     color: 0xf0ebe2,
-    repeatX: 16,
+    repeatX: 24,
     repeatY: 1.2,
     roughness: 0.90,
     normalScale: 0.45,
   });
   const baseMat = createPhotographicPbrMaterial('stone', {
     color: 0x70706c,
-    repeatX: 16,
+    repeatX: 24,
     repeatY: 0.4,
     roughness: 0.86,
   });
   const tileMat = createPhotographicPbrMaterial('roof_tile', {
     color: 0x9aa4b2,
-    repeatX: 28,
+    repeatX: 40,
     repeatY: 1,
     roughness: 0.76,
     normalScale: 0.90,
@@ -227,13 +223,11 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     parent.add(grp);
   }
 
-  // Shared North Wall (z=-64) & East/West Walls spanning z in [-64, 48] (len=112, center z=-8)
-  addSolidWall(sharedParent, 0, -64, 112, 0);
-  addSolidWall(sharedParent, 56, -8, 112, Math.PI / 2);
-  addSolidWall(sharedParent, -56, -8, 112, Math.PI / 2);
+  // Expanded Authentic Campus Walls: x in [-98, 72] (170m), z in [-104, 48] (152m)
+  addSolidWall(sharedParent, -13, -104, 170, 0);
+  addSolidWall(sharedParent, 72, -28, 152, Math.PI / 2);
+  addSolidWall(sharedParent, -98, -28, 152, Math.PI / 2);
 
-  // MODERN SOUTH WALL AT z = 48.0: Seamlessly meets modern_south_gate far piers at x = +-12.6 to x = +-56!
-  // Low stone plinth + Suzhou white base + see-through wrought-iron fence + Daiwa coping
   function addModernFenceWing(xStart, xEnd) {
     const len = Math.abs(xEnd - xStart);
     const cx = (xStart + xEnd) * 0.5;
@@ -256,7 +250,6 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
 
     grp.add(plinth, lowWall, topBeam, midBeam);
 
-    // Instanced piers + vertical fence pickets (2 Draw Calls per wing!)
     const pierCount = Math.max(2, Math.floor(len / 8.5));
     const pierGeo = withUv1(new THREE.BoxGeometry(0.62, 2.95, 0.62));
     const pierInst = new THREE.InstancedMesh(pierGeo, wallMat, pierCount);
@@ -288,35 +281,25 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     modernParent.add(grp);
   }
 
-  addModernFenceWing(-56.0, -12.8);
-  addModernFenceWing(12.8, 56.0);
+  addModernFenceWing(-98.0, -12.8);
+  addModernFenceWing(12.8, 72.0);
 
   // Ancient era side extensions z in [48, 62]
-  addSolidWall(ancientParent, 56, 55, 14, Math.PI / 2);
-  addSolidWall(ancientParent, -56, 55, 14, Math.PI / 2);
-  addSolidWall(ancientParent, -34, 62, 44, 0);
-  addSolidWall(ancientParent, 34, 62, 44, 0);
+  addSolidWall(ancientParent, 72, 55, 14, Math.PI / 2);
+  addSolidWall(ancientParent, -98, 55, 14, Math.PI / 2);
+  addSolidWall(ancientParent, -55, 62, 86, 0);
+  addSolidWall(ancientParent, 42, 62, 60, 0);
 }
 
-/**
- * Builds a unit 1x1x1 pitched double-slope gable roof prism (ridge along X, slopes along +/-Z)
- * replacing crude 4-sided pyramid cones!
- */
 function createGableRoofGeometry() {
   const geo = new THREE.BufferGeometry();
-  // Base y in [0, 1], x in [-0.52, 0.52], z in [-0.56, 0.56]
   const verts = new Float32Array([
-    // South slope
     -0.52, 0,  0.56,   0.52, 0,  0.56,   0.52, 1, 0,
     -0.52, 0,  0.56,   0.52, 1, 0,      -0.52, 1, 0,
-    // North slope
      0.52, 0, -0.56,  -0.52, 0, -0.56,  -0.52, 1, 0,
      0.52, 0, -0.56,  -0.52, 1, 0,       0.52, 1, 0,
-    // West gable triangle
     -0.52, 0, -0.56,  -0.52, 0,  0.56,  -0.52, 1, 0,
-    // East gable triangle
      0.52, 0,  0.56,   0.52, 0, -0.56,   0.52, 1, 0,
-    // Bottom cap
     -0.52, 0, -0.56,   0.52, 0, -0.56,   0.52, 0, 0.56,
     -0.52, 0, -0.56,   0.52, 0,  0.56,  -0.52, 0, 0.56,
   ]);
@@ -335,7 +318,8 @@ function createGableRoofGeometry() {
 }
 
 /**
- * Instanced Windowed North School Rows + Suzhou Old Town Backdrop + Alpha-Card Perimeter Trees
+ * Authentic Pingjiang Historic District Low-Rise Courtyard Houses Backdrop (NO grey horizon spheres!)
+ * Visible outside the expanded perimeter walls in both Modern 2026 & Ming 1541 eras.
  */
 function buildDistantSuzhouBackdrop(parent) {
   const roofMat = createPhotographicPbrMaterial('roof_tile', {
@@ -345,91 +329,42 @@ function buildDistantSuzhouBackdrop(parent) {
     roughness: 0.78,
     normalScale: 0.85,
   });
-  const gablePlasterMat = createPhotographicPbrMaterial('plaster', {
-    color: 0xebe5da,
-    repeatX: 1,
-    repeatY: 1,
-    roughness: 0.88,
-  });
   const trunkMat = createPhotographicPbrMaterial('bark', { color: 0x968574, roughness: 0.92 });
   const earthMat = createPhotographicPbrMaterial('grass', {
-    color: 0x768568,
-    repeatX: 50,
-    repeatY: 50,
+    color: 0x728064,
+    repeatX: 60,
+    repeatY: 60,
     roughness: 0.95,
     normalScale: 0.45,
   });
 
-  const earth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(520, 520)), earthMat);
+  const earth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(560, 560)), earthMat);
   earth.rotation.x = -Math.PI / 2;
-  earth.position.y = -0.06;
+  earth.position.set(-13, -0.06, -18);
   earth.receiveShadow = true;
   parent.add(earth);
 
   const gableRoofGeo = createGableRoofGeometry();
   const dummy = new THREE.Object3D();
 
-  // 1. North Multi-Story Windowed Campus School Buildings (2 rows directly north of Sports Field!)
-  const northSchoolCoords = [
-    [-46, -80, 24, 10.5, 10.2, 0],
-    [-14, -82, 26, 10.5, 10.6, 0],
-    [20,  -81, 24, 10.5, 10.2, 0],
-    [50,  -80, 22, 10.0, 9.8,  0],
-    [-42, -104, 26, 10.5, 11.2, 0],
-    [6,   -106, 28, 10.5, 11.6, 0],
-    [48,  -102, 24, 10.0, 10.6, 0],
-  ];
-  const nTex = getNorthSchoolFacadeTextures();
-  const northBodyMat = new THREE.MeshStandardMaterial({
-    map: nTex.map,
-    emissive: new THREE.Color(0xffcf82),
-    emissiveMap: nTex.emissiveMap,
-    emissiveIntensity: 0.22,
-    roughness: 0.78,
-  });
-  registerGlowMaterial(northBodyMat, 0.75);
-
-  const nBodyInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 1, 1)), northBodyMat, northSchoolCoords.length);
-  const nRoofInst = new THREE.InstancedMesh(gableRoofGeo, roofMat, northSchoolCoords.length);
-  const nGableInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(0.45, 1, 1)), gablePlasterMat, northSchoolCoords.length * 2);
-
-  northSchoolCoords.forEach(([x, z, w, d, h, ry], idx) => {
-    dummy.position.set(x, h * 0.5, z);
-    dummy.rotation.set(0, ry, 0);
-    dummy.scale.set(w, h, d);
-    dummy.updateMatrix();
-    nBodyInst.setMatrixAt(idx, dummy.matrix);
-
-    dummy.position.set(x, h, z);
-    dummy.rotation.set(0, ry, 0);
-    dummy.scale.set(w, 2.8, d);
-    dummy.updateMatrix();
-    nRoofInst.setMatrixAt(idx, dummy.matrix);
-
-    // Flanking Matouqiang stepped gable silhouettes
-    for (let s = 0; s < 2; s++) {
-      const sx = s === 0 ? -w * 0.505 : w * 0.505;
-      dummy.position.set(x + sx, h * 0.55 + 0.8, z);
-      dummy.rotation.set(0, ry, 0);
-      dummy.scale.set(1, h * 1.1 + 1.6, d * 0.96);
-      dummy.updateMatrix();
-      nGableInst.setMatrixAt(idx * 2 + s, dummy.matrix);
-    }
-  });
-  parent.add(nBodyInst, nRoofInst, nGableInst);
-
-  // 2. East & West Suzhou Historic Old Town Courtyard Houses (windowed timber lattice facades!)
+  // Authentic Low-Rise Suzhou Historic Courtyard Houses Surrounding North (Yinguoxiang), West (Pingjiang Rd), East
   const oldTownCoords = [
-    [-75, -52, 16, 8.5, 6.0, Math.PI / 2], [-76, -24, 18, 8.5, 6.4, Math.PI / 2], [-74, 8, 15, 8.0, 5.8, Math.PI / 2], [-76, 38, 17, 8.5, 6.0, Math.PI / 2],
-    [76,  -50, 17, 8.5, 6.2, Math.PI / 2], [78,  -18, 18, 8.5, 6.6, Math.PI / 2], [75,  16, 16, 8.0, 5.8, Math.PI / 2], [74,  44, 15, 8.0, 5.6, Math.PI / 2],
-    [-98, -32, 22, 10,  7.2, 0],           [-96, 18,  22, 10,  6.4, Math.PI / 2], [98,  -26, 22, 10,  6.8, Math.PI / 2], [96,  24, 20, 9.5, 6.0, 0],
+    // North of campus wall (z < -114)
+    [-82, -122, 22, 9.0, 5.8, 0], [-48, -124, 24, 9.0, 6.2, 0], [-12, -122, 22, 9.0, 5.8, 0], [22, -124, 24, 9.0, 6.0, 0], [56, -122, 22, 9.0, 5.8, 0],
+    [-64, -146, 24, 9.5, 6.2, 0], [-20, -148, 26, 9.5, 6.4, 0], [28, -146, 24, 9.5, 6.0, 0], [68, -144, 20, 9.0, 5.8, 0],
+    // West of campus wall (Pingjiang Historical Quarter, x < -108)
+    [-116, -86, 18, 8.5, 6.0, Math.PI / 2], [-118, -50, 20, 8.5, 6.4, Math.PI / 2], [-116, -14, 18, 8.5, 5.8, Math.PI / 2], [-116, 22, 18, 8.5, 6.0, Math.PI / 2],
+    [-138, -68, 22, 9.5, 6.4, Math.PI / 2], [-138, -28, 22, 9.5, 6.2, Math.PI / 2], [-138, 12, 22, 9.5, 6.0, Math.PI / 2],
+    // East of campus wall (x > 82)
+    [90, -84, 18, 8.5, 6.2, Math.PI / 2], [92, -48, 18, 8.5, 6.4, Math.PI / 2], [90, -12, 18, 8.5, 5.8, Math.PI / 2], [90, 24, 18, 8.5, 5.8, Math.PI / 2],
+    [114, -64, 22, 9.5, 6.2, Math.PI / 2], [114, -24, 22, 9.5, 6.4, Math.PI / 2], [114, 18, 20, 9.0, 6.0, Math.PI / 2],
   ];
   const oTex = getSuzhouOldTownFacadeTextures();
   const oldBodyMat = new THREE.MeshStandardMaterial({
     map: oTex.map,
     emissive: new THREE.Color(0xffb860),
     emissiveMap: oTex.emissiveMap,
-    emissiveIntensity: 0.25,
+    emissiveIntensity: 0.0,
     roughness: 0.84,
   });
   registerGlowMaterial(oldBodyMat, 0.85);
@@ -452,21 +387,20 @@ function buildDistantSuzhouBackdrop(parent) {
   });
   parent.add(oBodyInst, oRoofInst);
 
-  // Botanical Crossed Alpha-Cutout Card Perimeter Trees (ZERO plastic spheres, 2 Draw Calls!)
+  // Botanical Crossed Alpha-Cutout Card Perimeter Trees outside walls
   const treePositions = [];
-  for (let i = 0; i < 36; i++) {
-    const ang = (i / 36) * Math.PI * 2;
-    const rad = 70 + (i % 5) * 9;
-    const tx = Math.cos(ang) * rad;
-    const tz = Math.sin(ang) * rad;
-    if (tz > 48 && Math.abs(tx) < 36) continue;
+  for (let i = 0; i < 42; i++) {
+    const ang = (i / 42) * Math.PI * 2;
+    const rad = 112 + (i % 4) * 10;
+    const tx = -13 + Math.cos(ang) * rad;
+    const tz = -22 + Math.sin(ang) * rad;
+    if (tz > 48 && Math.abs(tx) < 48) continue;
+    if (tx > -104 && tx < 78 && tz > -110 && tz < 54) continue;
     treePositions.push([tx, tz, 0.95 + (i % 3) * 0.25, i * 1.1, i % 4 === 0]);
   }
 
   const trunkGeo = withUv1(new THREE.CylinderGeometry(0.22, 0.34, 3.4, 6));
   const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treePositions.length);
-
-  // 3 crossed botanical foliage cards per distant tree
   const cardGeo = new THREE.PlaneGeometry(5.2, 4.6);
   const cardMat = new THREE.MeshStandardMaterial({
     map: getFoliageCardTexture(),
@@ -501,20 +435,6 @@ function buildDistantSuzhouBackdrop(parent) {
   });
   if (cardInst.instanceColor) cardInst.instanceColor.needsUpdate = true;
   parent.add(trunkInst, cardInst);
-
-  // Soft Misty Distant Jiangnan Hills (rounded low mountain ridges, 1 InstancedMesh Draw Call!)
-  const hillMat = new THREE.MeshStandardMaterial({ color: 0x7d8f94, roughness: 0.96, metalness: 0.0 });
-  const hillInst = new THREE.InstancedMesh(new THREE.SphereGeometry(48, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5), hillMat, 18);
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    const dist = 205 + (i % 3) * 18;
-    dummy.position.set(Math.cos(a) * dist, -1.5, Math.sin(a) * dist);
-    dummy.rotation.set(0, a + Math.PI / 2, 0);
-    dummy.scale.set(1.9 + (i % 3) * 0.35, 0.28 + (i % 3) * 0.08, 0.85);
-    dummy.updateMatrix();
-    hillInst.setMatrixAt(i, dummy.matrix);
-  }
-  parent.add(hillInst);
 }
 
 function buildPanchiWater(parent) {
@@ -586,7 +506,6 @@ function buildPanchiWater(parent) {
   waterMesh.position.set(0, 0.095, 14.5);
   parent.add(waterMesh);
 
-  // Instanced floating ginkgo leaves & koi (2 Draw Calls instead of 22!)
   const floatGeo = new THREE.CircleGeometry(0.11, 5);
   floatGeo.rotateX(-Math.PI / 2);
   const floatInst = new THREE.InstancedMesh(floatGeo, new THREE.MeshStandardMaterial({ color: 0xdfa822, roughness: 0.75 }), 16);
@@ -615,8 +534,6 @@ function buildPanchiWater(parent) {
   parent.add(koiInst);
 
   const dummy = new THREE.Object3D();
-
-  // Instanced Emerald Lotus Lily Pads in Panchi Pond (1 Draw Call!)
   const lilyGeo = new THREE.CircleGeometry(0.32, 10, 0.25, Math.PI * 1.85);
   lilyGeo.rotateX(-Math.PI / 2);
   const lilyInst = new THREE.InstancedMesh(
@@ -714,37 +631,48 @@ export function createGroundSystem(scene) {
     normalScale: 0.65,
   });
 
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b3a2b, roughness: 0.94 });
+
+  // Stone/Soil Planters under all 6 Bamboo Clumps (so bamboo never sprouts straight from flat pavers!)
+  addCurbedGardenBeds(
+    sharedGroup,
+    [[-23.5, -5.0, 1.7, 1.7], [23.5, -5.0, 1.7, 1.7], [-23.5, -29.0, 1.7, 1.7], [23.5, -29.0, 1.7, 1.7], [-25.0, 22.0, 1.7, 1.7], [25.0, 22.0, 1.7, 1.7]],
+    soilMat,
+    curbMat
+  );
+
   // Shared Bluestone Central Axis Walkway
   const axisMat = createPhotographicPbrMaterial('slate', {
     color: 0x82888d,
     repeatX: 3,
-    repeatY: 36,
+    repeatY: 42,
     roughness: 0.78,
     normalScale: 0.75,
   });
-  const axisWalkway = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.2, 114)), axisMat);
+  const axisWalkway = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.2, 138)), axisMat);
   axisWalkway.rotation.x = -Math.PI / 2;
-  axisWalkway.position.set(0, 0.02, -4);
+  axisWalkway.position.set(0, 0.02, -16);
   axisWalkway.receiveShadow = true;
   sharedGroup.add(axisWalkway);
 
   // === ANCIENT ERA GROUND ===
   const ancientPavingMat = createPhotographicPbrMaterial('paving', {
     color: 0xa4a9ac,
-    repeatX: 28,
-    repeatY: 32,
+    repeatX: 40,
+    repeatY: 42,
     roughness: 0.86,
     normalScale: 0.80,
   });
-  const ancientBase = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(112, 134)), ancientPavingMat);
+  const ancientBase = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(170, 168)), ancientPavingMat);
   ancientBase.rotation.x = -Math.PI / 2;
-  ancientBase.position.set(0, 0, 2);
+  ancientBase.position.set(-13, 0, -20);
   ancientBase.receiveShadow = true;
   ancientGround.add(ancientBase);
 
+  // Ancient Courtyard Garden Beds & West Shepu Archery Field Lawn
   addCurbedGardenBeds(
     ancientGround,
-    [[-38, -15, 14, 34], [38, -15, 14, 34], [-28, -48, 22, 18], [28, -48, 22, 18]],
+    [[-38, -15, 14, 34], [38, -15, 14, 34], [-28, -48, 22, 18], [28, -48, 22, 18], [-68, -40, 38, 52]],
     lawnMat,
     curbMat
   );
@@ -752,24 +680,24 @@ export function createGroundSystem(scene) {
   // === MODERN ERA GROUND ===
   const modernGraniteMat = createPhotographicPbrMaterial('paving', {
     color: 0xcbc7bf,
-    repeatX: 28,
-    repeatY: 30,
+    repeatX: 40,
+    repeatY: 38,
     roughness: 0.82,
     normalScale: 0.60,
   });
-  const modernBase = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(112, 113)), modernGraniteMat);
+  const modernBase = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(170, 154)), modernGraniteMat);
   modernBase.rotation.x = -Math.PI / 2;
-  modernBase.position.set(0, 0, -8);
+  modernBase.position.set(-13, 0, -28);
   modernBase.receiveShadow = true;
   modernGround.add(modernBase);
 
   // Modern South Gate Exterior Pickup Apron & Ganjiang East Road (z = 48.2 .. 73.2)
   const pickupApron = new THREE.Mesh(
-    new THREE.PlaneGeometry(114, 25),
+    new THREE.PlaneGeometry(172, 25),
     new THREE.MeshStandardMaterial({ map: createPickupApronTexture(), roughness: 0.84 })
   );
   pickupApron.rotation.x = -Math.PI / 2;
-  pickupApron.position.set(0, 0.015, 60.7);
+  pickupApron.position.set(-13, 0.015, 60.7);
   pickupApron.receiveShadow = true;
   modernGround.add(pickupApron);
 
@@ -784,16 +712,16 @@ export function createGroundSystem(scene) {
 
   addCurbedGardenBeds(
     modernGround,
-    [[-22, 24, 14, 14], [22, 24, 14, 14], [-44, 24, 14, 18], [44, 24, 14, 18]],
+    [[-22, 24, 14, 14], [22, 24, 14, 14], [-34, 24, 10, 14], [52, 24, 16, 16], [-18, -46, 22, 12], [18, -46, 22, 12]],
     lawnMat,
     curbMat
   );
 
-  // Modern North Sports Field (行健空间)
-  const sportsMat = new THREE.MeshStandardMaterial({ map: createSportsFieldTexture(), roughness: 0.84 });
-  const sportsField = new THREE.Mesh(new THREE.PlaneGeometry(92, 27), sportsMat);
+  // Modern West Sports Field (行健空间 — North-South oriented West of Dacheng Hall, 44m x 74m!)
+  const sportsMat = new THREE.MeshStandardMaterial({ map: createSportsFieldTexture(), roughness: 0.86 });
+  const sportsField = new THREE.Mesh(new THREE.PlaneGeometry(44, 74), sportsMat);
   sportsField.rotation.x = -Math.PI / 2;
-  sportsField.position.set(6, 0.025, -49.0);
+  sportsField.position.set(-67.5, 0.025, -39.0);
   sportsField.receiveShadow = true;
   modernGround.add(sportsField);
 
@@ -807,13 +735,18 @@ export function createGroundSystem(scene) {
       ancientGround.visible = era === 'ancient';
       modernGround.visible = era === 'modern';
     },
-    setGroundWetness(wetness = 0) {
+    setGroundWetness(wetness = 0, isSnow = false) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);
-      axisMat.roughness = THREE.MathUtils.lerp(0.78, 0.20, w);
-      ancientPavingMat.roughness = THREE.MathUtils.lerp(0.86, 0.26, w);
-      modernGraniteMat.roughness = THREE.MathUtils.lerp(0.82, 0.24, w);
-      pickupMat.roughness = THREE.MathUtils.lerp(0.84, 0.22, w);
-      sportsMat.roughness = THREE.MathUtils.lerp(0.84, 0.34, w);
+      axisMat.roughness = THREE.MathUtils.lerp(0.78, 0.36, w);
+      ancientPavingMat.roughness = THREE.MathUtils.lerp(0.86, 0.40, w);
+      modernGraniteMat.roughness = THREE.MathUtils.lerp(0.82, 0.38, w);
+      pickupMat.roughness = THREE.MathUtils.lerp(0.84, 0.36, w);
+      sportsMat.roughness = THREE.MathUtils.lerp(0.86, 0.46, w);
+
+      // Subtle snow frosting on ground surfaces during winter snow mode
+      modernGraniteMat.color.setHex(isSnow ? 0xe5eaf0 : 0xcbc7bf);
+      ancientPavingMat.color.setHex(isSnow ? 0xd8dfe6 : 0xa4a9ac);
+      lawnMat.color.setHex(isSnow ? 0xdde5eb : 0xb0be8f);
     },
   };
 }

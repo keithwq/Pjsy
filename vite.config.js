@@ -34,6 +34,7 @@ function formaAutoBuildPlugin() {
 }
 
 export default defineConfig({
+  base: './',
   plugins: [formaAutoBuildPlugin()],
   build: {
     target: 'esnext',

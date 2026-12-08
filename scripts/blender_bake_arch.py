@@ -31,6 +31,9 @@ BAKE_LIST = {
     "modern_south_gate": 512,
     "modern_academic_wing": 768,
     "modern_wing_interiors": 512,
+    "modern_changyuan_pavilion": 512,
+    "modern_campus_buildings": 512,
+    "ancient_zunjingge": 512,
     "prop_ebike": 256,
 }
 
@@ -42,6 +45,13 @@ PROTECTED_BUCKETS = (
     "interior_modern",
     "wing_library",
     "wing_classroom",
+    "changyuan_in",
+    "bldg/teaching_hall",
+    "bldg/gymnasium",
+    "bldg/rain_corridor",
+    "anc/zunjingge",
+    "anc/archery_pavilion",
+    "anc/archery_target",
     "detail/taihu_rock",
     "detail/bamboo_clump",
     "detail/hanging_lantern",

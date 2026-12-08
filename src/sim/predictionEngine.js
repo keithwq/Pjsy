@@ -20,9 +20,10 @@ const MULTI_YEAR_ARCHIVE = [
   { year: 2023, month: 11, day: 18, eventType: 'ginkgo_sketch', title: '2023金秋银杏文化周·古银杏写生', space: 'courtyard', note: '十八棵百年银杏金黄，大成殿前户外美育写生' },
   { year: 2024, month: 11, day: 26, eventType: 'calisthenics', title: '2024秋季阳光大课间特色展示', space: 'sports', note: '铃响后1分钟内操场集结，齐做广播体操' },
   { year: 2025, month: 12, day: 8, eventType: 'calisthenics', title: '2025冬季上午大课间广播体操实录', space: 'sports', note: '晴朗冬日10:00准时广播操+冬季阳光热身' },
-  { year: 2023, month: 12, day: 12, eventType: 'winter_run', title: '2023姑苏冬季长跑月启动日', space: 'sports', note: '寒潮来袭，大课间改为环跑道集体耐力长跑' },
+  { year: 2023, month: 12, day: 12, eventType: 'winter_run', title: '2023姑苏冬季长跑月启动日', space: 'sports', note: '寒潮来袭，大课间改为西侧跑道集体耐力长跑' },
   { year: 2024, month: 12, day: 9, eventType: 'ginkgo_sketch', title: '2024初冬残叶古建摄影研学', space: 'courtyard', note: '五年级同学在古银杏落叶毯写生记录飞檐' },
-  { year: 2022, month: 12, day: 20, eventType: 'winter_run', title: '2022冬至阳光体育跑', space: 'sports', note: '低温晴天红跑道集体慢跑热身' },
+  { year: 2022, month: 12, day: 5, eventType: 'winter_run', title: '2022初冬阳光体育跑', space: 'sports', note: '低温晴天西侧红跑道集体慢跑热身' },
+  { year: 2025, month: 12, day: 14, eventType: 'calisthenics', title: '2025初冬大课间队列展示', space: 'sports', note: '西侧行健操场方阵动作整齐' },
   { year: 2025, month: 1, day: 10, eventType: 'in_class', title: '2025期末复习周·长元学斋静思自习', space: 'classroom', note: '操场静谧，全班在教室与书院集中复习' },
   { year: 2024, month: 2, day: 20, eventType: 'morning_arrival', title: '2024春季首日·干将东路护学迎晨', space: 'gate', note: '南门电动门早开，老师值守护学通道' },
 ];
@@ -74,9 +75,10 @@ const SPACE_PROFILES = {
     { id: 'courtyard', label: '中轴通道', pct: 6 },
   ],
   in_class: [
-    { id: 'classroom', label: '长元学斋教室', pct: 48 },
-    { id: 'library', label: '平江书院阅览', pct: 30 },
-    { id: 'museum', label: '大成殿校史馆', pct: 22 },
+    { id: 'classroom', label: '平江五(2)班与北教学楼', pct: 54 },
+    { id: 'library', label: '平江书院阅览大厅', pct: 22 },
+    { id: 'changyuan', label: '长元学斋传习室', pct: 14 },
+    { id: 'museum', label: '大成殿校史馆', pct: 10 },
   ],
   calisthenics: [
     { id: 'sports', label: '行健操场方阵', pct: 86 },
@@ -119,9 +121,9 @@ const SPACE_PROFILES = {
     { id: 'library', label: '平江书院阅览', pct: 16 },
   ],
   night_quiet: [
-    { id: 'library', label: '书院夜读值守', pct: 25 },
-    { id: 'gate', label: '南门夜班安防', pct: 15 },
-    { id: 'courtyard', label: '校园静谧亮灯', pct: 60 },
+    { id: 'library', label: '书院晚间值守教师', pct: 40 },
+    { id: 'gate', label: '南门夜间安保执勤', pct: 35 },
+    { id: 'courtyard', label: '校园值班巡逻', pct: 25 },
   ],
 };
 
@@ -184,13 +186,14 @@ export function createPredictionEngine() {
   }
 
   function getMultiYearMatches(month, day) {
-    return MULTI_YEAR_ARCHIVE
+    const all = MULTI_YEAR_ARCHIVE
       .map((rec) => ({
         ...rec,
         dayDiff: circularDayDiff(month, day, rec.month, rec.day),
       }))
-      .sort((a, b) => a.dayDiff - b.dayDiff)
-      .slice(0, 5);
+      .sort((a, b) => a.dayDiff - b.dayDiff);
+    const within7 = all.filter((r) => r.dayDiff <= 7);
+    return (within7.length >= 2 ? within7 : all).slice(0, 5);
   }
 
   function predict({ date = new Date(), minutes = 10 * 60, weather = {}, era = 'modern' } = {}) {
@@ -232,9 +235,9 @@ export function createPredictionEngine() {
       }
     } else {
       // Weekday Spatio-Temporal Schedule + Weather + Multi-year/30d priors
-      if (minutes < 7 * 60 + 25 || minutes >= 18 * 60) {
+      if (minutes < 7 * 60 + 25 || minutes >= 18 * 60 + 30) {
         activityId = 'night_quiet';
-        bellType = minutes >= 18 * 60 ? null : null;
+        bellType = null;
         badge = minutes < 7 * 60 + 25 ? '晨曦未启' : '暮夜静校';
         confidence = 95;
         reasonLine = '校门合拢，路灯与古建暖灯次第点亮';
@@ -328,7 +331,7 @@ export function createPredictionEngine() {
         badge = '下午课程';
         confidence = 93;
         reasonLine = '下午课程有序开展，准备放学整理';
-      } else if (minutes <= 17 * 60 + 40) {
+      } else if (minutes < 18 * 60 + 30) {
         activityId = 'dismissal';
         bellType = 'dismissal_bell';
         badge = '放学接送高峰';

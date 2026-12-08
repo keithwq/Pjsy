@@ -125,121 +125,134 @@ if (hasFailure) {
 }
 
 if (!existsSync(blenderBin)) {
-  console.error(`\n[ERROR] Headless Blender not found at ${blenderBin}. Cannot run Cycles bake.`);
-  process.exit(1);
+  console.warn(`\n[WARN] Headless Blender not found at ${blenderBin}. Syncing newly edited/added strict Forma GLBs and preserving cached Cycles-baked GLBs.`);
+  for (const file of targetFiles) {
+    const name = basename(file, '.forma');
+    if (name === 'char_ancient' || name === 'char_modern' || name === 'ginkgo_tree') continue;
+    const inputPath = join(formaDir, file);
+    const stagedGlb = join(stagedDir, `${name}.glb`);
+    const outGlb = join(modelsOutDir, `${name}.glb`);
+    const needSync = !existsSync(outGlb) || statSync(inputPath).mtimeMs > statSync(outGlb).mtimeMs;
+    if (needSync && existsSync(stagedGlb)) {
+      writeFileSync(outGlb, readFileSync(stagedGlb));
+      console.log(`[SYNC Forma -> GLB] ${name}.glb (updated from strict staged Forma geometry)`);
+    }
+  }
+} else {
+  function runBlender(scriptPath, args, label) {
+    const res = spawnSync(
+      blenderBin,
+      ['--background', '--python-exit-code', '1', '--python', scriptPath, '--', ...args],
+      { encoding: 'utf8', cwd: rootDir, maxBuffer: 64 * 1024 * 1024 }
+    );
+    if (res.status !== 0) {
+      console.error(`\n[FAIL Blender] ${label} (status=${res.status}, error=${res.error?.message || 'none'})`);
+      if (res.stdout) console.error(res.stdout.slice(-1600));
+      if (res.stderr) console.error(res.stderr.slice(-1600));
+      return false;
+    }
+    const okLines = (res.stdout || '').split('\n').filter((l) => l.includes('[BLENDER'));
+    if (okLines.length > 0) {
+      for (const l of okLines) console.log(l.trim());
+    } else {
+      console.log(`[OK Blender] ${label}`);
+    }
+    return true;
+  }
+
+  // 2. Architectural Cycles AO Baking & Static Mesh Batching (shared PBR stripped)
+  const archScript = join(rootDir, 'scripts', 'blender_bake_arch.py');
+  const archScriptHash = fileHash(archScript);
+
+  for (const file of targetFiles) {
+    const name = basename(file, '.forma');
+    if (SKIP_ARCH_BAKE.has(name)) continue;
+
+    const stagedGlb = join(stagedDir, `${name}.glb`);
+    const outGlb = join(modelsOutDir, `${name}.glb`);
+    const key = `arch_${name}`;
+    const sig = `${archScriptHash}_${fileHash(stagedGlb)}`;
+
+    if (hashCache[key] === sig && existsSync(outGlb)) {
+      console.log(`[CACHED Blender] ${name}.glb`);
+      continue;
+    }
+
+    const bArgs = [
+      '--input', stagedGlb,
+      '--output', outGlb,
+      '--textures', pbrDir,
+      '--name', name,
+    ];
+    if (ARCH_PREVIEW_MODELS.has(name)) {
+      bArgs.push('--preview', join(blenderPreviewsDir, `${name}.png`));
+    }
+
+    if (!runBlender(archScript, bArgs, `arch:${name}`)) {
+      process.exit(1);
+    }
+    hashCache[key] = sig;
+    writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
+  }
+
+  // 3. Lightweight Botanical Cycles Ginkgo Generator (< 400 KB)
+  const runAllExtras = filters.length === 0;
+  if (runAllExtras || filters.includes('ginkgo_tree')) {
+    const ginkgoScript = join(rootDir, 'scripts', 'blender_ginkgo.py');
+    const ginkgoOut = join(modelsOutDir, 'ginkgo_tree.glb');
+    const ginkgoSig = fileHash(ginkgoScript);
+    if (hashCache.ginkgo === ginkgoSig && existsSync(ginkgoOut) && existsSync(frondPng)) {
+      console.log('[CACHED Blender] ginkgo_tree.glb & ginkgo_frond.png');
+    } else {
+      if (!runBlender(
+        ginkgoScript,
+        [
+          '--frond', frondPng,
+          '--pbr', pbrDir,
+          '--out', ginkgoOut,
+          '--preview', join(blenderPreviewsDir, 'ginkgo_tree.png'),
+        ],
+        'ginkgo_tree'
+      )) {
+        process.exit(1);
+      }
+      hashCache.ginkgo = ginkgoSig;
+      writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
+    }
+  }
+
+  // 4. Unified 5-Class 19-Bone SkinnedMesh Character Pack (8 Animations)
+  if (runAllExtras || filters.some((f) => f.startsWith('char_'))) {
+    const charScript = join(rootDir, 'scripts', 'blender_characters.py');
+    const charSig = fileHash(charScript);
+    const charOutputs = [
+      'char_ming_teacher.glb',
+      'char_ming_student.glb',
+      'char_modern_teacher.glb',
+      'char_modern_student.glb',
+      'char_modern_parent.glb',
+    ].map((f) => join(modelsOutDir, f));
+
+    if (hashCache.characters === charSig && charOutputs.every((p) => existsSync(p))) {
+      console.log('[CACHED Blender] 5 rigged SkinnedMesh characters (8 animations)');
+    } else {
+      if (!runBlender(
+        charScript,
+        [
+          '--out-dir', modelsOutDir,
+          '--custom-tex', customTexDir,
+        ],
+        'characters'
+      )) {
+        process.exit(1);
+      }
+      hashCache.characters = charSig;
+      writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
+    }
+  }
 }
 
-function runBlender(scriptPath, args, label) {
-  const res = spawnSync(
-    blenderBin,
-    ['--background', '--python-exit-code', '1', '--python', scriptPath, '--', ...args],
-    { encoding: 'utf8', cwd: rootDir, maxBuffer: 64 * 1024 * 1024 }
-  );
-  if (res.status !== 0) {
-    console.error(`\n[FAIL Blender] ${label} (status=${res.status}, error=${res.error?.message || 'none'})`);
-    if (res.stdout) console.error(res.stdout.slice(-1600));
-    if (res.stderr) console.error(res.stderr.slice(-1600));
-    return false;
-  }
-  const okLines = (res.stdout || '').split('\n').filter((l) => l.includes('[BLENDER'));
-  if (okLines.length > 0) {
-    for (const l of okLines) console.log(l.trim());
-  } else {
-    console.log(`[OK Blender] ${label}`);
-  }
-  return true;
-}
-
-// 2. Architectural Cycles AO Baking & Static Mesh Batching (shared PBR stripped)
-const archScript = join(rootDir, 'scripts', 'blender_bake_arch.py');
-const archScriptHash = fileHash(archScript);
-
-for (const file of targetFiles) {
-  const name = basename(file, '.forma');
-  if (SKIP_ARCH_BAKE.has(name)) continue;
-
-  const stagedGlb = join(stagedDir, `${name}.glb`);
-  const outGlb = join(modelsOutDir, `${name}.glb`);
-  const key = `arch_${name}`;
-  const sig = `${archScriptHash}_${fileHash(stagedGlb)}`;
-
-  if (hashCache[key] === sig && existsSync(outGlb)) {
-    console.log(`[CACHED Blender] ${name}.glb`);
-    continue;
-  }
-
-  const bArgs = [
-    '--input', stagedGlb,
-    '--output', outGlb,
-    '--textures', pbrDir,
-    '--name', name,
-  ];
-  if (ARCH_PREVIEW_MODELS.has(name)) {
-    bArgs.push('--preview', join(blenderPreviewsDir, `${name}.png`));
-  }
-
-  if (!runBlender(archScript, bArgs, `arch:${name}`)) {
-    process.exit(1);
-  }
-  hashCache[key] = sig;
-  writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-}
-
-// 3. Lightweight Botanical Cycles Ginkgo Generator (< 400 KB)
 const runAllExtras = filters.length === 0;
-if (runAllExtras || filters.includes('ginkgo_tree')) {
-  const ginkgoScript = join(rootDir, 'scripts', 'blender_ginkgo.py');
-  const ginkgoOut = join(modelsOutDir, 'ginkgo_tree.glb');
-  const ginkgoSig = fileHash(ginkgoScript);
-  if (hashCache.ginkgo === ginkgoSig && existsSync(ginkgoOut) && existsSync(frondPng)) {
-    console.log('[CACHED Blender] ginkgo_tree.glb & ginkgo_frond.png');
-  } else {
-    if (!runBlender(
-      ginkgoScript,
-      [
-        '--frond', frondPng,
-        '--pbr', pbrDir,
-        '--out', ginkgoOut,
-        '--preview', join(blenderPreviewsDir, 'ginkgo_tree.png'),
-      ],
-      'ginkgo_tree'
-    )) {
-      process.exit(1);
-    }
-    hashCache.ginkgo = ginkgoSig;
-    writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-  }
-}
-
-// 4. Unified 5-Class 19-Bone SkinnedMesh Character Pack (8 Animations)
-if (runAllExtras || filters.some((f) => f.startsWith('char_'))) {
-  const charScript = join(rootDir, 'scripts', 'blender_characters.py');
-  const charSig = fileHash(charScript);
-  const charOutputs = [
-    'char_ming_teacher.glb',
-    'char_ming_student.glb',
-    'char_modern_teacher.glb',
-    'char_modern_student.glb',
-    'char_modern_parent.glb',
-  ].map((f) => join(modelsOutDir, f));
-
-  if (hashCache.characters === charSig && charOutputs.every((p) => existsSync(p))) {
-    console.log('[CACHED Blender] 5 rigged SkinnedMesh characters (8 animations)');
-  } else {
-    if (!runBlender(
-      charScript,
-      [
-        '--out-dir', modelsOutDir,
-        '--custom-tex', customTexDir,
-      ],
-      'characters'
-    )) {
-      process.exit(1);
-    }
-    hashCache.characters = charSig;
-    writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-  }
-}
 
 // 5. Hard Performance Budget Verification (Office iGPU Baseline)
 if (runAllExtras) {

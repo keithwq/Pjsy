@@ -1,0 +1,98 @@
+# Changyuan Xuezhai (长元学斋) - Low-Rise Jiangnan Culture Heritage Center (1.5-story Su-style Pavilion)
+# Z-up, meters. Front faces -Y; mounted at (-34.0, 0, -11.0) with rotation.y = +PI/2 (faces +X toward Dacheng Hall).
+# World X = -34.0 - y_forma (Door y_f = -4.3 -> X = -29.7; Back y_f = +4.6 -> X = -38.6)
+# World Z = -11.0 - x_forma (North x_f > 0; South x_f < 0)
+
+# 1. Granite Plinth & Timber Veranda Facing Dacheng Hall
+plinth = box(25.2, 10.6, 0.45, at=(0, 0, 0.225))
+  | mat("granite_stone", color=(0.60, 0.59, 0.57), roughness=0.78)
+  | group("changyuan/base")
+
+veranda_deck = box(24.8, 2.8, 0.30, at=(0, -6.2, 0.15))
+  | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.74)
+  | group("changyuan/veranda")
+
+_v_post = cyl(0.14, 3.35, segs=12, z0=0.30) | mat("aged_timber", color=(0.42, 0.22, 0.13), roughness=0.48) | smooth(30)
+veranda_posts = inst(_v_post, at=[(-11.2 + i*3.73, -7.2, 0) for i in range(7)], group="changyuan/veranda", name="cvp")
+veranda_beam = box(23.6, 0.24, 0.26, at=(0, -7.2, 3.68)) | mat("aged_timber", color=(0.40, 0.20, 0.12), roughness=0.48) | group("changyuan/veranda")
+veranda_roof = sheet([[(-12.2 + ix*(24.4/6.0), -4.6 - (iy/2.0)*3.2, 4.32 - 0.62*(iy/2.0)) for ix in range(7)] for iy in range(3)], t=0.14)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("changyuan/veranda")
+
+# 2. Hollow Walkable Ground-Floor Suzhou Plaster Walls (open 4.2m central doorway at x_f in [-2.1, 2.1])
+gf_back = box(24.0, 0.36, 3.55, at=(0, 4.62, 2.22)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+gf_north = box(0.36, 9.4, 3.55, at=(11.82, 0.1, 2.22)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+gf_south = box(0.36, 9.4, 3.55, at=(-11.82, 0.1, 2.22)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+
+gf_front_l = box(9.7, 0.30, 0.95, at=(-6.95, -4.35, 0.92)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+gf_front_r = box(9.7, 0.30, 0.95, at=(6.95, -4.35, 0.92)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+gf_header = box(24.0, 0.32, 0.55, at=(0, -4.35, 3.72)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+
+# Large Clear Floor-to-Ceiling Wooden Mullion Windows Facing the Ginkgo Courtyard
+_c_glass = box(4.2, 0.06, 2.05) | mat("reflective_glass", color=(0.66, 0.80, 0.88), alpha=0.34, metallic=0.14, roughness=0.06)
+_c_mull = box(0.08, 0.14, 2.10) | mat("aged_timber", color=(0.40, 0.22, 0.13), roughness=0.50)
+front_glass = inst(_c_glass, at=[(-9.2, -4.35, 2.42), (-4.6, -4.35, 2.42), (4.6, -4.35, 2.42), (9.2, -4.35, 2.42)], group="changyuan/windows", name="cyg")
+front_mulls = inst(_c_mull, at=[(-11.2,-4.35,2.42),(-9.2,-4.35,2.42),(-7.2,-4.35,2.42),(-4.6,-4.35,2.42),(-2.2,-4.35,2.42),(2.2,-4.35,2.42),(4.6,-4.35,2.42),(7.2,-4.35,2.42),(9.2,-4.35,2.42),(11.2,-4.35,2.42)], group="changyuan/windows", name="cym")
+
+# Setback Upper Clerestory Gallery (gives low-rise 1.5-story Su-style profile, ~7.6m total height!)
+upper_gallery = box(20.6, 7.6, 1.95, at=(0, 0.2, 4.95))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan/walls")
+_clerestory = box(3.2, 0.08, 0.95) | mat("reflective_glass", color=(0.28, 0.40, 0.48), metallic=0.18, roughness=0.08)
+clerestory_wins = inst(_clerestory, at=[(-6.8, -3.62, 5.05), (0, -3.62, 5.05), (6.8, -3.62, 5.05)], group="changyuan/windows", name="cycl")
+
+# Clean Stepped Matouqiang End Walls (low-rise!)
+def cy_gable(x_pos) = box(0.38, 9.6, 4.4, at=(x_pos, 0.1, 2.65))
+  | add(box(0.38, 6.2, 1.35, at=(x_pos, 0.1, 5.52)))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+gable_n = cy_gable(12.18) | group("changyuan/walls")
+gable_s = cy_gable(-12.18) | group("changyuan/walls")
+_cy_gcap = box(0.56, 9.8, 0.20, at=(12.18, 0.1, 4.92))
+  | add(box(0.56, 6.4, 0.20, at=(12.18, 0.1, 6.25)))
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
+gcap_n = _cy_gcap | group("changyuan/walls")
+gcap_s = _cy_gcap | mirror(x) | group("changyuan/walls")
+
+# Double-Slope Su-Style Dark Tile Roof
+def p2(u) = u * u
+roof_f = sheet([[(-12.0 + ix*(24.0/8.0), 0.2 - (iy/3.0)*5.2, 7.65 - 1.75*(iy/3.0) + 0.16*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("changyuan/roof")
+roof_b = sheet([[(-12.0 + ix*(24.0/8.0), 0.2 + (iy/3.0)*5.2, 7.65 - 1.75*(iy/3.0) + 0.16*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("changyuan/roof")
+cy_ridge = box(24.0, 0.32, 0.28, at=(0, 0.2, 7.75)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("changyuan/roof")
+
+# 3. Protected Interior Bucket (changyuan_in):
+#   North Half (x_f in [2.0, 10.5] -> World Z in [-21.5, -13.0]): Calligraphy, Painting & Guqin Studio
+#   South Half (x_f in [-10.5, -2.0] -> World Z in [-9.0, -0.5]): Derun Lecture Hall (德润报告厅)
+cy_floor = box(23.2, 8.6, 0.05, at=(0, 0.1, 0.45))
+  | mat("oak_floor", color=(0.72, 0.56, 0.36), roughness=0.46) | group("changyuan_in/floor")
+
+# Jiangnan Calligraphy & Art Studio Tables (North Half)
+_art_tbl = box(1.10, 3.0, 0.06, at=(0, 0, 1.22))
+  | add(box(0.9, 0.10, 0.72, at=(0, -1.2, 0.84)))
+  | add(box(0.9, 0.10, 0.72, at=(0, 1.2, 0.84)))
+  | add(box(0.34, 0.34, 0.42, at=(-0.82, -0.75, 0.69)))
+  | add(box(0.34, 0.34, 0.42, at=(-0.82, 0.75, 0.69)))
+  | mat("aged_timber", color=(0.44, 0.25, 0.14), roughness=0.48)
+art_tables = inst(_art_tbl, at=[(4.0, 0.2, 0), (8.0, 0.2, 0)], group="changyuan_in/studio", name="cyat")
+
+_scroll = box(0.45, 0.85, 0.02, at=(0, 0, 1.26)) | mat("shirt_white", color=(0.95, 0.93, 0.88), roughness=0.80)
+art_scrolls = inst(_scroll, at=[(4.0, -0.5, 0), (4.0, 0.9, 0), (8.0, -0.5, 0), (8.0, 0.9, 0)], group="changyuan_in/studio", name="cysc")
+
+# Derun Lecture Hall Dais & Audience Benches (South Half, facing -x_f South toward Dais at x_f = -9.6)
+derun_dais = box(2.2, 5.2, 0.22, at=(-9.8, 0.2, 0.58))
+  | mat("timber_louver", color=(0.50, 0.30, 0.16), roughness=0.48) | group("changyuan_in/lecture")
+derun_lectern = box(0.65, 1.15, 0.95, at=(-9.3, -1.1, 1.16))
+  | mat("aged_timber", color=(0.40, 0.20, 0.11), roughness=0.46) | group("changyuan_in/lecture")
+derun_screen_frame = box(0.14, 5.2, 2.10, at=(-11.35, 0.2, 2.05))
+  | mat("dark_metal", color=(0.16, 0.18, 0.22), metallic=0.60, roughness=0.35) | group("changyuan_in/lecture")
+
+_aud_bench = box(0.44, 4.2, 0.06, at=(0, 0, 0.92))
+  | add(box(0.06, 4.2, 0.36, at=(0.20, 0, 1.12)))
+  | add(box(0.36, 0.10, 0.44, at=(0, -1.8, 0.69)))
+  | add(box(0.36, 0.10, 0.44, at=(0, 1.8, 0.69)))
+  | mat("timber_louver", color=(0.60, 0.40, 0.22), roughness=0.50)
+derun_benches = inst(_aud_bench, at=[(-6.2, 0.2, 0), (-3.8, 0.2, 0)], group="changyuan_in/lecture", name="cydb")
+
+# Warm Ceiling LED Panels (keeps entire pavilion interior bright & welcoming!)
+_cy_led = box(2.4, 0.46, 0.06, z0=3.90)
+  | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.6)
+cy_leds = inst(_cy_led, at=[(-7.5, -1.0, 0), (-7.5, 1.8, 0), (-2.5, -1.0, 0), (-2.5, 1.8, 0), (3.5, -1.0, 0), (3.5, 1.8, 0), (8.2, -1.0, 0), (8.2, 1.8, 0)], group="changyuan_in/lights", name="cyled")

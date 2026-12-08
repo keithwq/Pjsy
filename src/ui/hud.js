@@ -1,4 +1,5 @@
 import { formatSimTime } from '../sim/digitalTwinEngine.js';
+import { computeSolarFor } from '../sim/realWorldSync.js';
 
 // Feature-detected progressive enhancement polyfills
 if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
@@ -103,11 +104,15 @@ export function initHud({
   const vpBar = document.getElementById('viewpoint-bar');
   const vpBtnCls = document.getElementById('vp-btn-cls');
   const vpBtnLib = document.getElementById('vp-btn-lib');
+  const vpBtnCy = document.getElementById('vp-btn-cy');
   const vpBtnGate = document.getElementById('vp-btn-gate');
   const vpBtnNorth = document.getElementById('vp-btn-north');
   const popBtnCls = document.getElementById('pop-btn-cls');
   const popBtnLib = document.getElementById('pop-btn-lib');
+  const popBtnCy = document.getElementById('pop-btn-cy');
   const popBtnGate = document.getElementById('pop-btn-gate');
+  const onboardingTip = document.getElementById('onboarding-tip');
+  const onboardingClose = document.getElementById('onboarding-close');
 
   const qualityHint = document.getElementById('quality-hint');
   const walkHint = document.getElementById('walk-hint');
@@ -157,6 +162,32 @@ export function initHud({
   let activeRouteId = 'daily_theater';
   let cruiseSpeedMult = 1.0;
   let toastTimer = null;
+  let lastWeatherSnapshot = null;
+  let lastSimMinutes = null;
+  let lastClockMode = 'sim';
+
+  const dismissOnboarding = () => {
+    if (onboardingTip) onboardingTip.hidden = true;
+  };
+  onboardingClose?.addEventListener('click', dismissOnboarding);
+  setTimeout(dismissOnboarding, 14000);
+  window.addEventListener('pointerdown', (e) => {
+    if (!e.target?.closest?.('#onboarding-tip')) {
+      setTimeout(dismissOnboarding, 900);
+    }
+  }, { once: true });
+
+  function updateWeatherDetailText() {
+    if (!weatherDetailText || !lastWeatherSnapshot) return;
+    const w = lastWeatherSnapshot;
+    const srcLabel = w.source === 'live' ? 'Open-Meteo实时' : w.source === 'manual' ? '手动天气演练' : '姑苏气候基准';
+    let elevDeg = w.sunElevationDeg;
+    if (lastClockMode !== 'realtime' && typeof lastSimMinutes === 'number') {
+      elevDeg = computeSolarFor(w.realDate || new Date(), lastSimMinutes).sunElevationDeg;
+    }
+    const sunLabel = elevDeg <= 0 ? `夜幕（太阳已落山 ${elevDeg}°）` : `太阳高度角 ${elevDeg}°`;
+    weatherDetailText.textContent = `${w.icon} ${w.label} · ${w.tempC}°C · 湿度 ${w.humidity}% · ${sunLabel}（${srcLabel}）`;
+  }
 
   function showToast(msg) {
     if (!eventToast || !msg) return;
@@ -176,37 +207,69 @@ export function initHud({
     if (isAncient) {
       eraBadge.textContent = '明嘉靖二十年 · 1541';
       eraTitle.textContent = '明 · 长洲县学（文庙学宫）';
-      eraSubtitle.textContent = '舒汀迁建福宁万寿寺今址 · 先师庙 / 明伦堂洪武卧碑 / 敞开东西庑';
-      vpBtnCls.textContent = '明伦堂室内';
-      vpBtnLib.textContent = '东庑廊下';
-      vpBtnGate.textContent = '棂星门 · 宫墙';
-      vpBtnNorth.textContent = '明伦堂外观';
-      popBtnCls.textContent = '明伦堂室内';
-      popBtnLib.textContent = '东庑廊下';
-      popBtnGate.textContent = '新学前古街';
+      eraSubtitle.textContent = '舒汀迁建今址 · 先师庙 / 明伦堂卧碑 / 尊经阁 / 射圃';
+      if (vpBtnCls) vpBtnCls.textContent = '明伦堂室内';
+      if (vpBtnLib) vpBtnLib.textContent = '东庑廊下';
+      if (vpBtnCy) vpBtnCy.textContent = '西庑廊下';
+      if (vpBtnGate) vpBtnGate.textContent = '棂星门 · 宫墙';
+      if (vpBtnNorth) vpBtnNorth.textContent = '明伦堂 · 尊经阁';
+      if (popBtnCls) popBtnCls.textContent = '明伦堂室内';
+      if (popBtnLib) popBtnLib.textContent = '东庑廊下';
+      if (popBtnCy) popBtnCy.textContent = '西庑廊下';
+      if (popBtnGate) popBtnGate.textContent = '新学前古街';
       btnActEmote.textContent = '拱手致礼';
       btnActBellClass.textContent = '击云板讲学';
       btnActBellDismiss.textContent = '击云板散学';
     } else {
       eraBadge.textContent = '当代 · 2026';
       eraTitle.textContent = '苏州市平江实验学校';
-      eraSubtitle.textContent = '明代长洲县学旧址 · 24h活态校园 · 门外护学接送区';
-      vpBtnCls.textContent = '长元教室内';
-      vpBtnLib.textContent = '平江书院内';
-      vpBtnGate.textContent = '南门 · 接送区';
-      vpBtnNorth.textContent = '行健空间';
-      popBtnCls.textContent = '长元教室内';
-      popBtnLib.textContent = '平江书院内';
-      popBtnGate.textContent = '门外接送区';
+      eraSubtitle.textContent = '干将东路423号 · 长洲县学旧址 · 四万平米活态校园';
+      if (vpBtnCls) vpBtnCls.textContent = '五(2)班教室';
+      if (vpBtnLib) vpBtnLib.textContent = '平江书院';
+      if (vpBtnCy) vpBtnCy.textContent = '长元学斋';
+      if (vpBtnGate) vpBtnGate.textContent = '南门 · 接送区';
+      if (vpBtnNorth) vpBtnNorth.textContent = '行健操场';
+      if (popBtnCls) popBtnCls.textContent = '五(2)班教室';
+      if (popBtnLib) popBtnLib.textContent = '平江书院内';
+      if (popBtnCy) popBtnCy.textContent = '长元学斋内';
+      if (popBtnGate) popBtnGate.textContent = '门外接送区';
       btnActEmote.textContent = '举手发言';
       btnActBellClass.textContent = '敲上课铃';
       btnActBellDismiss.textContent = '敲放学铃';
     }
+    const chipLabels = isAncient
+      ? {
+          460: '辰初 07:40 入泮',
+          485: '辰正 08:05 仪门集礼',
+          540: '巳时 09:00 明伦讲学',
+          600: '午初 10:00 释奠雅乐',
+          625: '午正 10:25 射圃游艺',
+          735: '未初 12:15 斋舍自修',
+          870: '申初 14:30 银杏咏怀',
+          1020: '申末 17:00 散学归途',
+          1110: '戌初 18:30 闭门静谧',
+        }
+      : {
+          460: '07:40 早入校',
+          485: '08:05 升旗礼',
+          540: '09:00 正式上课',
+          600: '10:00 课间操 ★',
+          625: '10:25 自由课间',
+          735: '12:15 午间自习',
+          870: '14:30 银杏写生',
+          1020: '17:00 放学接送',
+          1110: '18:30 夜幕静谧',
+        };
+    document.querySelectorAll('.event-jump-chip[data-minute]').forEach((chip) => {
+      const m = chip.dataset.minute;
+      if (chipLabels[m]) chip.textContent = chipLabels[m];
+    });
     renderControlledBar();
   }
 
   function renderControlledBar() {
     const isControlling = !!controlledActor && (currentMode === 'actor_tp' || currentMode === 'actor_fp' || currentMode === 'locked');
+    document.body.classList.toggle('is-controlling', isControlling);
     roleBar.hidden = !isControlling;
     walkHint.hidden = currentMode !== 'walk';
     cruiseBar.hidden = currentMode !== 'cruise';
@@ -265,8 +328,8 @@ export function initHud({
       btn.classList.toggle('is-active', btn.dataset.quality === tier);
     });
     if (qualityHint) {
-      const labels = { low: '流畅省电', balanced: '核显均衡', high: '臻享泛光' };
-      qualityHint.textContent = `当前：${labels[tier] || '核显均衡'}（推荐：${labels[autoDetectedQuality] || '核显均衡'}）`;
+      const labels = { low: '流畅模式', balanced: '均衡模式', high: '臻享模式' };
+      qualityHint.textContent = labels[tier] || '均衡模式';
     }
   }
 
@@ -487,22 +550,28 @@ export function initHud({
         btnClockMode.textContent = isRt ? '实时' : '仿真';
         btnClockMode.classList.toggle('is-realtime', isRt);
       }
+      lastSimMinutes = snap.minutes;
+      lastClockMode = snap.clockMode;
+      updateWeatherDetailText();
+    },
+    syncActiveViewpoint(id) {
+      document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.vp === id));
     },
     syncClockMode(mode) {
+      lastClockMode = mode;
       if (btnClockMode) {
         const isRt = mode === 'realtime';
         btnClockMode.textContent = isRt ? '实时' : '仿真';
         btnClockMode.classList.toggle('is-realtime', isRt);
       }
+      updateWeatherDetailText();
     },
     syncWeather(weather) {
       if (!weather) return;
+      lastWeatherSnapshot = weather;
       if (weatherPillIcon) weatherPillIcon.textContent = weather.icon || '☀';
       if (weatherPillTemp) weatherPillTemp.textContent = `${weather.tempC ?? 18}°C`;
-      if (weatherDetailText) {
-        const srcLabel = weather.source === 'live' ? 'Open-Meteo实时' : weather.source === 'manual' ? '手动天气演练' : '姑苏气候基准';
-        weatherDetailText.textContent = `${weather.icon} ${weather.label} · ${weather.tempC}°C · 湿度 ${weather.humidity}% · 太阳高度角 ${weather.sunElevationDeg}°（${srcLabel}）`;
-      }
+      updateWeatherDetailText();
       document.querySelectorAll('.weather-chip[data-weather]').forEach((b) => {
         b.classList.toggle('is-active', b.dataset.weather === (weather.mode || 'auto'));
       });
@@ -548,8 +617,14 @@ export function initHud({
         speechBubblesEl.innerHTML = '';
         return;
       }
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
       speechBubblesEl.innerHTML = items
-        .map((it) => `<div class="speech-bubble" style="left:${it.sx}px;top:${it.sy}px"><strong>${it.name}:</strong>${it.line}</div>`)
+        .map((it) => {
+          const sx = Math.round(Math.max(120, Math.min(vw - 120, it.sx)));
+          const sy = Math.round(Math.max(90, Math.min(vh - 90, it.sy)));
+          return `<div class="speech-bubble" style="left:${sx}px;top:${sy}px"><strong>${it.name}:</strong>${it.line}</div>`;
+        })
         .join('');
     },
     openPredictModal() {

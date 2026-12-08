@@ -41,7 +41,7 @@ export const EVENT_TYPES = {
     bellType: 'class_bell',
     modernTitle: '正式上课 · 全员入室',
     ancientTitle: '巳时会讲 · 明伦堂授经',
-    modernDesc: '上课铃响！全校学生沿路网步行涌入长元学斋、平江书院与大成殿校史馆落座听讲，行健操场彻底清空无人。',
+    modernDesc: '上课铃响！全校学生沿路网步入平江书院教学区、长元学斋与北区启智教学楼上课，西侧行健操场彻底清空。',
     ancientDesc: '明伦堂内韩训导登坛授经（旁立明太祖洪武卧碑），全体生员端坐书案研读，庭院肃静。',
   },
   calisthenics: {
@@ -63,8 +63,8 @@ export const EVENT_TYPES = {
     bellType: null,
     modernTitle: '大课间 · 活力行健',
     ancientTitle: '午初释奠礼 · 雅乐迎圣',
-    modernDesc: '下课铃响！同学们涌向北侧行健空间操场慢跑、篮球对抗，并在古银杏庭院与月台开展研学微课。',
-    ancientDesc: '司礼官与礼生入先师庙「至圣先师孔子神位」前肃行拱手释奠礼，月台与廊下书声琅琅。',
+    modernDesc: '下课铃响！同学们涌向西侧行健操场慢跑、篮球对抗，并在古银杏庭院与月台开展研学微课。',
+    ancientDesc: '司礼官与礼生入先师庙「至圣先师孔子神位」前肃行拱手释奠礼，西侧射圃亦有生员习射。',
   },
   ginkgo_sketch: {
     id: 'ginkgo_sketch',
@@ -129,8 +129,8 @@ export const EVENT_TYPES = {
     bellType: 'dismissal_bell',
     modernTitle: '放学高峰 · 门外电动车接送',
     ancientTitle: '申末散学 · 辞师归家',
-    modernDesc: '放学铃响！教室清空，学生成群跨泮桥走出 z=48 南校门；干将东路护学区停满电动车，家长挥手接娃并肩离校！',
-    ancientDesc: '申末散学：生员整理典籍拱手辞师，步出棂星门与万仞宫墙，新学前街家仆迎候归家。',
+    modernDesc: '放学铃响！教室清空，学生成群跨泮桥走出南校门；干将东路护学区停满电动车，家长挥手接娃并肩离校！',
+    ancientDesc: '申末(17:00)散学：生员整理典籍拱手辞师，步出棂星门与万仞宫墙，新学前街家仆迎候归家。',
   },
   night_quiet: {
     id: 'night_quiet',
@@ -139,9 +139,9 @@ export const EVENT_TYPES = {
     ebikeRatio: 0.0,
     bellType: null,
     modernTitle: '夜幕静谧 · 华灯初上',
-    ancientTitle: '县学闭门 · 宫灯映泮池',
+    ancientTitle: '戌初闭门 · 宫灯映泮池',
     modernDesc: '南校门电动门合拢，门外接送车流散去，校园路灯与大成殿飞檐暖灯次第点亮。',
-    ancientDesc: '县学夜色沉静，大成殿、大成门与棂星门宫灯柔和映照半月泮池水面。',
+    ancientDesc: '戌时学宫夜色沉静，大成殿、大成门与棂星门宫灯柔和映照半月泮池水面。',
   },
 };
 
@@ -155,7 +155,7 @@ export const DEFAULT_SCHEDULE = [
   { minute: 14 * 60 + 30, type: 'ginkgo_sketch',   label: '14:30 古银杏户外写生' },
   { minute: 16 * 60 + 50, type: 'noon_study',      label: '16:50 放学前夕（家长渐聚）', preDismissal: true },
   { minute: 17 * 60 + 0,  type: 'dismissal',       label: '17:00 放学接送 / 申末散学' },
-  { minute: 19 * 60 + 30, type: 'night_quiet',     label: '19:30 夜幕静谧 / 宫灯夜色' },
+  { minute: 18 * 60 + 30, type: 'night_quiet',     label: '18:30 夜幕静谧 / 戌初闭门' },
 ];
 
 export function formatSimTime(minutes) {

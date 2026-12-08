@@ -6,7 +6,7 @@ export const TIME_PRESETS = {
   morning: {
     label: '清晨薄雾',
     simMinute: 7 * 60 + 40,
-    hdr: '/textures/hdri/morning_puresky_1k.hdr',
+    hdr: `${import.meta.env.BASE_URL}textures/hdri/morning_puresky_1k.hdr`,
     elevation: 22,
     azimuth: 118,
     sunColor: 0xffe8cc,
@@ -23,7 +23,7 @@ export const TIME_PRESETS = {
   autumn: {
     label: '秋阳金辉',
     simMinute: 10 * 60 + 15,
-    hdr: '/textures/hdri/autumn_puresky_1k.hdr',
+    hdr: `${import.meta.env.BASE_URL}textures/hdri/autumn_puresky_1k.hdr`,
     elevation: 38,
     azimuth: 148,
     sunColor: 0xfff0d4,
@@ -40,7 +40,7 @@ export const TIME_PRESETS = {
   sunset: {
     label: '暮色余晖',
     simMinute: 17 * 60 + 0,
-    hdr: '/textures/hdri/dusk_1k.hdr',
+    hdr: `${import.meta.env.BASE_URL}textures/hdri/dusk_1k.hdr`,
     elevation: 13,
     azimuth: 238,
     sunColor: 0xffb162,
@@ -98,14 +98,15 @@ export function createEnvironment(scene, renderer, initialShadowSize = 1024) {
   sunLight.shadow.mapSize.set(initialShadowSize, initialShadowSize);
   sunLight.shadow.camera.near = 10;
   sunLight.shadow.camera.far = 260;
-  const d = 66;
+  const d = 104;
   sunLight.shadow.camera.left = -d;
   sunLight.shadow.camera.right = d;
   sunLight.shadow.camera.top = d;
   sunLight.shadow.camera.bottom = -d;
   sunLight.shadow.bias = -0.00035;
   sunLight.shadow.normalBias = 0.024;
-  scene.add(sunLight);
+  sunLight.target.position.set(-12, 0, -24);
+  scene.add(sunLight, sunLight.target);
 
   const hemiLight = new THREE.HemisphereLight(0xaad0ee, 0x4b4032, 0.46);
   scene.add(hemiLight);
@@ -199,7 +200,7 @@ export function createEnvironment(scene, renderer, initialShadowSize = 1024) {
 
     const lightDir = sunVec.clone();
     if (el < 2) lightDir.set(-0.45, 0.65, 0.60).normalize();
-    sunLight.position.copy(lightDir).multiplyScalar(118);
+    sunLight.position.copy(lightDir).multiplyScalar(145).add(sunLight.target.position);
 
     sunLight.color.copy(cA.setHex(k0.sun)).lerp(cB.setHex(k1.sun), t);
     sunLight.intensity = THREE.MathUtils.lerp(k0.sInt, k1.sInt, t);

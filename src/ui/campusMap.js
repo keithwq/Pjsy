@@ -88,20 +88,26 @@ export function createCampusMap({
     const toPt = (x, z) => worldToCanvas(x, z, W, H, pad);
 
     // Campus perimeter wall frame
-    const pTL = toPt(-56, -64);
-    const pBR = toPt(56, era === 'modern' ? 48 : 62);
+    const pTL = toPt(-98, -104);
+    const pBR = toPt(72, era === 'modern' ? 48 : 62);
     ctx.strokeStyle = 'rgba(224, 184, 92, 0.35)';
     ctx.lineWidth = isFull ? 2 : 1.2;
     ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
 
     // Central bluestone axis stripe
-    const axL = toPt(-3.6, -54);
+    const axL = toPt(-3.6, -64);
     const axR = toPt(3.6, 62);
     ctx.fillStyle = 'rgba(180, 192, 200, 0.14)';
     ctx.fillRect(axL.x, axL.y, axR.x - axL.x, axR.y - axL.y);
 
-    // Draw all spaces of the current era
+    // Draw all spaces of the current era (with anti-overlap guard on compact minimap)
     const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
+    const placedLabels = [];
+    const miniPriority = new Set([
+      'dacheng', 'sports_north', 'classroom_w1', 'library_e1', 'changyuan_w',
+      'south_gate', 'ancient_minglun', 'ancient_zunjing', 'ancient_archery',
+      'ancient_west_wu', 'ancient_east_wu', 'ancient_square',
+    ]);
     for (const sp of spaces) {
       const drawRect = (r, showLabel) => {
         const a = toPt(r.xMin, r.zMin);
@@ -112,11 +118,21 @@ export function createCampusMap({
         ctx.fillRect(a.x, a.y, b.x - a.x, b.y - a.y);
         ctx.strokeRect(a.x, a.y, b.x - a.x, b.y - a.y);
         if (showLabel) {
-          ctx.fillStyle = sp.indoor ? '#f8ecd0' : 'rgba(232, 236, 240, 0.78)';
-          ctx.font = `${isFull ? '600 12px' : '500 9px'} "PingFang SC", "Microsoft YaHei", sans-serif`;
+          const cx = (a.x + b.x) * 0.5;
+          const cy = (a.y + b.y) * 0.5;
+          if (!isFull) {
+            if (!miniPriority.has(sp.id) && (b.y - a.y) < 15) return;
+            const collides = placedLabels.some(
+              (p) => Math.abs(p.x - cx) < 34 && Math.abs(p.y - cy) < 11
+            );
+            if (collides) return;
+          }
+          placedLabels.push({ x: cx, y: cy });
+          ctx.fillStyle = sp.indoor ? '#f8ecd0' : 'rgba(232, 236, 240, 0.82)';
+          ctx.font = `${isFull ? '600 11px' : '500 8.5px'} "PingFang SC", "Microsoft YaHei", sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(sp.shortName, (a.x + b.x) * 0.5, (a.y + b.y) * 0.5);
+          ctx.fillText(sp.shortName, cx, cy);
         }
       };
       drawRect(sp.rect, true);
@@ -287,21 +303,22 @@ export function createCampusMap({
     for (const a of cachedActors) {
       const { x, z } = a.rig.root.position;
       if (era === 'modern' && z > 48.0) outsideGate += 1;
-      else if (era === 'modern' && z < -37.0) sports += 1;
+      else if (era === 'modern' && x >= -96 && x <= -42 && z >= -98 && z <= -2) sports += 1;
       else if (
         (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
-        (era === 'modern' && Math.abs(x) >= 30.0 && z <= 3.0 && z >= -25.0) ||
-        (era === 'ancient' && z <= -44.2 && z >= -53.2) ||
-        (era === 'ancient' && Math.abs(x) >= 22.8 && z <= -3.0 && z >= -27.0)
+        (era === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
+        (era === 'modern' && x >= -40.0 && x <= -28.0 && z <= 2.5 && z >= -24.5) ||
+        (era === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
+        (era === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
       ) {
         indoor += 1;
       }
     }
     if (era === 'modern') {
       const gateStr = isSouthGateOpen() ? '南门已开' : '南门关闭';
-      statsEl.textContent = `${gateStr} · 室内 ${indoor} 人 · 操场 ${sports} 人 · 门外 ${outsideGate} 人 / ${cachedEbikeCount} 辆电动车`;
+      statsEl.textContent = `${gateStr} · 室内 ${indoor} 人 · 西侧操场 ${sports} 人 · 门外 ${outsideGate} 人 / ${cachedEbikeCount} 辆电动车`;
     } else {
-      statsEl.textContent = `室内讲学/廊庑 ${indoor} 人 · 庭院与街道 ${Math.max(0, cachedActors.length - indoor)} 人`;
+      statsEl.textContent = `室内讲学/廊庑 ${indoor} 人 · 庭院射圃与街道 ${Math.max(0, cachedActors.length - indoor)} 人`;
     }
   }
 

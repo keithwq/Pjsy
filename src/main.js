@@ -139,7 +139,7 @@ async function bootstrap() {
   function applyWeatherVisuals(w) {
     currentWeather = w;
     actorSys.setWeather(w);
-    ground.setGroundWetness(w.wetness ?? 0);
+    ground.setGroundWetness(w.wetness ?? 0, w.precip === 'snow');
     atmosphere.setWeather(w, w.season || 'autumn');
     campus.setSeason(w.season || 'autumn');
     if (hud) hud.syncWeather(w);
@@ -185,6 +185,11 @@ async function bootstrap() {
     if (hud) {
       hud.syncClock(snap);
       if (snap.bellToast) hud.showToast(snap.bellToast);
+    }
+    if (Math.round(snap.minutes) % 5 === 0 && !refreshPrediction._busy) {
+      refreshPrediction._busy = true;
+      refreshPrediction(snap.minutes);
+      refreshPrediction._busy = false;
     }
   }
 
@@ -266,6 +271,7 @@ async function bootstrap() {
     onFlyToSpace(space) {
       if (cruise.isActive()) cruise.stop();
       nav.goToSpace(space.id);
+      if (hud) hud.syncActiveViewpoint(null);
     },
     onWalkToSpace(space) {
       nav.walkTo(new THREE.Vector3(space.walkTarget[0], 0, space.walkTarget[1]), { run: false });
@@ -297,8 +303,9 @@ async function bootstrap() {
       if (era !== currentEra) await applyEra(era, true);
     },
     onSelectTimePreset(preset) {
-      const presetMin = { morning: 460, autumn: 615, sunset: 1020, night: 1170 }[preset] ?? 615;
+      const presetMin = { morning: 460, autumn: 615, sunset: 1020, night: 1110 }[preset] ?? 615;
       twin.jumpToMinute(presetMin, { instant: true });
+      refreshPrediction(presetMin);
     },
     onSelectQuality(tier) {
       applyQuality(tier);
@@ -386,7 +393,7 @@ async function bootstrap() {
     onReleaseTakeover() {
       actorSys.releaseTakeover();
       nav.setControlledActor(null);
-      nav.setMode('orbit');
+      nav.releaseToSafeOrbit();
     },
     onSetViewMode(vMode) {
       if (vMode === 'walk') {
@@ -593,7 +600,7 @@ async function bootstrap() {
       if (nav.getControlledActor()) {
         actorSys.releaseTakeover();
         nav.setControlledActor(null);
-        nav.setMode('orbit');
+        nav.releaseToSafeOrbit();
       } else {
         const roster = actorSys.getRoster(currentEra);
         const firstStu = roster.find((r) => r.role === 'student') || roster[0];
@@ -635,14 +642,15 @@ async function bootstrap() {
       for (let i = 0; i < activeActors.length; i++) {
         const a = activeActors[i];
         const { x, z } = a.rig.root.position;
-        if (currentEra === 'modern' && z < -37.0) sportsCount++;
+        if (currentEra === 'modern' && x >= -96 && x <= -42 && z >= -98 && z <= -2) sportsCount++;
         if (currentEra === 'modern' && z > 48.0) outsideGateCount++;
         if (a.rig.getActionName() === 'Calisthenics') calisthenicsCount++;
         if (
           (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
-          (currentEra === 'modern' && Math.abs(x) >= 30.0 && z <= 3.0 && z >= -25.0) ||
-          (currentEra === 'ancient' && z <= -44.2 && z >= -53.2) ||
-          (currentEra === 'ancient' && Math.abs(x) >= 22.8 && z <= -3.0 && z >= -27.0)
+          (currentEra === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
+          (currentEra === 'modern' && x >= -40.0 && x <= -28.0 && z <= 2.5 && z >= -24.5) ||
+          (currentEra === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
+          (currentEra === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
         ) {
           indoorCount++;
         }
@@ -751,7 +759,7 @@ async function bootstrap() {
     atmosphere.update(dt, elapsed, camera.position);
 
     const focusPos = nav.getPlayerFocusPosition();
-    const distToSports = Math.hypot(focusPos.x + 10.0, focusPos.z + 49.0);
+    const distToSports = Math.hypot(focusPos.x + 67.5, focusPos.z + 39.0);
     soundscape.setCalisthenicsMusic(currentEra === 'modern' && snap.eventId === 'calisthenics', distToSports);
     const controlled = nav.getControlledActor();
     soundscape.updateAmbience({

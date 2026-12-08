@@ -15,7 +15,7 @@
     <div class="loading-card">
       <div class="loading-seal">平江 ⇄ 长洲</div>
       <h1 class="loading-title">八百年文脉 · 校园时空数字孪生</h1>
-      <p id="loading-status" class="loading-status">正在加载轻量化 Cycles AO 建筑群与核显渲染管线…</p>
+      <p id="loading-status" class="loading-status">正在铺展姑苏古城与平江实验学校时空全景…</p>
       <div class="loading-track">
         <div id="loading-progress-bar" class="loading-bar"></div>
       </div>
@@ -101,7 +101,7 @@
       <button type="button" class="time-chip event-jump-chip" data-minute="735">12:15 午间自习</button>
       <button type="button" class="time-chip event-jump-chip" data-minute="870">14:30 银杏写生</button>
       <button type="button" class="time-chip event-jump-chip" data-minute="1020">17:00 放学接送</button>
-      <button type="button" class="time-chip event-jump-chip" data-minute="1170">19:30 夜幕静谧</button>
+      <button type="button" class="time-chip event-jump-chip" data-minute="1110">18:30 夜幕静谧</button>
     </div>
     <div class="popover-divider"></div>
     <div class="popover-section-title">自定义事件设定器（任意时间点绑定校园事件）</div>
@@ -148,19 +148,19 @@
     <div class="route-list">
       <button type="button" class="route-btn is-active" data-route="daily_theater">
         <strong>校园一日时空剧场线 ★</strong>
-        <span>07:40 入校 → 09:00 课堂与空操场 → 10:15 课间 → 17:00 放学电动车接娃</span>
+        <span>07:40 入校 → 09:00 课堂与西侧空操场 → 10:15 大课间 → 17:00 放学接娃</span>
       </button>
       <button type="button" class="route-btn" data-route="axis">
         <strong>中轴古今穿越全景线</strong>
-        <span>干将东路南门 → 泮桥 → 大成殿内外 → 东西翼/东西庑 → 北区</span>
+        <span>干将东路南门 → 泮桥 → 大成殿内外 → 长元学斋/平江书院 → 北院楼群</span>
       </button>
       <button type="button" class="route-btn" data-route="indoor">
-        <strong>室内研学深度游（含东西庑/洪武卧碑）</strong>
-        <span>大成殿室内 → 长元教室 / 西庑 → 明伦堂卧碑 → 平江书院 / 东庑</span>
+        <strong>室内研学深度游（含教室/书院/学斋）</strong>
+        <span>大成殿室内 → 长元学斋/西庑 → 五(2)班教室/明伦堂 → 平江书院/东庑</span>
       </button>
       <button type="button" class="route-btn" data-route="campus_life">
         <strong>师生生活漫游线</strong>
-        <span>泮桥邂逅 → 古银杏大道 → 行健操场 → 南门烟火气</span>
+        <span>泮桥邂逅 → 古银杏大道 → 西侧行健操场 → 启智教学楼</span>
       </button>
     </div>
     <label class="cruise-opt">
@@ -171,8 +171,9 @@
     <div class="popover-section-title">一键步入室内与校园空间</div>
     <div class="time-grid">
       <button type="button" class="time-chip indoor-jump" data-vp="dacheng_in">大成殿室内</button>
-      <button type="button" class="time-chip indoor-jump" data-vp="classroom_in" id="pop-btn-cls">长元教室内</button>
+      <button type="button" class="time-chip indoor-jump" data-vp="classroom_in" id="pop-btn-cls">五(2)班教室</button>
       <button type="button" class="time-chip indoor-jump" data-vp="library_in" id="pop-btn-lib">平江书院内</button>
+      <button type="button" class="time-chip indoor-jump" data-vp="changyuan_in" id="pop-btn-cy">长元学斋内</button>
       <button type="button" class="time-chip indoor-jump" data-vp="gate" id="pop-btn-gate">门外接送区</button>
     </div>
   </div>
@@ -202,11 +203,11 @@
       <button type="button" class="time-chip weather-chip" data-weather="snow">❄ 姑苏瑞雪</button>
     </div>
     <div class="popover-divider"></div>
-    <div class="popover-section-title">画质与性能（<span id="quality-hint">核显均衡</span>）</div>
+    <div class="popover-section-title">画质模式（<span id="quality-hint">均衡模式</span>）</div>
     <div class="quality-grid" role="group" aria-label="画质档位">
-      <button type="button" class="time-chip quality-chip" data-quality="low">流畅（手机/低配核显 · 36人）</button>
-      <button type="button" class="time-chip quality-chip is-active" data-quality="balanced">核显均衡（默认推荐 · DPR 1.0直出）</button>
-      <button type="button" class="time-chip quality-chip" data-quality="high">臻享（独显 · 2K阴影+泛光）</button>
+      <button type="button" class="time-chip quality-chip" data-quality="low">流畅模式（省电轻量 · 36位师生）</button>
+      <button type="button" class="time-chip quality-chip is-active" data-quality="balanced">均衡模式（推荐 · 清晰顺滑）</button>
+      <button type="button" class="time-chip quality-chip" data-quality="high">臻享模式（细腻光影 · 华灯泛光）</button>
     </div>
     <div class="popover-divider"></div>
     <div class="popover-section-title">快捷键与多维操控</div>
@@ -296,20 +297,27 @@
     <div class="mini-map-legend">
       <span><i class="dot dot-stu"></i>学子</span>
       <span><i class="dot dot-tea"></i>师长</span>
-      <span><i class="dot dot-par"></i>家长/车</span>
+      <span class="legend-modern-only"><i class="dot dot-par"></i>家长/车</span>
     </div>
   </aside>
+
+  <!-- Subtle First-Time Interaction Hint -->
+  <div id="onboarding-tip" class="onboarding-tip" role="status">
+    <span>左键拖拽环视 · 滚轮缩放 · 点击建筑或师生即可互动 · 按 <kbd>T</kbd> 一键穿越</span>
+    <button type="button" id="onboarding-close" aria-label="关闭提示">✕</button>
+  </div>
 
   <!-- Bottom Compact Viewpoint Strip -->
   <nav id="viewpoint-bar" class="viewpoint-bar" aria-label="快速视角与室内传送">
     <button type="button" class="vp-btn is-active" data-vp="overview">全景鸟瞰</button>
     <button type="button" class="vp-btn" data-vp="dacheng">大成殿</button>
     <button type="button" class="vp-btn" data-vp="dacheng_in">大成殿室内</button>
-    <button type="button" class="vp-btn" data-vp="classroom_in" id="vp-btn-cls">长元教室内</button>
-    <button type="button" class="vp-btn" data-vp="library_in" id="vp-btn-lib">平江书院内</button>
+    <button type="button" class="vp-btn" data-vp="classroom_in" id="vp-btn-cls">五(2)班教室</button>
+    <button type="button" class="vp-btn" data-vp="library_in" id="vp-btn-lib">平江书院</button>
+    <button type="button" class="vp-btn" data-vp="changyuan_in" id="vp-btn-cy">长元学斋</button>
     <button type="button" class="vp-btn" data-vp="panchi">泮池泮桥</button>
     <button type="button" class="vp-btn" data-vp="gate" id="vp-btn-gate">南门 · 接送区</button>
-    <button type="button" class="vp-btn" data-vp="north" id="vp-btn-north">行健空间</button>
+    <button type="button" class="vp-btn" data-vp="north" id="vp-btn-north">行健操场</button>
   </nav>
 
   <!-- Full-View Interactive Live Campus Map Dialog -->
@@ -338,7 +346,7 @@
       <div class="mini-map-legend">
         <span><i class="dot dot-stu"></i>学生/生员</span>
         <span><i class="dot dot-tea"></i>老师/教谕</span>
-        <span><i class="dot dot-par"></i>接送家长与电动车</span>
+        <span class="legend-modern-only"><i class="dot dot-par"></i>接送家长与电动车</span>
         <span><i class="dot dot-me"></i>当前视角</span>
       </div>
     </div>
@@ -347,30 +355,30 @@
   <!-- Native Modal Dialog for Campus Archive -->
   <dialog id="about-dialog" closedby="any" aria-labelledby="about-title">
     <div class="dialog-header">
-      <h1 id="about-title">苏州平江实验学校 ⇄ 明嘉靖(1541)长洲县学 · 时空数字孪生档案</h1>
+      <h1 id="about-title">苏州市平江实验学校 ⇄ 明嘉靖(1541)长洲县学 · 时空档案</h1>
       <form method="dialog">
         <button type="submit" value="close" class="dialog-close-x" aria-label="关闭档案弹窗">✕</button>
       </form>
     </div>
     <div class="dialog-body">
       <p class="dialog-lead">
-        本项目基于 <strong>Forma-3D 水密参数化建模 + Headless Blender Cycles AO 离线烘焙 + 全局单例 PBR 材质合批架构</strong>构建，以普通办公电脑核显浏览器为第一性能基线（全量模型 ≤ 14 MB，单帧 Draw Calls ≤ 160）。完整再现 1541 年明嘉靖迁建后的<strong>长洲县学</strong>与今日<strong>苏州市平江实验学校</strong>。
+        校园坐落于苏州古城干将东路长洲县学旧址（干将东路423号，占地约 40,000 平方米）。明嘉靖二十年（1541）长洲县学自城北迁建于此，文衡山（文徵明）曾撰记立碑。今日校园以百年大成殿为中轴精神地标，东翼并设<strong>平江书院</strong>与<strong>智慧教学区</strong>，西翼筑低檐苏式<strong>长元学斋</strong>，围墙之内环抱启智、崇文、科创、润德四栋教学楼与西侧<strong>行健操场 · 体育馆</strong>，古韵书香与现代素质教育相得益彰。
       </p>
       <div class="dialog-grid">
         <section class="dialog-card">
-          <h2>24小时活态仿真与校门闭环</h2>
+          <h2>四万平方米真实合院与24小时活态</h2>
           <ul>
-            <li><strong>09:00 上课清场</strong>：行健操场彻底清空，师生沿稀疏路网步行进入教室与书院落座。</li>
-            <li><strong>17:00 放学接送</strong>：z=48 电动南校门开启，干将东路停满实例化电动车与接娃家长。</li>
-            <li><strong>全空间可达</strong>：大成殿、明伦堂（洪武卧碑）、长元学斋、平江书院、敞开东西庑均可防穿墙步入。</li>
+            <li><strong>中轴文脉保护区</strong>：半月泮池与石拱泮桥、大成殿校史馆及十八棵百年古银杏完整留存。</li>
+            <li><strong>东西文化与教学两翼</strong>：东翼分设平江书院阅览大厅与五(2)班智慧教室；西翼长元学斋开展书法、非遗手作及德润报告厅研学；围墙北东环抱启智、崇文等现代教学楼。</li>
+            <li><strong>西侧行健体育区</strong>：南北向标准化田径跑道、足球场、南端篮球场与西北行健体育馆全数归入校墙之内。</li>
           </ul>
         </section>
         <section class="dialog-card">
-          <h2>古今任意师生无缝接管</h2>
+          <h2>古今双时代沉浸体验指南</h2>
           <ul>
-            <li><strong>学生/生员体验</strong>：点地行走/慢跑、入座课桌蒲团、举手发言/拱手致礼、日程导引。</li>
-            <li><strong>老师/教谕体验</strong>：站上讲台「开讲授课」触发全班举手互动，或随时敲响上下课铃/击云板号令全校！</li>
-            <li><strong>交互平面图</strong>：实时热力点位一目了然，点击空间即可飞入、步行或传送直达。</li>
+            <li><strong>一键穿越古今</strong>：切换至 1541 年明嘉靖长洲县学，可瞻仰先师庙孔子木主、明伦堂《洪武卧碑》、北端尊经阁及西侧射圃观德亭。</li>
+            <li><strong>师生角色接管</strong>：点击校园任意老师或学生即可切换第一/第三人称漫游，体验入座听讲、举手发言、登台授课或敲响上下课铃声。</li>
+            <li><strong>实时地图与天时预测</strong>：点击平面图可一键步行或传送至任意楼馆，结合苏州实况气象呈现晨昏四季与雪雨光影。</li>
           </ul>
         </section>
       </div>

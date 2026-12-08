@@ -14,10 +14,11 @@ export function registerGlowMaterial(mat, baseEmissiveIntensity = 0.5) {
 }
 
 export function setCampusWindowGlow(boost = 0.35) {
+  const effBoost = boost <= 0.42 ? 0.0 : boost;
   for (const mat of glowMaterials) {
     const base = mat.userData.__baseEmissive ?? 0.5;
     if (mat.emissiveIntensity !== undefined) {
-      mat.emissiveIntensity = base * boost;
+      mat.emissiveIntensity = base * effBoost;
     }
   }
 }
@@ -61,7 +62,7 @@ export function createPhotographicPbrMaterial(
     aoIntensity = 0.85,
   } = {}
 ) {
-  const base = `/textures/pbr/${slot}`;
+  const base = `${import.meta.env.BASE_URL}textures/pbr/${slot}`;
   const map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, repeatX, repeatY });
   const normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, repeatX, repeatY });
   const roughnessMap = loadSharedTexture(`${base}/rough.jpg`, { srgb: false, repeatX, repeatY });
@@ -158,7 +159,7 @@ const SHARED_PBR_BINDINGS = {
 };
 
 function bindSharedSlotMaps(mat, binding) {
-  const base = `/textures/pbr/${binding.slot}`;
+  const base = `${import.meta.env.BASE_URL}textures/pbr/${binding.slot}`;
   mat.map = loadSharedTexture(`${base}/diff.jpg`, { srgb: true, flipY: false });
   mat.normalMap = loadSharedTexture(`${base}/nor_gl.jpg`, { srgb: false, flipY: false });
   mat.normalScale = new THREE.Vector2(binding.normalScale, binding.normalScale);
@@ -175,7 +176,7 @@ function bindSharedSlotMaps(mat, binding) {
  */
 export function enhanceModelMaterials(root, { isCharacter = false, isTree = false } = {}) {
   const frondTex = isTree
-    ? loadSharedTexture('/textures/custom/ginkgo_frond.png', { srgb: true, flipY: false })
+    ? loadSharedTexture(`${import.meta.env.BASE_URL}textures/custom/ginkgo_frond.png`, { srgb: true, flipY: false })
     : null;
 
   root.traverse((obj) => {
@@ -185,9 +186,9 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
     for (const mat of mats) {
       const baseName = (mat.name || '').split('.')[0].toLowerCase();
 
-      // Preserve Cycles-baked UVMap_AO on UV channel 1
+      // Preserve Cycles-baked UVMap_AO on UV channel 1 (keep white plaster walls clean without soot artifacts)
       if (mat.aoMap) {
-        mat.aoMapIntensity = 1.25;
+        mat.aoMapIntensity = baseName === 'suzhou_white_plaster' ? 0.42 : 0.90;
       }
 
       if (isTree && baseName.includes('ginkgo_frond')) {
@@ -213,6 +214,9 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
         mat.envMapIntensity = 1.15;
       } else if (baseName === 'lantern_silk' || baseName === 'window_shoji' || baseName === 'classroom_interior') {
         mat.envMapIntensity = 0.55;
+        if (!mat.emissive || mat.emissive.getHex() === 0) {
+          mat.emissive = new THREE.Color(baseName === 'lantern_silk' ? 0xff9b3d : 0xffdf9e);
+        }
         registerGlowMaterial(mat, baseName === 'lantern_silk' ? 1.2 : 0.75);
       } else {
         if (mat.map) mat.map.anisotropy = currentAnisotropy;
@@ -230,60 +234,81 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
   return root;
 }
 
-export function createPlaqueTexture(text, style = 'ancient_gold') {
+export function createPlaqueTexture(text, style = 'ancient_gold', width = 3.0, height = 1.0) {
+  const aspect = Math.max(0.2, Math.min(10.0, width / Math.max(0.1, height)));
+  const isVertical = aspect < 0.75;
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 270;
+  if (isVertical) {
+    canvas.width = 256;
+    canvas.height = Math.min(1024, Math.max(320, Math.round(256 / aspect)));
+  } else {
+    canvas.height = 256;
+    canvas.width = Math.min(2048, Math.max(256, Math.round(256 * aspect)));
+  }
   const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
 
   if (style === 'ancient_gold') {
     ctx.fillStyle = '#1b1612';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#d4aa48';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.lineWidth = 12;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
     ctx.lineWidth = 3;
-    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+    ctx.strokeRect(24, 24, W - 48, H - 48);
     ctx.fillStyle = '#e7c15a';
-    const fontSize = text.length >= 7 ? 72 : text.length >= 5 ? 88 : 112;
-    ctx.font = `bold ${fontSize}px "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif`;
+    const fontSize = isVertical
+      ? Math.min(82, Math.floor((H - 64) / Math.max(1, text.length)))
+      : Math.min(116, Math.floor((W - 80) / Math.max(1, text.length) * 0.92));
+    ctx.font = `bold ${Math.max(36, fontSize)}px "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif`;
   } else if (style === 'stone_carved') {
     ctx.fillStyle = '#9e9b93';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#68655e';
-    ctx.lineWidth = 11;
-    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
     ctx.fillStyle = '#292724';
-    ctx.font = `bold ${text.length >= 8 ? 66 : 86}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    const fontSize = Math.min(92, Math.floor((W - 80) / Math.max(1, text.length) * 0.9));
+    ctx.font = `bold ${Math.max(36, fontSize)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
   } else if (style === 'heritage_red') {
     ctx.fillStyle = '#c8c5bd';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#55524c';
     ctx.lineWidth = 8;
-    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.strokeRect(12, 12, W - 24, H - 24);
     ctx.fillStyle = '#8b1e16';
-    ctx.font = 'bold 62px "Noto Serif SC", "SimSun", serif';
+    const fontSize = Math.min(72, Math.floor((W - 72) / Math.max(1, text.length) * 0.9));
+    ctx.font = `bold ${Math.max(32, fontSize)}px "Noto Serif SC", "SimSun", serif`;
   } else if (style === 'guard_blue') {
     ctx.fillStyle = '#143c78';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#f2f6fb';
     ctx.lineWidth = 10;
-    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.strokeRect(12, 12, W - 24, H - 24);
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 84px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const fontSize = Math.min(84, Math.floor((W - 72) / Math.max(1, text.length) * 0.9));
+    ctx.font = `bold ${Math.max(32, fontSize)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
   } else {
     ctx.fillStyle = '#232830';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#c7a455';
     ctx.lineWidth = 10;
-    ctx.strokeRect(12, 12, canvas.width - 24, canvas.height - 24);
+    ctx.strokeRect(12, 12, W - 24, H - 24);
     ctx.fillStyle = '#eccf7e';
-    ctx.font = 'bold 68px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+    const fontSize = Math.min(92, Math.floor((W - 80) / Math.max(1, text.length) * 0.92));
+    ctx.font = `bold ${Math.max(36, fontSize)}px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif`;
   }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 4);
+  if (isVertical) {
+    const chars = text.split('');
+    const step = (H - 64) / Math.max(1, chars.length);
+    chars.forEach((ch, idx) => ctx.fillText(ch, W / 2, 36 + step * (idx + 0.5)));
+  } else {
+    ctx.fillText(text, W / 2, H / 2 + 4);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -292,7 +317,7 @@ export function createPlaqueTexture(text, style = 'ancient_gold') {
 }
 
 export function createPlaqueMesh(text, width, height, style = 'ancient_gold') {
-  const tex = createPlaqueTexture(text, style);
+  const tex = createPlaqueTexture(text, style, width, height);
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     roughness: style === 'stone_carved' || style === 'heritage_red' ? 0.72 : 0.38,
@@ -305,63 +330,69 @@ export function createPlaqueMesh(text, width, height, style = 'ancient_gold') {
 }
 
 export function createExhibitionBoardMesh(title, lines, width, height, style = 'museum') {
+  const aspect = Math.max(0.8, Math.min(4.2, width / Math.max(0.2, height)));
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 540;
+  canvas.height = 512;
+  canvas.width = Math.round(512 * aspect);
+  const W = canvas.width;
+  const H = canvas.height;
   const ctx = canvas.getContext('2d');
 
   if (style === 'blackboard') {
     ctx.fillStyle = '#1b4032';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#704424';
-    ctx.lineWidth = 16;
-    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.lineWidth = 18;
+    ctx.strokeRect(9, 9, W - 18, H - 18);
     ctx.fillStyle = '#f3e59a';
-    ctx.font = 'bold 34px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText(title, 46, 82);
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 42px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillText(title, W / 2, 94);
     ctx.fillStyle = '#eef2ee';
-    ctx.font = '24px "PingFang SC", "Microsoft YaHei", sans-serif';
-    lines.forEach((ln, i) => ctx.fillText(ln, 50, 150 + i * 58));
+    ctx.textAlign = 'left';
+    ctx.font = '30px "PingFang SC", "Microsoft YaHei", sans-serif';
+    const leftPad = Math.max(72, W * 0.10);
+    lines.forEach((ln, i) => ctx.fillText(ln, leftPad, 182 + i * 74));
   } else if (style === 'scroll_screen') {
     ctx.fillStyle = '#e7ddc6';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#4a2614';
     ctx.lineWidth = 20;
-    ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+    ctx.strokeRect(10, 10, W - 20, H - 20);
     ctx.strokeStyle = '#a87d34';
     ctx.lineWidth = 4;
-    ctx.strokeRect(32, 32, canvas.width - 64, canvas.height - 64);
+    ctx.strokeRect(32, 32, W - 64, H - 64);
     ctx.fillStyle = '#1e1b18';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 48px "STKaiti", "KaiTi", "Noto Serif SC", serif';
-    ctx.fillText(title, canvas.width / 2, 146);
+    ctx.font = 'bold 52px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    ctx.fillText(title, W / 2, 160);
     ctx.fillStyle = '#42382e';
-    ctx.font = '27px "STKaiti", "KaiTi", "Noto Serif SC", serif';
-    lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, 248 + i * 56));
+    ctx.font = '32px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, W / 2, 270 + i * 62));
   } else if (style === 'ming_wobei') {
     ctx.fillStyle = '#252729';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#8b7952';
     ctx.lineWidth = 14;
-    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.strokeRect(14, 14, W - 28, H - 28);
     ctx.strokeStyle = '#5f5b52';
     ctx.lineWidth = 3;
-    ctx.strokeRect(28, 28, canvas.width - 56, canvas.height - 56);
+    ctx.strokeRect(28, 28, W - 56, H - 56);
     ctx.fillStyle = '#e6cf8b';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 40px "STKaiti", "KaiTi", "Noto Serif SC", serif';
-    ctx.fillText(title, canvas.width / 2, 94);
+    ctx.font = 'bold 46px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    ctx.fillText(title, W / 2, 100);
     ctx.fillStyle = '#d4ccb8';
-    ctx.font = '23px "STKaiti", "KaiTi", "Noto Serif SC", serif';
-    lines.forEach((ln, i) => ctx.fillText(ln, canvas.width / 2, 174 + i * 56));
+    ctx.font = '28px "STKaiti", "KaiTi", "Noto Serif SC", serif';
+    lines.forEach((ln, i) => ctx.fillText(ln, W / 2, 188 + i * 66));
   } else {
     ctx.fillStyle = '#f2ede2';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#382315';
     ctx.lineWidth = 16;
-    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+    ctx.strokeRect(8, 8, W - 16, H - 16);
     ctx.fillStyle = '#8e211b';
-    ctx.fillRect(34, 42, canvas.width - 68, 82);
+    ctx.fillRect(34, 42, W - 68, 82);
     ctx.fillStyle = '#f6df98';
     ctx.font = 'bold 31px "PingFang SC", "Noto Serif SC", serif';
     ctx.fillText(title, 58, 94);
@@ -540,8 +571,14 @@ export function getSuzhouOldTownFacadeTextures() {
  */
 export function createCulturalArtworkMesh(kind, width, height, { title = '', lines = [] } = {}) {
   const canvas = document.createElement('canvas');
-  canvas.width = 768;
-  canvas.height = 512;
+  if (kind === 'couplet') {
+    canvas.width = 160;
+    canvas.height = 1024;
+  } else {
+    const aspect = Math.max(0.6, Math.min(4.0, width / Math.max(0.2, height)));
+    canvas.height = 512;
+    canvas.width = Math.round(512 * aspect);
+  }
   const ctx = canvas.getContext('2d');
   const W = canvas.width;
   const H = canvas.height;
@@ -584,9 +621,9 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
     ctx.fillText('【八百年校史角】', 210, 154);
     ctx.fillStyle = '#eef4f0';
     ctx.font = '21px "PingFang SC", sans-serif';
-    ctx.fillText('1541年明嘉靖迁建长洲县学，', 210, 194);
+    ctx.fillText('1541年明嘉靖迁建长洲县学于新学前，', 210, 194);
     ctx.fillText('大成殿前十八棵古银杏苍劲挺拔，', 210, 228);
-    ctx.fillText('文徵明少年曾在此读书写生。', 210, 262);
+    ctx.fillText('大画家文徵明早年亦曾入县学就读。', 210, 262);
     ctx.fillStyle = '#ffb899';
     ctx.font = 'bold 26px "PingFang SC", sans-serif';
     ctx.fillText('【五(2)班阳光少年公约】', 210, 326);
@@ -801,14 +838,15 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
     ctx.fillStyle = '#2d140e';
     ctx.fillRect(0, 0, W, H);
     ctx.strokeStyle = '#d4a644';
-    ctx.lineWidth = 14;
-    ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, W - 16, H - 16);
     ctx.fillStyle = '#f0cc6c';
     ctx.textAlign = 'center';
-    ctx.font = 'bold 46px "STKaiti", serif';
+    ctx.textBaseline = 'middle';
     const chars = (title || '').split('');
     const step = (H - 80) / Math.max(1, chars.length);
-    chars.forEach((ch, idx) => ctx.fillText(ch, W / 2, 62 + idx * step));
+    ctx.font = `bold ${Math.min(72, Math.floor(step * 0.82))}px "STKaiti", serif`;
+    chars.forEach((ch, idx) => ctx.fillText(ch, W / 2, 44 + step * (idx + 0.5)));
   }
 
   const tex = new THREE.CanvasTexture(canvas);

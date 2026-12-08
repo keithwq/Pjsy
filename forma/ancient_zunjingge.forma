@@ -1,0 +1,49 @@
+# Ming 1541 Changzhou County School Rear Zunjingge Library Pavilion & West Archery Field (射圃)
+# 3 Protected Buckets: anc/zunjingge, anc/archery_pavilion, anc/archery_target
+# Z-up, meters.
+
+# ==================== 1. ZUNJINGGE (尊经阁, 2-story Ming Classic Library, 18m x 10m x 11.8m) ====================
+zj_base = box(20.6, 12.6, 0.65, at=(0, 0, 0.325))
+  | mat("granite_stone", color=(0.59, 0.59, 0.57), roughness=0.78) | group("anc/zunjingge")
+zj_steps = inst(box(4.4, 0.42, 0.16) | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.78), at=[(0, -6.5 - i*0.40, 0.55 - i*0.16) for i in range(4)], group="anc/zunjingge", name="zjst")
+
+zj_f1_wall = box(17.6, 9.6, 3.80, at=(0, 0, 2.55))
+  | mat("suzhou_white_plaster", color=(0.90, 0.88, 0.84), roughness=0.88) | group("anc/zunjingge")
+_zj_col = cone(0.22, 0.19, 3.80, segs=12, z0=0.65) | mat("vermilion_wood", color=(0.52, 0.14, 0.11), roughness=0.45) | smooth(30)
+zj_cols_f = inst(_zj_col, at=[(-8.4 + i*3.36, -5.2, 0) for i in range(6)], group="anc/zunjingge", name="zjcf")
+zj_cols_r = inst(_zj_col, at=[(-8.4 + i*3.36, 5.2, 0) for i in range(6)], group="anc/zunjingge", name="zjcr")
+
+# Lower Eave Skirt
+zj_eave_s = sheet([[(-9.8 + ix*(19.6/6.0), -4.6 - (iy/2.0)*2.0, 5.05 - 0.80*(iy/2.0)) for ix in range(7)] for iy in range(3)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("anc/zunjingge")
+zj_eave_n = sheet([[(-9.8 + ix*(19.6/6.0), 4.6 + (iy/2.0)*2.0, 5.05 - 0.80*(iy/2.0)) for ix in range(7)] for iy in range(3)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("anc/zunjingge")
+
+# Second Floor Gallery
+zj_f2_wall = box(14.8, 7.6, 3.10, at=(0, 0, 6.45))
+  | mat("aged_timber", color=(0.44, 0.18, 0.11), roughness=0.48) | group("anc/zunjingge")
+_zj_win = box(2.2, 0.10, 1.55) | mat("window_shoji", color=(0.92, 0.80, 0.58), roughness=0.58, emissive=(0.95, 0.72, 0.36), emissive_strength=0.35)
+zj_wins_f = inst(_zj_win, at=[(-4.6 + i*4.6, -3.84, 6.45) for i in range(3)], group="anc/zunjingge", name="zjwf")
+
+def p2(u) = u * u
+zj_roof_s = sheet([[(-9.2 + ix*(18.4/8.0), -(iy/3.0)*5.2, 11.2 - 3.30*(iy/3.0) + 0.28*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("anc/zunjingge")
+zj_roof_n = sheet([[(-9.2 + ix*(18.4/8.0), (iy/3.0)*5.2, 11.2 - 3.30*(iy/3.0) + 0.28*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("anc/zunjingge")
+zj_ridge = box(18.2, 0.34, 0.38, at=(0, 0, 11.30)) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.66) | group("anc/zunjingge")
+
+# ==================== 2. GUANDE PAVILION (射圃观德亭, 6.2m x 6.2m) ====================
+ap_base = box(6.6, 6.6, 0.45, at=(0, 0, 0.225)) | mat("granite_stone", color=(0.60, 0.59, 0.57), roughness=0.78) | group("anc/archery_pavilion")
+ap_cols = inst(cyl(0.16, 3.0, segs=12, z0=0.45) | mat("vermilion_wood", color=(0.52, 0.14, 0.11), roughness=0.45) | smooth(30), at=[(-2.4,-2.4,0),(2.4,-2.4,0),(-2.4,2.4,0),(2.4,2.4,0)], group="anc/archery_pavilion", name="apc")
+ap_bench = box(4.4, 0.45, 0.42, at=(0, 2.2, 0.66)) | mat("aged_timber", color=(0.40, 0.20, 0.11), roughness=0.50) | group("anc/archery_pavilion")
+ap_roof = cone(4.2, 0.12, 2.30, segs=4, rot=(0, 0, 45), z0=3.45) | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("anc/archery_pavilion")
+ap_fin = sphere(0.22, at=(0, 0, 5.82)) | mat("gold_ornament", color=(0.80, 0.64, 0.24), metallic=0.75, roughness=0.34) | group("anc/archery_pavilion")
+
+# ==================== 3. ARCHERY TARGET STAND (射圃草靶) ====================
+at_legs = box(0.10, 0.85, 1.55, at=(-0.45, 0, 0.78))
+  | add(box(0.10, 0.85, 1.55, at=(0.45, 0, 0.78)))
+  | mat("aged_timber", color=(0.40, 0.20, 0.11), roughness=0.55) | group("anc/archery_target")
+at_disc = cyl(0.55, 0.16, segs=16, rot=(90, 0, 0), at=(0, -0.08, 1.25))
+  | mat("timber_louver", color=(0.86, 0.78, 0.58), roughness=0.80) | group("anc/archery_target")
+at_bull = cyl(0.18, 0.19, segs=16, rot=(90, 0, 0), at=(0, -0.09, 1.25))
+  | mat("carved_lacquer_red", color=(0.76, 0.16, 0.14), roughness=0.65) | group("anc/archery_target")

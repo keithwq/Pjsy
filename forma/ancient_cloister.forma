@@ -25,9 +25,9 @@ wall_back = box(23.8, 0.32, 3.25, at=(0, 2.2, 2.04))
 
 end_w = box(0.32, 4.8, 3.35, at=(-11.75, 0, 2.09)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
 end_e = box(0.32, 4.8, 3.35, at=(11.75, 0, 2.09)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
-gable_top_w = sheet([[(-11.75, (-1.0 + ix/1.0)*2.4*(1.0 - iy/2.0), 3.72 + (iy/2.0)*1.65) for ix in range(3)] for iy in range(3)], t=0.28)
+gable_top_w = sheet([[(-11.75, (-1.0 + ix/1.0)*2.75*(1.0 - iy/2.0), 3.68 + (iy/2.0)*1.82) for ix in range(3)] for iy in range(3)], t=0.28)
   | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
-gable_top_e = sheet([[(11.75, (-1.0 + ix/1.0)*2.4*(1.0 - iy/2.0), 3.72 + (iy/2.0)*1.65) for ix in range(3)] for iy in range(3)], t=0.28)
+gable_top_e = sheet([[(11.75, (-1.0 + ix/1.0)*2.75*(1.0 - iy/2.0), 3.68 + (iy/2.0)*1.82) for ix in range(3)] for iy in range(3)], t=0.28)
   | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("cloister/walls")
 
 # Lattice Window Panels & Sage Tablet Display Tables along back wall (leaving wide 2.8m walkable aisle!)

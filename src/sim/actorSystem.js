@@ -95,7 +95,22 @@ function getAtlasVariantMaterial(sourceMat, { hexColor, faceUrl } = {}) {
 
 function findClip(clips, name) {
   const low = name.toLowerCase();
-  return clips.find((c) => c.name.toLowerCase() === low || c.name.toLowerCase().includes(low)) || clips[0] || null;
+  const exact = clips.find((c) => c.name.toLowerCase() === low || c.name.toLowerCase().includes(low));
+  if (exact) return exact;
+  if (low === 'sitraisehand') {
+    const sit = clips.find((c) => c.name.toLowerCase() === 'sit');
+    const raise = clips.find((c) => c.name.toLowerCase().includes('raisehand'));
+    if (sit && raise) {
+      const rightArmTrack = (tr) => /^(Shoulder\.R|UpperArm\.R|Forearm\.R|Hand\.R|Head)\./i.test(tr.name);
+      const tracks = [
+        ...sit.tracks.filter((tr) => !rightArmTrack(tr)).map((tr) => tr.clone()),
+        ...raise.tracks.filter((tr) => rightArmTrack(tr)).map((tr) => tr.clone()),
+      ];
+      return new THREE.AnimationClip('SitRaiseHand', Math.max(sit.duration, raise.duration), tracks);
+    }
+    if (sit) return sit;
+  }
+  return clips[0] || null;
 }
 
 function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
@@ -122,7 +137,7 @@ function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
   const mixer = new THREE.AnimationMixer(model);
   const actions = {};
   for (const clipName of [
-    'Idle', 'Walk', 'Jog', 'Sit', 'Lecture', 'Bow', 'Wave', 'RaiseHand',
+    'Idle', 'Walk', 'Jog', 'Sit', 'Lecture', 'Bow', 'Wave', 'RaiseHand', 'SitRaiseHand',
     'Calisthenics', 'Talk', 'UmbrellaWalk',
   ]) {
     const clip = findClip(proto.animations, clipName);
@@ -168,12 +183,12 @@ function buildRigInstance(proto, { colorOverrides, faceUrl } = {}) {
 // ROSTER GENERATORS (Modern 2026 & Ming 1541)
 // =========================================================================
 const MODERN_TEACHER_SPECS = [
-  { id: 'mod_t_chen', name: '陈老师', title: '长元学斋 · 五(2)班班主任', room: 'classroom', podiumId: 'pod_classroom', face: '/textures/custom/face_modern_teacher_m.png', color: 0x2c4257, quote: '“欢迎接管老师角色，站上讲台即可点击「开讲授课」或敲响全校上下课铃！”' },
-  { id: 'mod_t_gu', name: '顾老师', title: '平江书院 · 阅读指导师', room: 'library', podiumId: 'pod_library', face: '/textures/custom/face_modern_teacher_f.png', color: 0x5c3d42, quote: '“平江书院窗外便是百年银杏与大成殿，欢迎带领同学共读吴门诗书。”' },
-  { id: 'mod_t_lin', name: '林老师', title: '校史馆 · 历史与古城文化导师', room: 'museum', podiumId: 'pod_museum', face: '/textures/custom/face_modern_teacher_f.png', color: 0x3b4d63, quote: '“1541年明嘉靖迁建长洲县学于此，今天依然书声琅琅。”' },
-  { id: 'mod_t_zhao', name: '赵教练', title: '行健空间 · 体育教研组长', room: 'sports', podiumId: 'pod_yuetai', face: '/textures/custom/face_modern_teacher_m.png', color: 0x274d6e, quote: '“大课间在跑道和篮球场挥洒汗水，上课铃一响操场立刻清空回班！”' },
-  { id: 'mod_t_wang', name: '王老师', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', face: '/textures/custom/face_modern_teacher_f.png', color: 0x4b423b, quote: '“放学时段在南校门护学岗引导同学们安全有序与干将东路接送家长汇合。”' },
-  { id: 'mod_t_sun', name: '孙老师', title: '信息科技 · 数字孪生创客导师', room: 'classroom', podiumId: 'pod_classroom', face: '/textures/custom/face_modern_teacher_m.png', color: 0x2d3f50, quote: '“实时校园平面图可一目了然查看全校师生去向并一键点击进出！”' },
+  { id: 'mod_t_chen', name: '陈老师', title: '五(2)班班主任 · 平江教学区', room: 'classroom', podiumId: 'pod_classroom', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x2c4257, quote: '“欢迎接管老师角色，站上五(2)班智慧讲台即可开讲或敲响全校铃声！”' },
+  { id: 'mod_t_gu', name: '顾老师', title: '平江书院 · 阅读指导师', room: 'library', podiumId: 'pod_library', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x5c3d42, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
+  { id: 'mod_t_sun', name: '孙老师', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x2d3f50, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书画非遗与德润报告厅。”' },
+  { id: 'mod_t_lin', name: '林老师', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x3b4d63, quote: '“1541年明嘉靖迁建长洲县学于此，今天依然书声琅琅。”' },
+  { id: 'mod_t_zhao', name: '赵教练', title: '行健空间 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_m.png`, color: 0x274d6e, quote: '“西侧行健操场宽阔规整，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
+  { id: 'mod_t_wang', name: '王老师', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', face: `${import.meta.env.BASE_URL}textures/custom/face_modern_teacher_f.png`, color: 0x4b423b, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
 ];
 
 const MODERN_STUDENT_NAMES = [
@@ -263,7 +278,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
   async function loadProto(key, file) {
     if (protos[key]) return protos[key];
-    const gltf = await loader.loadAsync(`/models/${file}`);
+    const gltf = await loader.loadAsync(`${import.meta.env.BASE_URL}models/${file}`);
     protos[key] = {
       scene: enhanceModelMaterials(gltf.scene, { isCharacter: true }),
       animations: gltf.animations || [],
@@ -368,12 +383,13 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       }, eraGroups.modern);
     });
 
-    // 2. Students (40 — assigned across classroom, library, museum)
+    // 2. Students (40 — assigned across classroom, library, changyuan, museum, and north teaching complex)
+    const cySeats = seats.filter((s) => s.room === 'changyuan');
     MODERN_STUDENT_NAMES.forEach((name, i) => {
       const isGirl = i % 2 === 1;
       const uniHex = [0x1c2d54, 0x203460, 0x192848][i % 3];
       const rig = buildRigInstance(protos.modern_student, {
-        faceUrl: isGirl ? '/textures/custom/face_modern_girl.png' : undefined,
+        faceUrl: isGirl ? `${import.meta.env.BASE_URL}textures/custom/face_modern_girl.png` : undefined,
         colorOverrides: { modern_student_robe: uniHex },
       });
       rig.root.scale.setScalar(0.94 + (i % 3) * 0.03);
@@ -386,22 +402,25 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       } else if (i < clsSeats.length + libSeats.length) {
         room = 'library';
         seat = libSeats[i - clsSeats.length];
-      } else if (i < clsSeats.length + libSeats.length + musSeats.length) {
+      } else if (i < clsSeats.length + libSeats.length + cySeats.length) {
+        room = 'changyuan';
+        seat = cySeats[i - clsSeats.length - libSeats.length];
+      } else if (i < clsSeats.length + libSeats.length + cySeats.length + musSeats.length) {
         room = 'museum';
-        seat = musSeats[i - clsSeats.length - libSeats.length];
+        seat = musSeats[i - clsSeats.length - libSeats.length - cySeats.length];
       } else {
-        room = i % 3 === 0 ? 'library' : i % 3 === 1 ? 'museum' : 'classroom';
+        room = i % 2 === 0 ? 'north_teaching' : 'changyuan';
       }
 
-      const sx = seat ? seat.x : (-33.5 + (i % 5) * 1.1);
-      const sz = seat ? seat.z : (-16.0 + (i % 4) * 3.0);
+      const sx = seat ? seat.x : (room === 'north_teaching' ? 14.0 + (i % 4) * 3.0 : -33.5);
+      const sz = seat ? seat.z : (room === 'north_teaching' ? -55.0 - (i % 3) * 2.0 : -15.0);
       rig.root.position.set(sx, sampleGroundFast(sx, sz, 'modern').y, sz);
       rig.playAction('Idle', { startAt: i * 0.21 });
 
       registerActor({
         id: `mod_s_${i}`,
         name,
-        title: `学生 · ${room === 'classroom' ? '长元学斋五(2)班' : room === 'library' ? '平江书院阅读社' : '校史馆研学小队'}`,
+        title: `学生 · ${room === 'classroom' ? '五(2)班' : room === 'library' ? '平江书院阅读社' : room === 'changyuan' ? '长元学斋传习社' : room === 'north_teaching' ? '启智教学楼' : '校史馆研学队'}`,
         era: 'modern',
         role: 'student',
         room,
@@ -429,7 +448,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     for (let i = 0; i < 16; i++) {
       const isMom = i % 2 === 0;
       const rig = buildRigInstance(protos.modern_parent, {
-        faceUrl: isMom ? '/textures/custom/face_modern_parent_f.png' : '/textures/custom/face_modern_parent_m.png',
+        faceUrl: isMom ? `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_f.png` : `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_m.png`,
         colorOverrides: { modern_parent_robe: PARENT_COAT_COLORS[i % PARENT_COAT_COLORS.length] },
       });
       const slot = EBIKE_PARKING_SLOTS[i % EBIKE_PARKING_SLOTS.length];
@@ -469,7 +488,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     // 2 School Security Guards at South Gate
     for (let g = 0; g < 2; g++) {
       const rig = buildRigInstance(protos.modern_parent, {
-        faceUrl: '/textures/custom/face_modern_parent_m.png',
+        faceUrl: `${import.meta.env.BASE_URL}textures/custom/face_modern_parent_m.png`,
         colorOverrides: { modern_parent_robe: 0x1e2c44, modern_parent_pants: 0x141b29 },
       });
       const gx = g === 0 ? -4.2 : 4.2;
@@ -719,34 +738,49 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         if (actor.role === 'teacher') {
           const pod = PODIUMS.modern.find((p) => p.id === actor.podiumId) || PODIUMS.modern[0];
           if (ev === 'in_class') {
-            const targetPod = actor.room === 'sports' ? PODIUMS.modern[2] : pod;
-            assignActorTarget(actor, targetPod.x, targetPod.z, {
-              action: 'Lecture',
-              yaw: targetPod.yaw,
-              text: `${targetPod.label} · 正式授课中`,
-              instant: snapThis,
-            });
+            if (actor.room === 'gate') {
+              assignActorTarget(actor, 3.4, 47.0, {
+                action: 'Idle',
+                yaw: Math.PI,
+                text: '南校门值班室安全值守中',
+                instant: snapThis,
+              });
+            } else if (actor.room === 'sports') {
+              assignActorTarget(actor, -58.0, -76.0, {
+                action: 'Idle',
+                yaw: 0,
+                text: '行健体育馆办公室教研备课中',
+                instant: snapThis,
+              });
+            } else {
+              assignActorTarget(actor, pod.x, pod.z, {
+                action: 'Lecture',
+                yaw: pod.yaw,
+                text: `${pod.label} · 正式授课中`,
+                instant: snapThis,
+              });
+            }
           } else if (ev === 'calisthenics') {
             if (actor.room === 'sports') {
-              assignActorTarget(actor, -21.2, -49.0, { action: 'Calisthenics', yaw: Math.PI / 2, text: '领操台带领全校广播体操', instant: snapThis });
+              assignActorTarget(actor, -87.5, -44.0, { action: 'Calisthenics', yaw: Math.PI / 2, text: '领操台带领全校广播体操', instant: snapThis });
             } else {
-              assignActorTarget(actor, -19.5 + (idx % 3) * 1.4, -44.2, { action: 'Idle', yaw: Math.PI, text: '行健操场课间操督导队形', instant: snapThis });
+              assignActorTarget(actor, -61.0, -49.5 + (idx % 5) * 2.5, { action: 'Idle', yaw: -Math.PI / 2, text: '西侧行健操场课间操督导', instant: snapThis });
             }
           } else if (ev === 'flag_raising') {
             if (idx === 0) {
-              assignActorTarget(actor, -34.2, -49.0, { action: 'Lecture', yaw: Math.PI / 2, text: '国旗下国情文化讲话', instant: snapThis });
+              assignActorTarget(actor, -87.5, -44.0, { action: 'Lecture', yaw: Math.PI / 2, text: '国旗下国情文化讲话', instant: snapThis });
             } else {
-              assignActorTarget(actor, -31.8, -54.0 + idx * 1.8, { action: 'Idle', yaw: -Math.PI / 2, text: '升旗台前肃立观礼', instant: snapThis });
+              assignActorTarget(actor, -66.0, -51.0 + idx * 2.4, { action: 'Idle', yaw: -Math.PI / 2, text: '升旗台前肃立观礼', instant: snapThis });
             }
           } else if (ev === 'ginkgo_sketch') {
-            if (actor.room === 'museum' || actor.room === 'library') {
-              assignActorTarget(actor, 0.0, -13.2, { action: 'Lecture', yaw: 0, text: '银杏庭院户外写生微课指导', instant: snapThis });
+            if (actor.room === 'museum' || actor.room === 'changyuan') {
+              assignActorTarget(actor, actor.room === 'changyuan' ? -18.0 : 0.0, actor.room === 'changyuan' ? -15.0 : -13.2, { action: 'Lecture', yaw: 0, text: '银杏庭院户外写生微课指导', instant: snapThis });
             } else {
               assignActorTarget(actor, (idx % 2 === 0 ? -15.5 : 15.5), -16.5, { action: 'Talk', yaw: idx % 2 === 0 ? -0.8 : 0.8, text: '指导学生描绘百年银杏风貌', instant: snapThis });
             }
           } else if (ev === 'rainy_indoor_break') {
             if (actor.room === 'sports') {
-              assignActorTarget(actor, -27.2, -11.0, { action: 'Calisthenics', yaw: -Math.PI / 2, text: '西翼风雨连廊室内操指导', instant: snapThis });
+              assignActorTarget(actor, -29.0, -11.0, { action: 'Calisthenics', yaw: Math.PI / 2, text: '长元学斋檐廊室内操指导', instant: snapThis });
             } else {
               assignActorTarget(actor, pod.x, pod.z, { action: 'Talk', yaw: pod.yaw, text: `${pod.label} · 雨天室内课间交流`, instant: snapThis });
             }
@@ -775,14 +809,18 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             }
           } else if (ev === 'recess' || ev === 'winter_run') {
             if (actor.room === 'sports') {
-              assignActorTarget(actor, -4.0, -49.0, { action: 'Lecture', yaw: Math.PI / 2, text: ev === 'winter_run' ? '冬季阳光长跑热身指导' : '行健操场体育课指导', instant: snapThis });
+              assignActorTarget(actor, -84.0, -44.0, { action: 'Lecture', yaw: Math.PI / 2, text: ev === 'winter_run' ? '冬季阳光长跑热身指导' : '西侧行健操场体育课指导', instant: snapThis });
             } else if (actor.room === 'museum') {
               assignActorTarget(actor, 0.0, -13.2, { action: 'Lecture', yaw: 0, text: '大成殿月台古城微课', instant: snapThis });
             } else {
               assignActorTarget(actor, (idx - 2) * 5.0, 29.0, { action: 'Talk', yaw: 0.4, text: '大课间庭院巡视交流', instant: snapThis });
             }
           } else if (ev === 'night_quiet') {
-            assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: '晚间教研备课', instant: true });
+            if (actor.room === 'gate' || actor.room === 'library') {
+              assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: actor.room === 'gate' ? '南门晚间值守' : '书院晚间备课', instant: true });
+            } else {
+              actor.rig.root.visible = false;
+            }
           } else {
             assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: `${pod.label} · 午间答疑`, instant: snapThis });
           }
@@ -794,42 +832,24 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         if (ev === 'in_class') {
           if (mySeat) {
             if (!snapThis && instant) {
-              const doorX = mySeat.room === 'classroom' ? -28.0 : mySeat.room === 'library' ? 28.0 : 0.0;
+              const doorX = mySeat.room === 'changyuan' ? -28.0 : (mySeat.room === 'classroom' || mySeat.room === 'library') ? 29.5 : 0.0;
               const doorZ = mySeat.room === 'museum' ? -15.5 : -11.0;
               actor.rig.root.position.set(doorX, sampleGroundFast(doorX, doorZ, 'modern').y, doorZ);
             }
             assignActorTarget(actor, mySeat.x, mySeat.z, {
-              action: idx % 5 === 0 ? 'RaiseHand' : 'Sit',
+              action: idx % 5 === 0 ? 'SitRaiseHand' : 'Sit',
               yaw: mySeat.yaw,
               text: `${mySeat.label} · 专心听讲中`,
               instant: snapThis,
               seat: mySeat,
             });
           } else {
-            const bucket = idx % 3;
-            let ix, iz, iyaw, label;
-            if (bucket === 0) {
-              ix = -33.2 + (idx % 3) * 1.1;
-              iz = -20.5 + (idx % 6) * 3.2;
-              iyaw = -Math.PI / 2;
-              label = '长元学斋室内 · 研学小组讨论';
-            } else if (bucket === 1) {
-              ix = 33.4 + (idx % 3) * 1.1;
-              iz = -20.0 + (idx % 6) * 3.1;
-              iyaw = Math.PI / 2;
-              label = '平江书院室内 · 静心查阅典籍';
-            } else {
-              ix = (idx % 2 === 0 ? -5.6 : 5.6);
-              iz = -20.5 - (idx % 4) * 2.2;
-              iyaw = idx % 2 === 0 ? -Math.PI / 2 : Math.PI / 2;
-              label = '大成殿校史馆室内 · 历史研学课';
-            }
-            if (instant && !snapThis) {
-              const ex = bucket === 0 ? -27.5 : bucket === 1 ? 27.5 : 0.0;
-              const ez = bucket === 2 ? -14.5 : -11.0;
-              actor.rig.root.position.set(ex, sampleGroundFast(ex, ez, 'modern').y, ez);
-            }
-            assignActorTarget(actor, ix, iz, { action: 'Idle', yaw: iyaw, text: label, instant: snapThis });
+            // Remaining students attend classes in North Teaching Buildings (启智/崇文教学楼) inside the wall!
+            const col = idx % 4;
+            const row = Math.floor((idx % 12) / 4);
+            const ix = -18.0 + col * 3.2 + (idx % 2 === 0 ? 0 : 32.0);
+            const iz = -56.0 - row * 2.2;
+            assignActorTarget(actor, ix, iz, { action: 'Idle', yaw: Math.PI, text: '启智/崇文教学楼 · 上课中', instant: snapThis });
           }
         } else if (ev === 'calisthenics') {
           if (idx < CALISTHENICS_FORMATION.length) {
@@ -837,17 +857,17 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             assignActorTarget(actor, f.x, f.z, {
               action: 'Calisthenics',
               yaw: f.yaw,
-              text: '行健操场 · 阳光大课间广播体操方阵',
+              text: '西侧行健操场 · 广播体操方阵',
               instant: snapThis,
             });
-          } else if (idx < 32) {
+          } else if (idx < 34) {
             const k = idx - CALISTHENICS_FORMATION.length;
-            const bx = 28.5 + (k % 3) * 2.4;
-            const bz = -52.5 + Math.floor(k / 3) * 3.2;
-            assignActorTarget(actor, bx, bz, { action: 'Calisthenics', yaw: -Math.PI / 2, text: '操场东侧队列齐做广播体操', instant: snapThis });
+            const bx = -64.0 + (k % 2) * 2.8;
+            const bz = -51.5 + Math.floor(k / 2) * 3.0;
+            assignActorTarget(actor, bx, bz, { action: 'Calisthenics', yaw: -Math.PI / 2, text: '西侧操场队列齐做广播体操', instant: snapThis });
           } else {
-            const gx = -16.5 + (idx - 32) * 4.5;
-            assignActorTarget(actor, gx, -37.2, { action: 'Talk', yaw: Math.PI, text: '操场边热身准备下组队列', instant: snapThis });
+            const gz = -22.0 - (idx - 34) * 3.5;
+            assignActorTarget(actor, -56.0, gz, { action: 'Talk', yaw: -Math.PI / 2, text: '操场东侧热身准备', instant: snapThis });
           }
         } else if (ev === 'flag_raising') {
           if (idx < FLAG_RAISING_FORMATION.length) {
@@ -860,7 +880,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             });
           } else {
             const k = idx - FLAG_RAISING_FORMATION.length;
-            assignActorTarget(actor, -15.5 + (k % 4) * 2.2, -53.5 + Math.floor(k / 4) * 2.3, {
+            assignActorTarget(actor, -70.0 + (k % 3) * 2.6, -51.5 + Math.floor(k / 3) * 2.8, {
               action: 'Idle',
               yaw: -Math.PI / 2,
               text: '升旗仪式 · 整齐列队肃立',
@@ -881,12 +901,12 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         } else if (ev === 'winter_run') {
           if (idx < 18) {
             const a = (idx / 18) * Math.PI * 2;
-            const rx = 21.5 + (idx % 2) * 1.5;
-            const rz = 8.4 + (idx % 2) * 1.0;
-            assignActorTarget(actor, -11.0 + Math.cos(a) * rx, -49.0 + Math.sin(a) * rz, {
+            const rx = 13.5 + (idx % 2) * 1.3;
+            const rz = 21.0 + (idx % 2) * 1.2;
+            assignActorTarget(actor, -67.5 + Math.cos(a) * rx, -46.5 + Math.sin(a) * rz, {
               action: 'Jog',
               yaw: a + Math.PI / 2,
-              text: '冬季阳光跑 · 红跑道集体耐力长跑',
+              text: '冬季阳光跑 · 西侧红跑道耐力长跑',
               instant: snapThis,
               jog: true,
             });
@@ -895,7 +915,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             actor.jogPhase = idx / 18;
           } else {
             const k = idx - 18;
-            assignActorTarget(actor, 31.0 + (k % 4) * 2.5, -53.0 + Math.floor(k / 4) * 2.8, {
+            assignActorTarget(actor, -72.0 + (k % 4) * 2.5, -16.0 + Math.floor(k / 4) * 2.8, {
               action: 'Calisthenics',
               yaw: -Math.PI / 2,
               text: '跑前拉伸与原地热身操',
@@ -903,23 +923,22 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             });
           }
         } else if (ev === 'rainy_indoor_break') {
-          // Rainy day: Sports field cleared! Students shelter in Wind-and-Rain Corridors, Library & Classrooms!
-          if (mySeat && idx < 22) {
+          if (mySeat && idx < 24) {
             assignActorTarget(actor, mySeat.x, mySeat.z, {
-              action: idx % 4 === 0 ? 'RaiseHand' : 'Sit',
+              action: idx % 4 === 0 ? 'SitRaiseHand' : 'Sit',
               yaw: mySeat.yaw,
-              text: `${mySeat.label} · 雨天室内眼保健操与课间阅读`,
+              text: `${mySeat.label} · 雨天室内眼保健操与阅读`,
               instant: snapThis,
               seat: mySeat,
             });
           } else {
             const isEast = idx % 2 === 0;
-            const cx = isEast ? 27.2 : -27.2;
-            const cz = -22.5 + ((idx % 10) * 2.4);
+            const cx = isEast ? 29.2 : -28.0;
+            const cz = -20.5 + ((idx % 8) * 2.2);
             assignActorTarget(actor, cx, cz, {
               action: 'Talk',
               yaw: isEast ? -Math.PI / 2 : Math.PI / 2,
-              text: isEast ? '东翼风雨连廊 · 听雨读书交流' : '西翼风雨连廊 · 室内课间活动',
+              text: isEast ? '东翼风雨连廊 · 听雨读书交流' : '长元学斋檐廊 · 室内课间活动',
               instant: snapThis,
             });
           }
@@ -954,8 +973,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             instant: snapThis && idx < 22,
           });
         } else if (ev === 'morning_arrival') {
-          const destX = mySeat ? mySeat.x : (idx % 2 === 0 ? -33.5 : 33.5);
-          const destZ = mySeat ? mySeat.z : -11.0;
+          const destX = mySeat ? mySeat.x : (idx % 2 === 0 ? -33.5 : 35.5);
+          const destZ = mySeat ? mySeat.z : -14.0;
           if (instant && !snapThis) {
             const mx = (idx % 5 - 2) * 1.3;
             const mz = 53.0 - (idx % 7) * 5.2;
@@ -971,15 +990,15 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         } else if (ev === 'recess') {
           if (idx < 8) {
             const a = (idx / 8) * Math.PI * 2;
-            const rx = -11.0 + Math.cos(a) * 22.0;
-            const rz = -49.0 + Math.sin(a) * 8.6;
-            assignActorTarget(actor, rx, rz, { action: 'Jog', yaw: a + Math.PI / 2, text: '行健空间红跑道大课间慢跑', instant: snapThis, jog: true });
+            const rx = -67.5 + Math.cos(a) * 13.8;
+            const rz = -46.5 + Math.sin(a) * 21.5;
+            assignActorTarget(actor, rx, rz, { action: 'Jog', yaw: a + Math.PI / 2, text: '西侧行健红跑道大课间慢跑', instant: snapThis, jog: true });
             actor.jogActive = true;
           } else if (idx < 14) {
             const k = idx - 8;
-            const bx = 33.5 + (k % 3) * 2.6;
-            const bz = -52.5 + Math.floor(k / 3) * 5.2;
-            assignActorTarget(actor, bx, bz, { action: 'Idle', yaw: k % 2 === 0 ? 0.6 : -2.2, text: '行健篮球场对抗训练', instant: snapThis });
+            const bx = -72.0 + (k % 3) * 5.5;
+            const bz = -15.5 + Math.floor(k / 3) * 6.5;
+            assignActorTarget(actor, bx, bz, { action: 'Idle', yaw: k % 2 === 0 ? 0.2 : 3.0, text: '西侧行健篮球场对抗训练', instant: snapThis });
           } else if (idx < 26) {
             const k = idx - 14;
             const col = k % 4;
@@ -998,8 +1017,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             assignActorTarget(actor, gx, gz, { action: 'Talk', yaw: idx * 0.9, text: '银杏庭院课间交流', instant: snapThis });
           }
         } else if (ev === 'night_quiet') {
-          if (idx < 4 && mySeat) {
-            assignActorTarget(actor, mySeat.x, mySeat.z, { action: 'Sit', yaw: mySeat.yaw, text: '书院晚间自主阅读', instant: true, seat: mySeat });
+          if (idx < 4 && mySeat && mySeat.room === 'library') {
+            assignActorTarget(actor, mySeat.x, mySeat.z, { action: 'Sit', yaw: mySeat.yaw, text: '平江书院晚间自主阅读', instant: true, seat: mySeat });
           } else {
             actor.rig.root.visible = false;
           }
@@ -1217,7 +1236,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       for (const a of actors) {
         if (a.era === currentEra && a.role === 'student' && !a.controlledByPlayer && a.room === room) {
           if (a.priority % 2 === 0) {
-            a.rig.playAction('RaiseHand', { timeScale: 1.0, fade: 0.25 });
+            const isSeated = a.state === 'sit' || a.goalAction === 'Sit' || !!a.seatId;
+            a.rig.playAction(isSeated ? 'SitRaiseHand' : 'RaiseHand', { timeScale: 1.0, fade: 0.25 });
             a.activityText = '认真听讲并举手互动！';
             a.meta.subtitle = a.activityText;
           }
@@ -1293,10 +1313,10 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           let rad = 0;
           if (Math.abs(px) <= 13.8 && pz <= -18.2 && pz >= -30.5) {
             cx = 0; cz = -23.5; rad = 34;
-          } else if (a.era === 'modern' && px >= 30.2 && px <= 40.5 && pz <= 3.0 && pz >= -25.0) {
-            cx = 35.0; cz = -11.0; rad = 32;
-          } else if (a.era === 'modern' && px <= -30.2 && px >= -40.5 && pz <= 3.0 && pz >= -25.0) {
-            cx = -35.0; cz = -11.0; rad = 32;
+          } else if (a.era === 'modern' && px >= 30.8 && px <= 41.6 && pz <= 3.0 && pz >= -25.0) {
+            cx = 36.0; cz = -11.0; rad = 34;
+          } else if (a.era === 'modern' && px <= -29.4 && px >= -38.8 && pz <= 1.2 && pz >= -23.0) {
+            cx = -34.0; cz = -11.0; rad = 34;
           } else if (a.era === 'ancient' && Math.abs(px) <= 10.5 && pz <= -44.2 && pz >= -53.2) {
             cx = 0; cz = -48.5; rad = 30;
           }
@@ -1321,10 +1341,10 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         if (a.jogActive && a.jogLoop !== null && (evId === 'recess' || evId === 'winter_run')) {
           a.jogPhase += dt * (0.12 + (a.jogLoop % 3) * 0.01);
           const ang = a.jogPhase * Math.PI * 2;
-          const rx = 22.0 + (a.jogLoop % 2) * 1.4;
-          const rz = 8.6 + (a.jogLoop % 2) * 0.9;
-          const nx = -11.0 + Math.cos(ang) * rx;
-          const nz = -49.0 + Math.sin(ang) * rz;
+          const rx = 13.8 + (a.jogLoop % 2) * 1.2;
+          const rz = 21.5 + (a.jogLoop % 2) * 1.1;
+          const nx = -67.5 + Math.cos(ang) * rx;
+          const nz = -46.5 + Math.sin(ang) * rz;
           const ty = Math.atan2(-Math.sin(ang) * rx, Math.cos(ang) * rz);
           pos.set(nx, 0.02, nz);
           a.rig.root.rotation.y = ty;
@@ -1390,6 +1410,29 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
             const actualStep = Math.hypot(pos.x - prevX, pos.z - prevZ);
             const actualSpd = actualStep / Math.max(0.004, dt);
+
+            if (actualSpd < 0.25) {
+              a.stuckTime = (a.stuckTime || 0) + dt;
+              if (a.stuckTime > 1.2 && a.path.length > 1) {
+                a.path.shift();
+                a.stuckTime = 0;
+              } else if (a.stuckTime > 2.4) {
+                const fin = resolveWalkCollision(tgt.x, tgt.z, a.era, true, {
+                  exemptSeatId: a.targetSeat?.id || null,
+                });
+                pos.set(fin.x, sampleGroundFast(fin.x, fin.z, a.era).y, fin.z);
+                a.path = [];
+                a.velX = 0;
+                a.velZ = 0;
+                a.stuckTime = 0;
+                a.state = a.goalAction.toLowerCase();
+                a.rig.contactShadow.visible = a.goalAction !== 'Sit';
+                a.rig.playAction(a.goalAction, { fade: 0.22 });
+                continue;
+              }
+            } else {
+              a.stuckTime = 0;
+            }
 
             const ty = Math.atan2(avoid.vx, avoid.vz);
             const diff = Math.atan2(Math.sin(ty - a.rig.root.rotation.y), Math.cos(ty - a.rig.root.rotation.y));

@@ -1,0 +1,79 @@
+# Modern Suzhou Campus Buildings INSIDE Expanded Perimeter Walls
+# 3 Protected Buckets: bldg/teaching_hall, bldg/gymnasium, bldg/rain_corridor
+# Z-up, meters. Clean non-overlapping geometry with zero AO artifacts.
+
+# ==================== 1. 3-STORY SUZHOU TEACHING BUILDING (bldg/teaching_hall, 32m x 11m x 10.8m) ====================
+th_plinth = box(32.6, 11.6, 0.50, at=(0, 0, 0.25))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("bldg/teaching_hall")
+th_body = box(31.8, 10.8, 10.2, at=(0, 0, 5.60))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/teaching_hall")
+
+# Clean stepped Matouqiang end gables
+def th_gable(xp) = box(0.42, 11.2, 10.8, at=(xp, 0, 5.90))
+  | add(box(0.42, 7.6, 1.30, at=(xp, 0, 11.95)))
+  | add(box(0.42, 4.0, 1.20, at=(xp, 0, 13.20)))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84)
+th_gable_w = th_gable(-16.12) | group("bldg/teaching_hall")
+th_gable_e = th_gable(16.12) | group("bldg/teaching_hall")
+_th_cap = box(0.62, 11.4, 0.20, at=(-16.12, 0, 11.40))
+  | add(box(0.62, 7.8, 0.20, at=(-16.12, 0, 12.68)))
+  | add(box(0.62, 4.2, 0.20, at=(-16.12, 0, 13.88)))
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
+th_cap_w = _th_cap | group("bldg/teaching_hall")
+th_cap_e = _th_cap | mirror(x) | group("bldg/teaching_hall")
+
+# Cornice bands & Recessed Window Bays (3 floors x 6 bays front & back)
+th_c1 = box(32.2, 11.2, 0.18, at=(0, 0, 3.85)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("bldg/teaching_hall")
+th_c2 = box(32.2, 11.2, 0.18, at=(0, 0, 7.25)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("bldg/teaching_hall")
+
+_th_win = box(3.4, 0.08, 1.95) | mat("reflective_glass", color=(0.24, 0.36, 0.46), metallic=0.20, roughness=0.07)
+_th_frm = box(3.6, 0.14, 2.10) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+th_win_f1 = inst(_th_win, at=[(-12.5 + ix*5.0, -5.44, 2.1) for ix in range(6)], group="bldg/teaching_hall", name="thwf1")
+th_win_f2 = inst(_th_win, at=[(-12.5 + ix*5.0, -5.44, 5.5) for ix in range(6)], group="bldg/teaching_hall", name="thwf2")
+th_win_f3 = inst(_th_win, at=[(-12.5 + ix*5.0, -5.44, 8.9) for ix in range(6)], group="bldg/teaching_hall", name="thwf3")
+th_win_b1 = inst(_th_win, at=[(-12.5 + ix*5.0, 5.44, 2.1) for ix in range(6)], group="bldg/teaching_hall", name="thwb1")
+th_win_b2 = inst(_th_win, at=[(-12.5 + ix*5.0, 5.44, 5.5) for ix in range(6)], group="bldg/teaching_hall", name="thwb2")
+th_win_b3 = inst(_th_win, at=[(-12.5 + ix*5.0, 5.44, 8.9) for ix in range(6)], group="bldg/teaching_hall", name="thwb3")
+th_frm_f1 = inst(_th_frm, at=[(-12.5 + ix*5.0, -5.41, 2.1) for ix in range(6)], group="bldg/teaching_hall", name="thff1")
+th_frm_f2 = inst(_th_frm, at=[(-12.5 + ix*5.0, -5.41, 5.5) for ix in range(6)], group="bldg/teaching_hall", name="thff2")
+th_frm_f3 = inst(_th_frm, at=[(-12.5 + ix*5.0, -5.41, 8.9) for ix in range(6)], group="bldg/teaching_hall", name="thff3")
+th_frm_b1 = inst(_th_frm, at=[(-12.5 + ix*5.0, 5.41, 2.1) for ix in range(6)], group="bldg/teaching_hall", name="thfb1")
+th_frm_b2 = inst(_th_frm, at=[(-12.5 + ix*5.0, 5.41, 5.5) for ix in range(6)], group="bldg/teaching_hall", name="thfb2")
+th_frm_b3 = inst(_th_frm, at=[(-12.5 + ix*5.0, 5.41, 8.9) for ix in range(6)], group="bldg/teaching_hall", name="thfb3")
+
+# Front Entrance Canopy
+th_porch = box(5.4, 2.4, 0.24, at=(0, -6.5, 3.65)) | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36) | group("bldg/teaching_hall")
+th_porch_cols = inst(box(0.24, 0.24, 3.20, z0=0.50) | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36), at=[(-2.3, -7.4, 0), (2.3, -7.4, 0)], group="bldg/teaching_hall", name="thpc")
+
+def p2(u) = u * u
+th_roof_s = sheet([[(-15.9 + ix*(31.8/8.0), -(iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/teaching_hall")
+th_roof_n = sheet([[(-15.9 + ix*(31.8/8.0), (iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/teaching_hall")
+th_ridge = box(31.8, 0.34, 0.30, at=(0, 0, 13.80)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/teaching_hall")
+
+# ==================== 2. INDOOR GYMNASIUM (bldg/gymnasium, 34m x 16m x 9.5m) ====================
+gym_plinth = box(34.8, 16.8, 0.45, at=(0, 0, 0.225))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("bldg/gymnasium")
+gym_body = box(34.0, 16.0, 7.2, at=(0, 0, 4.05))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("bldg/gymnasium")
+gym_clerestory = box(28.0, 16.16, 1.4, at=(0, 0, 6.2))
+  | mat("reflective_glass", color=(0.28, 0.40, 0.50), metallic=0.22, roughness=0.08) | group("bldg/gymnasium")
+gym_fins = inst(box(0.18, 0.40, 6.6) | mat("timber_louver", color=(0.58, 0.36, 0.20), roughness=0.52), at=[(-14.0 + i*3.5, -8.15, 3.85) for i in range(9)], group="bldg/gymnasium", name="gymf")
+gym_roof_s = sheet([[(-17.4 + ix*(34.8/8.0), -(iy/3.0)*8.8, 10.4 - 2.75*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/gymnasium")
+gym_roof_n = sheet([[(-17.4 + ix*(34.8/8.0), (iy/3.0)*8.8, 10.4 - 2.75*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/gymnasium")
+gym_ridge = box(34.6, 0.42, 0.36, at=(0, 0, 10.52)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/gymnasium")
+
+# ==================== 3. WIND-AND-RAIN CORRIDOR MODULE (bldg/rain_corridor, 18m x 3.0m) ====================
+rc_deck = box(18.0, 2.8, 0.14, at=(0, 0, 0.07))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("bldg/rain_corridor")
+_rc_post = box(0.20, 0.20, 3.05, z0=0.14) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.68, roughness=0.38)
+rc_posts_s = inst(_rc_post, at=[(-8.0 + i*4.0, -1.15, 0) for i in range(5)], group="bldg/rain_corridor", name="rcps")
+rc_posts_n = inst(_rc_post, at=[(-8.0 + i*4.0, 1.15, 0) for i in range(5)], group="bldg/rain_corridor", name="rcpn")
+rc_roof_s = sheet([[(-9.2 + ix*(18.4/4.0), -(iy/2.0)*1.7, 3.85 - 0.62*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
+rc_roof_n = sheet([[(-9.2 + ix*(18.4/4.0), (iy/2.0)*1.7, 3.85 - 0.62*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
+rc_ridge = box(18.2, 0.24, 0.22, at=(0, 0, 3.92)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/rain_corridor")

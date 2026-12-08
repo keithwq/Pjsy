@@ -61,11 +61,11 @@ export function createAtmosphereSystem(scene) {
 
   // 1c. Winter Snow Particles (260 Instanced Soft Flakes = 1 Draw Call)
   const SNOW_COUNT = 260;
-  const snowGeo = new THREE.PlaneGeometry(0.11, 0.11);
+  const snowGeo = new THREE.PlaneGeometry(0.16, 0.16);
   const snowMat = new THREE.MeshBasicMaterial({
     color: 0xf4f8ff,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.88,
     side: THREE.DoubleSide,
     depthWrite: false,
   });
@@ -74,10 +74,10 @@ export function createAtmosphereSystem(scene) {
   snowInst.visible = false;
   scene.add(snowInst);
   const snowDrops = Array.from({ length: SNOW_COUNT }, () => ({
-    ox: (Math.random() - 0.5) * 64,
-    y: Math.random() * 22,
-    oz: (Math.random() - 0.5) * 64,
-    spd: 1.4 + Math.random() * 1.1,
+    ox: -12 + (Math.random() - 0.5) * 110,
+    y: Math.random() * 24,
+    oz: -18 + (Math.random() - 0.5) * 110,
+    spd: 1.5 + Math.random() * 1.2,
     phase: Math.random() * Math.PI * 2,
   }));
 

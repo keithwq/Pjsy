@@ -224,12 +224,12 @@ export function initHud({
       eraBadge.textContent = '当代 · 2026';
       eraTitle.textContent = '苏州市平江实验学校';
       eraSubtitle.textContent = '干将东路518号 · 长洲县学旧址 · 一体两翼五空间';
-      if (vpBtnCls) vpBtnCls.textContent = '五(2)班教室';
+      if (vpBtnCls) vpBtnCls.textContent = '六(5)班(2F)';
       if (vpBtnLib) vpBtnLib.textContent = '平江书院';
       if (vpBtnCy) vpBtnCy.textContent = '长元学斋';
       if (vpBtnGate) vpBtnGate.textContent = '南门 · 接送区';
       if (vpBtnNorth) vpBtnNorth.textContent = '行健操场';
-      if (popBtnCls) popBtnCls.textContent = '五(2)班教室';
+      if (popBtnCls) popBtnCls.textContent = '六(5)班(2F)';
       if (popBtnLib) popBtnLib.textContent = '平江书院内';
       if (popBtnCy) popBtnCy.textContent = '长元学斋内';
       if (popBtnGate) popBtnGate.textContent = '门外接送区';

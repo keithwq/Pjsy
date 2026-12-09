@@ -1,19 +1,32 @@
-# West Sports Track Auxiliary Pavilion (操场西侧体育器材与主席台辅助配房)
-# Matches Esri Zoom-19 aerial dark-roof rectangular building along the NW edge of the 200m track.
-# Z-up, meters. 8.0m (X) x 16.0m (Y) x 5.2m (Z).
+# West Sports Track Auxiliary Pavilion — Walkable PE Room & Equipment Store (行健体育室与器材库)
+# Z-up, meters. 8.0m (X) x 16.0m (Y) x 5.2m (Z). Mounted at (-72.4, 0, -56.0) with scale.x = 0.84.
+# World mapping: World X = -72.4 + 0.84*x_f, World Y = z_f, World Z = -56.0 - y_f.
+# Upgraded: Hollow walkable interior with open 3.2m East double entrance facing the 200m track,
+# ball carts (basketballs/footballs), ping-pong table, gym mats, vaulting box, hurdles,
+# PE fitness tester, sports trophy cabinet, PE teacher desk & bright ceiling LED bars!
 
 sa_plinth = box(8.6, 16.6, 0.38, at=(0, 0, 0.19))
   | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("sannex/base")
-sa_body = box(7.8, 15.8, 3.65, at=(0, 0, 2.205))
-  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_floor = box(7.4, 15.4, 0.04, at=(0, 0, 0.40))
+  | mat("oak_floor", color=(0.74, 0.58, 0.38), roughness=0.44) | group("sannex/base")
+
+# Hollow Perimeter Walls (open 3.2m East doorway at y_f in [-1.6, +1.6]!)
+sa_wall_w = box(0.32, 15.8, 3.65, at=(-3.74, 0, 2.205)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_wall_s = box(7.8, 0.32, 3.65, at=(0, -7.74, 2.205)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_wall_n = box(7.8, 0.32, 3.65, at=(0, 7.74, 2.205)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_wall_es = box(0.30, 6.2, 3.65, at=(3.75, -4.70, 2.205)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_wall_en = box(0.30, 6.2, 3.65, at=(3.75, 4.70, 2.205)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_header_e = box(0.32, 3.4, 0.92, at=(3.75, 0.0, 3.57)) | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_ceiling = box(7.6, 15.6, 0.14, at=(0, 0, 3.96)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.86) | group("sannex/walls")
+
 sa_eave_band = box(8.2, 16.2, 0.18, at=(0, 0, 3.98))
   | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36) | group("sannex/walls")
 
-# East-Facing Trackside Windows & Equipment Doors
-_sa_win = box(0.10, 2.6, 1.75) | mat("reflective_glass", color=(0.20, 0.30, 0.40), metallic=0.22, roughness=0.08)
-_sa_frm = box(0.16, 2.75, 1.90) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.68, roughness=0.35)
-sa_wins = inst(_sa_win, at=[(3.92, -5.2 + i*3.45, 2.15) for i in range(4)], group="sannex/windows", name="saw")
-sa_frms = inst(_sa_frm, at=[(3.89, -5.2 + i*3.45, 2.15) for i in range(4)], group="sannex/windows", name="saf")
+# East-Facing Semi-Transparent Trackside Windows flanking the Open Central Entrance
+_sa_win = box(0.08, 2.4, 1.70) | mat("reflective_glass", color=(0.64, 0.80, 0.88), alpha=0.32, metallic=0.14, roughness=0.07)
+_sa_frm = box(0.16, 2.55, 1.85) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.68, roughness=0.35)
+sa_wins = inst(_sa_win, at=[(3.92, -5.0, 2.15), (3.92, 5.0, 2.15)], group="sannex/windows", name="saw")
+sa_frms = inst(_sa_frm, at=[(3.89, -5.0, 2.15), (3.89, 5.0, 2.15)], group="sannex/windows", name="saf")
 
 # Trackside Shade Canopy on East Side
 sa_canopy = box(1.8, 15.4, 0.16, at=(4.75, 0, 3.55))
@@ -28,3 +41,79 @@ sa_roof_e = sheet([[( ((ix/3.0)*4.4), -8.3 + iy*(16.6/4.0), 5.35 - 1.35*(ix/3.0)
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("sannex/roof")
 sa_ridge = box(0.28, 16.5, 0.22, at=(0, 0, 5.44))
   | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("sannex/roof")
+
+# ==================== PROTECTED INTERIOR BUCKET (sannex_in): PE ROOM & EQUIPMENT STORE ====================
+# 1) Standard Table-Tennis Table (乒乓球台, North-Center y_f = 3.2)
+tt_top = box(1.52, 2.74, 0.06, at=(0.4, 3.2, 1.18))
+  | mat("cloth_indigo", color=(0.12, 0.30, 0.56), roughness=0.45) | group("sannex_in/equip")
+tt_net = box(1.66, 0.03, 0.16, at=(0.4, 3.2, 1.29))
+  | mat("shirt_white", color=(0.94, 0.94, 0.94), roughness=0.72) | group("sannex_in/equip")
+tt_legs = box(0.08, 0.08, 0.76, at=(-0.22, 2.1, 0.78))
+  | add(box(0.08, 0.08, 0.76, at=(1.02, 2.1, 0.78)))
+  | add(box(0.08, 0.08, 0.76, at=(-0.22, 4.3, 0.78)))
+  | add(box(0.08, 0.08, 0.76, at=(1.02, 4.3, 0.78)))
+  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.68, roughness=0.36) | group("sannex_in/equip")
+
+# 2) Metal Ball Storage Racks (篮球/足球球车架, West Wall North y_f = 2.6 & 5.2) + Balls!
+_ball_rack = box(0.68, 1.80, 0.06, z0=0.58)
+  | add(box(0.68, 1.80, 0.06, z0=1.18))
+  | add(box(0.68, 1.80, 0.06, z0=1.78))
+  | add(box(0.05, 0.05, 1.44, at=(-0.30, -0.86, 1.14)))
+  | add(box(0.05, 0.05, 1.44, at=(0.30, -0.86, 1.14)))
+  | add(box(0.05, 0.05, 1.44, at=(-0.30, 0.86, 1.14)))
+  | add(box(0.05, 0.05, 1.44, at=(0.30, 0.86, 1.14)))
+  | mat("brushed_steel", color=(0.68, 0.72, 0.76), metallic=0.80, roughness=0.32)
+ball_racks = inst(_ball_rack, at=[(-2.95, 2.6, 0), (-2.95, 5.2, 0)], group="sannex_in/equip", name="sbrk")
+
+_bball = sphere(0.14) | mat("carved_lacquer_red", color=(0.76, 0.34, 0.12), roughness=0.62)
+bballs_1 = inst(_bball, at=[(-2.95, 2.0 + i*0.38, 1.34) for i in range(4)], group="sannex_in/equip", name="sbb1")
+bballs_2 = inst(_bball, at=[(-2.95, 2.0 + i*0.38, 1.94) for i in range(4)], group="sannex_in/equip", name="sbb2")
+_fball = sphere(0.13) | mat("shirt_white", color=(0.94, 0.94, 0.92), roughness=0.58)
+fballs_1 = inst(_fball, at=[(-2.95, 4.6 + i*0.38, 1.34) for i in range(4)], group="sannex_in/equip", name="sfb1")
+fballs_2 = inst(_fball, at=[(-2.95, 4.6 + i*0.38, 1.94) for i in range(4)], group="sannex_in/equip", name="sfb2")
+
+# 3) Stacked Gymnastics Mats (体操垫摞) & Vaulting Box (木质跳箱) + Track Hurdles (跨栏架)
+gym_mats = box(1.25, 2.10, 0.18, at=(-2.6, 6.4, 0.50))
+  | add(box(1.25, 2.10, 0.18, at=(-2.6, 6.4, 0.69)))
+  | add(box(1.25, 2.10, 0.18, at=(-2.6, 6.4, 0.88)))
+  | mat("cloth_indigo", color=(0.18, 0.44, 0.62), roughness=0.78) | group("sannex_in/equip")
+
+vault_box = loft([
+  (0.42, [(-0.48, -0.68), (0.48, -0.68), (0.48, 0.68), (-0.48, 0.68)]),
+  (1.42, [(-0.32, -0.52), (0.32, -0.52), (0.32, 0.52), (-0.32, 0.52)])
+]) | move(1.4, 6.4, 0) | mat("timber_louver", color=(0.68, 0.50, 0.28), roughness=0.50) | group("sannex_in/equip")
+vault_pad = box(0.68, 1.08, 0.14, at=(1.4, 6.4, 1.48)) | mat("carved_lacquer_red", color=(0.62, 0.18, 0.14), roughness=0.68) | group("sannex_in/equip")
+
+_hurdle = box(0.95, 0.08, 0.10, at=(0, 0, 1.18))
+  | add(box(0.06, 0.06, 0.76, at=(-0.44, 0, 0.80)))
+  | add(box(0.06, 0.06, 0.76, at=(0.44, 0, 0.80)))
+  | add(box(0.08, 0.56, 0.06, at=(-0.44, 0.22, 0.45)))
+  | add(box(0.08, 0.56, 0.06, at=(0.44, 0.22, 0.45)))
+  | mat("brushed_steel", color=(0.76, 0.78, 0.82), metallic=0.78, roughness=0.32)
+hurdles = inst(_hurdle, at=[(-1.8, -0.6, 0), (-1.8, -1.2, 0)], group="sannex_in/equip", name="shrd")
+
+# 4) South Half: PE Teacher Office Desk, Physical Fitness Tester (身高体重体测仪) & Sports Trophy Cabinet!
+pe_desk = box(1.55, 0.78, 0.06, at=(-1.8, -4.6, 1.16))
+  | add(box(0.08, 0.68, 0.74, at=(-2.48, -4.6, 0.78)))
+  | add(box(0.08, 0.68, 0.74, at=(-1.12, -4.6, 0.78)))
+  | mat("timber_louver", color=(0.56, 0.38, 0.22), roughness=0.48) | group("sannex_in/office")
+pe_chair = box(0.46, 0.46, 0.06, at=(-1.8, -5.32, 0.86))
+  | add(box(0.46, 0.06, 0.48, at=(-1.8, -5.54, 1.12)))
+  | add(cyl(0.04, 0.44, segs=8, at=(-1.8, -5.32, 0.62)))
+  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.60, roughness=0.38) | group("sannex_in/office")
+
+# Height & Weight PE Fitness Tester (体测仪)
+fitness_tester = box(0.54, 0.64, 0.10, at=(1.8, -4.4, 0.46))
+  | add(box(0.10, 0.10, 2.05, at=(1.8, -4.68, 1.48)))
+  | add(box(0.32, 0.26, 0.10, at=(1.8, -4.52, 2.25)))
+  | mat("brushed_steel", color=(0.76, 0.78, 0.82), metallic=0.72, roughness=0.30) | group("sannex_in/office")
+
+# Sports Honor & Trophy Showcase along South Wall (运动会奖杯荣誉柜)
+trophy_cab = box(2.6, 0.56, 0.90, at=(0.2, -7.1, 0.86)) | mat("aged_timber", color=(0.34, 0.19, 0.11), roughness=0.46) | group("sannex_in/office")
+trophy_glass = box(2.5, 0.50, 1.25, at=(0.2, -7.1, 1.94)) | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.34, metallic=0.10, roughness=0.06) | group("sannex_in/office")
+_cup = cyl(0.08, 0.14, segs=10, z0=1.34) | add(cone(0.05, 0.13, 0.22, segs=10, z0=1.48)) | mat("gold_ornament", color=(0.86, 0.69, 0.26), metallic=0.84, roughness=0.28)
+pe_cups = inst(_cup, at=[(-0.5, -7.1, 0), (0.2, -7.1, 0), (0.9, -7.1, 0)], group="sannex_in/office", name="scup")
+
+# Bright Industrial Ceiling LED Strips inside PE Room
+_sa_led = box(0.45, 2.4, 0.05, z0=3.86) | mat("classroom_interior", color=(0.98, 0.97, 0.92), emissive=(1.0, 0.96, 0.88), emissive_strength=1.7)
+sa_leds = inst(_sa_led, at=[(-1.4, -4.4, 0), (1.4, -4.4, 0), (-1.4, 0.0, 0), (1.4, 0.0, 0), (-1.4, 4.4, 0), (1.4, 4.4, 0)], group="sannex_in/lights", name="sled")

@@ -196,7 +196,7 @@ export const LANDMARK_META = [
     era: 'modern',
     position: [52, 6.0, -28.0],
     subtitle: '今 · 古银杏带以东五进苏式书院合院教学楼群',
-    description: '西侧临古银杏林带为一楼可步入的「平江书院」阅览大厅与「五(2)班」智慧教室，向东延展五排东西向黛瓦教学楼与四进江南绿化合院。',
+    description: '西侧临古银杏林带为一楼可步入的「平江书院」阅览大厅与国学研习堂；紧邻东侧「润德教学楼」步上二楼左手边即为主角教室「六(5)班」智慧教室。',
   },
   {
     id: 'changyuan_pavilion',
@@ -618,7 +618,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       if (!o.isMesh || o.isInstancedMesh) return;
       let cur = o;
       while (cur && cur !== root) {
-        if (/interior|wing_classroom|wing_library|changyuan_in/i.test(cur.name || '')) return;
+        if (/interior|wing_classroom|wing_library|changyuan_in|sannex_in|campus_in|runde_in/i.test(cur.name || '')) return;
         cur = cur.parent;
       }
       registerOccluderMesh(o, bucket);
@@ -635,6 +635,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     'modern_east_connector',
     'modern_sports_annex',
     'modern_campus_buildings',
+    'modern_runde_hall',
     'modern_campus_props',
     'prop_ebike',
   ];
@@ -701,9 +702,11 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   const interiorZones = [];
   let dachengIntMounted = false;
   let modernWingIntMounted = false;
+  let modernCampusIntMounted = false;
   let minglunIntMounted = false;
   let dachengIntPromise = null;
   let modernWingIntPromise = null;
+  let modernCampusIntPromise = null;
   let minglunIntPromise = null;
 
   async function ensureDachengInterior() {
@@ -719,40 +722,65 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         if (ancientShrine) {
           ancientShrine.position.set(0, 0, -18.0);
           ancientGroup.add(ancientShrine);
-          const coupletL = createCulturalArtworkMesh('couplet', 0.32, 2.6, { title: '德侔天地道冠古今' });
+          const coupletL = createCulturalArtworkMesh('couplet', 0.32, 2.6, { title: '道冠百王师表万代' });
           coupletL.position.set(-1.95, 3.85, -28.04);
-          const coupletR = createCulturalArtworkMesh('couplet', 0.32, 2.6, { title: '删述六经垂宪万世' });
+          const coupletR = createCulturalArtworkMesh('couplet', 0.32, 2.6, { title: '德参天地教泽群伦' });
           coupletR.position.set(1.95, 3.85, -28.04);
           ancientGroup.add(coupletL, coupletR);
 
           const shrineBatch = createPlaqueBatchBuilder();
-          shrineBatch.add('先师庙', 3.4, 1.05, 'ancient_gold', { pos: [0, 5.45, -28.55] });
-          shrineBatch.add('万世师表', 2.4, 0.72, 'ancient_gold', { pos: [0, 4.75, -28.08] });
-          for (const [label, sx] of [['复圣颜子', -6.45], ['宗圣曾子', -5.15], ['述圣子思子', 5.15], ['亚圣孟子', 6.45]]) {
-            shrineBatch.add(label, 0.34, 0.78, 'ancient_gold', { pos: [sx, 2.86, -28.68] });
-          }
+          // Authentic Ming Jiajing (1541) 先师庙 plaque flush on front canopy cornice (removed anachronistic 1684 Qing Kangxi plaque!)
+          shrineBatch.add('先师庙', 3.4, 0.92, 'ancient_gold', { pos: [0, 6.26, -27.90] });
+          // Authentic Four Correlates (四配 — 东西相向: East +X faces West = 颜子/子思子; West -X faces East = 曾子/孟子!)
+          shrineBatch.add('复圣颜子', 0.34, 0.84, 'ancient_gold', { pos: [5.40, 2.94, -28.85], rotY: -Math.PI / 2 });
+          shrineBatch.add('述圣子思子', 0.34, 0.84, 'ancient_gold', { pos: [5.40, 2.94, -27.15], rotY: -Math.PI / 2 });
+          shrineBatch.add('宗圣曾子', 0.34, 0.84, 'ancient_gold', { pos: [-5.40, 2.94, -28.85], rotY: Math.PI / 2 });
+          shrineBatch.add('亚圣孟子', 0.34, 0.84, 'ancient_gold', { pos: [-5.40, 2.94, -27.15], rotY: Math.PI / 2 });
+          // Authentic Ming Ten Savants (十哲 — East 5 & West 5 flanking altars facing inward!)
+          const eastFive = ['先贤闵子损', '先贤冉子雍', '先贤端木子赐', '先贤仲子由', '先贤卜子商'];
+          const westFive = ['先贤冉子耕', '先贤宰予', '先贤冉子求', '先贤言子偃', '先贤颛孙子师'];
+          eastFive.forEach((lbl, idx) => {
+            shrineBatch.add(lbl, 0.26, 0.68, 'ancient_gold', { pos: [13.60, 2.78, -20.8 - idx * 1.5], rotY: -Math.PI / 2 });
+          });
+          westFive.forEach((lbl, idx) => {
+            shrineBatch.add(lbl, 0.26, 0.68, 'ancient_gold', { pos: [-13.60, 2.78, -20.8 - idx * 1.5], rotY: Math.PI / 2 });
+          });
           shrineBatch.add('至圣先师孔子神位', 0.80, 1.52, 'ancient_gold', { pos: [0, 3.30, -28.94] });
           const shrinePlaquesMesh = shrineBatch.build();
           ancientGroup.add(shrinePlaquesMesh);
 
-          const confuciusHit = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.56), hiddenProxyMat);
+          const confuciusHit = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.8), hiddenProxyMat);
           confuciusHit.position.set(0, 3.30, -28.94);
           ancientGroup.add(confuciusHit);
           tagInteractable(confuciusHit, {
-            name: '至圣先师孔子神位（明嘉靖礼制）',
-            role: '明代祭孔礼器神龛',
+            name: '至圣先师孔子神位 · 四配十哲（明嘉靖礼制）',
+            role: '明代先师庙正位神龛',
             era: 'ancient',
             isSmallPoi: true,
             position: [0, 3.30, -28.94],
-            subtitle: '明嘉靖九年(1530)正祀典 · 废塑像设木主',
-            description: '嘉靖九年世宗更定文庙祀典，孔子改称「至圣先师」，大成殿称「先师庙」，堂前陈设青铜鼎、笾豆、编钟与编磬。',
+            subtitle: '明嘉靖九年(1530)正祀典 · 罢塑像设木主 · 东配颜思、西配曾孟、东西十哲',
+            description: '遵明嘉靖正祀典，正殿称「先师庙」，中设「至圣先师孔子神位」木主，东配复圣颜子与述圣子思子、西配宗圣曾子与亚圣孟子（东西相向），两厢分列十哲从祀，供案陈设爵、笾豆、簠簋、帛篚与祝版。',
           });
+
+          const orchestraHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.4, 0.8), hiddenProxyMat);
+          orchestraHit.position.set(-4.8, 2.6, -23.2);
+          ancientGroup.add(orchestraHit);
+          tagInteractable(orchestraHit, {
+            name: '十六枚编钟编磬与明代八音雅乐',
+            role: '释奠礼乐器陈设',
+            era: 'ancient',
+            isSmallPoi: true,
+            position: [-4.8, 2.6, -23.2],
+            subtitle: '金声玉振 · 十六枚编钟、十六枚倨句玉磬、建鼓、柷敔与琴瑟',
+            description: '县学春秋释奠礼奏雅乐：西设十六枚青铜编钟与建鼓，东设十六枚折角L形玉编磬及起乐「柷」、止乐「敔」，堂前配古琴与大瑟，合称“八音克谐”。',
+          });
+
           interiorZones.push({
             era: 'ancient',
             x: 0,
             z: -23.5,
             radius: 34,
-            objects: [ancientShrine, shrinePlaquesMesh, coupletL, coupletR, confuciusHit],
+            objects: [ancientShrine, shrinePlaquesMesh, coupletL, coupletR, confuciusHit, orchestraHit],
           });
         }
 
@@ -761,44 +789,104 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
           modernGroup.add(modernMuseum);
           const boardL = createExhibitionBoardMesh(
             '长洲县学 · 八百年文脉源流',
-            ['• 1265年(南宋咸淳元年) 初创于苏州旧学前', '• 1541年(明嘉靖二十年) 御史舒汀迁建今址(新学前)', '• 1882年(清光绪八年) 重建现存七间大成殿木构'],
-            2.55, 1.95, 'museum'
+            ['• 1265年(南宋咸淳元年) 初创于苏州旧学前', '• 1541年(明嘉靖二十年) 御史舒汀迁建今址(新学前)', '• 1882年(清光绪八年) 重建现存七间扁作重檐大成殿'],
+            2.75, 2.00, 'museum'
           );
-          boardL.position.set(-3.2, 2.52, -18.0 - 10.64);
+          boardL.position.set(-3.5, 2.54, -28.68);
           modernGroup.add(boardL);
 
-          const pingjiangMap = createCulturalArtworkMesh('pingjiang_map', 3.0, 1.95);
-          pingjiangMap.position.set(0, 2.52, -28.64);
+          const pingjiangMap = createCulturalArtworkMesh('pingjiang_map', 2.75, 2.00);
+          pingjiangMap.position.set(0, 2.54, -28.68);
           modernGroup.add(pingjiangMap);
 
           const boardR = createExhibitionBoardMesh(
-            '苏州市平江实验学校 · 文化传承',
-            ['• 明代大画家文徵明早年曾入长洲县学为生员', '• 一体两翼五空间：平江书院、长元学斋、行健空间', '• 十八棵百年古银杏见证状元母校薪火相传'],
-            2.55, 1.95, 'museum'
+            '苏州市平江实验学校 · 古城保护',
+            ['• 严守文保北控50米红线与十八棵古银杏生态廊道', '• 一体两翼五空间：大成殿、平江书院、长元学斋、行健操场', '• 江南扁作抬梁架与重檐高窗作为古建筑保护活教材'],
+            2.75, 2.00, 'museum'
           );
-          boardR.position.set(3.2, 2.52, -18.0 - 10.64);
+          boardR.position.set(3.5, 2.54, -28.68);
           modernGroup.add(boardR);
+
+          // West & East Aisle Thematic Exhibition Walls (状元榜与尊师景墙 + 古城保护时间轴)
+          const zhuangyuanWall = createExhibitionBoardMesh(
+            '状元母校 · 历代状元与先师文化墙',
+            ['• 科举佳话：陆肯堂、陆润庠、张书勋等清代状元皆出长洲学宫', '• 校友星河：明代吴门宗师文徵明早年入县学，近代学者胡绳幼年就读于此', '• 尊师重教：开学“三礼”与跨泮桥入泮仪式薪火相传八百年'],
+            5.0, 2.05, 'museum'
+          );
+          zhuangyuanWall.position.set(-13.48, 2.56, -23.8);
+          zhuangyuanWall.rotation.y = Math.PI / 2;
+          modernGroup.add(zhuangyuanWall);
+
+          const timelineWall = createExhibitionBoardMesh(
+            '苏州古城保护展示 · 平江实验百年时间轴',
+            ['• 1229 南宋《平江图》定型“水陆并行、河街相邻”双棋盘格局', '• 1907 清末由长洲县学改办初等小学堂，开启现代新式教育', '• 2021 西区整治建成「长元学斋」江南文化传习中心与风雨连廊'],
+            5.0, 2.05, 'museum'
+          );
+          timelineWall.position.set(13.48, 2.56, -23.8);
+          timelineWall.rotation.y = -Math.PI / 2;
+          modernGroup.add(timelineWall);
 
           const vitrineBatch = createPlaqueBatchBuilder();
           for (const [txt, vx, vz] of [
-            ['明刊《长洲县志》', -7.2, -20.32],
-            ['明代青铜礼鼎', -7.2, -23.72],
-            ['大成殿木构沙盘', -7.2, -27.02],
-            ['文徵明行书卷轴', 7.2, -20.32],
-            ['南宋《平江图》拓片', 7.2, -23.72],
-            ['百年名校荣誉奖杯', 7.2, -27.02],
+            ['明刊《长洲县志》', -8.8, -20.12],
+            ['明代青铜礼鼎', -8.8, -23.32],
+            ['大成殿斗拱榫卯模型', -8.8, -26.52],
+            ['文徵明行书卷轴', 8.8, -20.12],
+            ['南宋《平江图》拓片', 8.8, -23.32],
+            ['百年状元母校奖杯', 8.8, -26.52],
           ]) {
             vitrineBatch.add(txt, 1.02, 0.26, 'modern_gold', { pos: [vx, 1.88, vz] });
           }
+          vitrineBatch.add('苏州古城与长洲县学立体沙盘', 1.68, 0.30, 'modern_gold', { pos: [0, 1.84, -22.14] });
           const vitrinePlaquesMesh = vitrineBatch.build();
           modernGroup.add(vitrinePlaquesMesh);
+
+          // Clickable Museum POI Hit Proxies (Sandtable, Pingjiang Map, Zhuangyuan Wall, Dougong Model)
+          const sandHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 2.4), hiddenProxyMat);
+          sandHit.position.set(0, 2.2, -23.4);
+          modernGroup.add(sandHit);
+          tagInteractable(sandHit, {
+            name: '苏州古城与长洲县学大型立体沙盘',
+            role: '古城保护展示馆核心展项',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [0, 2.3, -23.4],
+            subtitle: '苏州市古城保护展示馆 · 1:200 立体模型',
+            description: '微缩呈现干将河、平江河“水陆并行”古城肌理，以及大成殿中轴、半月泮池、东翼五进合院、西区长元学斋与北侧52米文保控建广场。',
+          });
+
+          const zyHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.1, 5.0), hiddenProxyMat);
+          zyHit.position.set(-13.45, 2.56, -23.8);
+          modernGroup.add(zyHit);
+          tagInteractable(zyHit, {
+            name: '“状元母校”历代状元与名人校友墙',
+            role: '平江实验学校校史馆展墙',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [-13.45, 2.56, -23.8],
+            subtitle: '陆肯堂 · 陆润庠 · 文徵明 · 胡绳',
+            description: '回顾长洲县学走出十余位状元及文徵明、胡绳等名家先贤的辉煌校史，展现尊师重教与吴门文脉传承。',
+          });
+
+          const dgHit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.6, 1.0), hiddenProxyMat);
+          dgHit.position.set(-8.8, 2.4, -27.0);
+          modernGroup.add(dgHit);
+          tagInteractable(dgHit, {
+            name: '大成殿江南扁作斗拱榫卯拆解模型',
+            role: '古建筑活教材展柜',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [-8.8, 2.4, -27.0],
+            subtitle: '清光绪八年扁作抬梁架与外檐桁间牌科',
+            description: '抬头即可观摩大成殿真实露明江南扁作七架梁、五架梁、瓜柱与重檐明层高窗，配合展柜拆解模型直观理解苏式大木营造技艺。',
+          });
 
           interiorZones.push({
             era: 'modern',
             x: 0,
             z: -23.5,
             radius: 34,
-            objects: [modernMuseum, boardL, pingjiangMap, boardR, vitrinePlaquesMesh],
+            objects: [modernMuseum, boardL, pingjiangMap, boardR, zhuangyuanWall, timelineWall, vitrinePlaquesMesh, sandHit, zyHit, dgHit],
           });
         }
       });
@@ -890,15 +978,29 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     // Reverse face: Heritage fair-faced concrete inscription ("長洲縣學")
     modernExtPlaques.add('長洲縣學', 8.3, 1.55, 'changzhou_concrete', { pos: [0, 1.48, 48.0 - 0.34], rotY: Math.PI });
 
-    // Dynamic LED display mounted on Changyuan Xuezhai's sculptural curved entrance wall (matches real photo!)
+    // Dynamic LED display mounted FLUSH on Changyuan Xuezhai's black LED frame (World Z = 39.5 + 1.8 = 41.30!)
     ledScreen = createDynamicLedMesh(2.85, 1.58);
-    ledScreen.mesh.position.set(-20.41, 1.25, 37.7);
+    ledScreen.mesh.position.set(-20.41, 1.25, 41.30);
     ledScreen.mesh.rotation.y = Math.PI / 2;
     ledScreen.update('苏州市平江实验学校欢迎您', '博学 · 笃行 · 尚美 · 致远');
     modernGroup.add(ledScreen.mesh);
 
     modernExtPlaques.add('护学通道', 1.04, 0.52, 'guard_blue', { pos: [11.2, 1.95, 48.0 + 1.86] });
+    modernExtPlaques.add('平江实验 · 门岗保安室', 2.25, 0.42, 'guard_blue', { pos: [-13.1, 2.52, 47.24] });
     modernExtPlaques.add('干将东路 · 姑苏区', 1.65, 0.46, 'guard_blue', { pos: [-24.0, 2.35, 60.2] });
+
+    const guardHit = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.4, 2.8), hiddenProxyMat);
+    guardHit.position.set(-13.1, 1.4, 45.7);
+    modernGroup.add(guardHit);
+    tagInteractable(guardHit, {
+      name: '南校门 · 护学门岗保安室',
+      role: '校园安防与出入口值守空间',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [-13.1, 1.5, 45.7],
+      subtitle: '可步入透明保安室 · 校园安防监控大屏与护学器械架',
+      description: '配备L型值班台、访客登记簿、校园视频监控大屏、防暴盾牌/钢叉架与电动伸缩门控制开关，早晚高峰联动护学岗值守。',
+    });
 
     // East Gate (东侧门 / 东南2门) at x=24.0, z=48.0 — batched into 3 Draw Calls (down from 5)
     const eastGateGroup = new THREE.Group();
@@ -932,7 +1034,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernGroup.add(eastGateGroup);
     modernExtPlaques.add('平江实验学校 · 东门', 1.6, 0.42, 'school_stele_front', { pos: [27.6, 1.65, 48.44] });
 
-    // 1. East Wing (36.0, 0, -11.0) + Changyuan North Wing (-35.5, 0, 21.0) batched into 1 InstancedMesh set (saves 8 Draw Calls!)
+    // 1. East Wing (36.0, -11.0) + Changyuan North Wing (-35.5, 21.0) + North Admin Wing (15.4, -94.0)
+    //    All 3 share ONE hollow-ground-floor modern_academic_wing InstancedMesh set!
     const wingProto = enhanceModelMaterials(glbCache.modern_academic_wing);
     const wingInsts = addInstancedPropBucket(
       modernGroup,
@@ -940,6 +1043,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       [
         [36.0, 0, -11.0, -Math.PI / 2, 1.0],
         [-35.5, 0, 21.0, 0, 1.0],
+        [15.4, 0, -94.0, 0, 1.0],
       ],
       { castShadow: true }
     );
@@ -948,9 +1052,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     }
     addLandmarkHitBox(modernGroup, 36.0, 5.5, -11.0, 16, 11, 32, LANDMARK_META[4]);
 
-    modernExtPlaques.add('平江书院（图书馆 · 音乐教室 · 教学区）', 4.6, 0.88, 'modern_gold', { pos: [26.9, 4.25, -11.0], rotY: -Math.PI / 2 });
-    modernExtPlaques.add('平江书院 · 图书馆', 1.45, 0.36, 'modern_gold', { pos: [31.1, 2.55, -7.8], rotY: -Math.PI / 2 });
-    modernExtPlaques.add('音乐教室 · 五(2)班教室', 1.55, 0.36, 'guard_blue', { pos: [31.1, 2.55, -14.2], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('平江书院（图书馆 · 阅览大厅 · 国学研习堂）', 4.8, 0.88, 'modern_gold', { pos: [26.9, 4.25, -11.0], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('平江书院 · 图书馆', 1.55, 0.36, 'modern_gold', { pos: [31.1, 2.55, -7.8], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('平江书院 · 国学研习堂', 1.65, 0.36, 'modern_gold', { pos: [31.1, 2.55, -14.2], rotY: -Math.PI / 2 });
     // 1:1 from real photo: White balcony parapet mottos in navy-blue calligraphy facing the East courtyard
     modernExtPlaques.add('教 风   —   怀 爱     务 实     精 进', 20.0, 1.05, 'balcony_motto', { pos: [30.72, 4.85, -11.0], rotY: -Math.PI / 2 });
     modernExtPlaques.add('文 明     奋 进     学 风 · 乐 学     勤 学 · 善 学', 20.0, 1.05, 'balcony_motto', { pos: [30.72, 7.65, -11.0], rotY: -Math.PI / 2 });
@@ -968,10 +1072,17 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('长元学斋', 5.2, 1.25, 'changyuan_sign', { pos: [-20.76, 5.85, 39.5], rotY: Math.PI / 2 });
     modernExtPlaques.add('长元学斋', 4.6, 1.10, 'changyuan_sign', { pos: [-33.0, 5.95, 44.36], rotY: 0 });
 
-    //    b) East-North Wing enclosing Changyuan central garden patio (-35.5, 0, 21.0) — instanced above!
+    //    b) East-North Wing enclosing Changyuan central garden patio (-35.5, 0, 21.0) — Walkable Music Room & Grade Teacher Offices!
     addLandmarkHitBox(modernGroup, -35.5, 5.5, 21.0, 29, 11, 11, LANDMARK_META[5]);
-    modernExtPlaques.add('长元北楼 · 艺术与综合教学楼', 3.8, 0.84, 'modern_gold', { pos: [-35.5, 4.15, 26.8], rotY: 0 });
+    modernExtPlaques.add('长元北楼 · 音乐教室 & 一至六年级教师办公室', 5.2, 0.84, 'modern_gold', { pos: [-35.5, 4.15, 26.8], rotY: 0 });
+    modernExtPlaques.add('专业音乐教室', 1.65, 0.36, 'modern_gold', { pos: [-39.2, 2.55, 25.82], rotY: 0 });
+    modernExtPlaques.add('各年级教师办公室', 1.75, 0.36, 'guard_blue', { pos: [-31.8, 2.55, 25.82], rotY: 0 });
     modernExtPlaques.add('长元北楼', 2.4, 0.72, 'modern_gold', { pos: [-35.5, 4.15, 15.2], rotY: Math.PI });
+    //    North Main Hall East Wing (15.4, 0, -94.0) — Walkable Principal's Office & Administrative Suite!
+    addLandmarkHitBox(modernGroup, 15.4, 5.5, -94.0, 29, 11, 11, LANDMARK_META[7]);
+    modernExtPlaques.add('启智行政楼 · 校长室 / 教导德育行政办公区', 5.4, 0.86, 'modern_gold', { pos: [15.4, 4.20, -88.2], rotY: 0 });
+    modernExtPlaques.add('校长办公室', 1.55, 0.36, 'modern_gold', { pos: [11.6, 2.55, -89.18], rotY: 0 });
+    modernExtPlaques.add('行政办公 · 校务会议室', 1.95, 0.36, 'guard_blue', { pos: [19.2, 2.55, -89.18], rotY: 0 });
 
     //    c) Newly Modeled West Courtyard Complex (-70.0, 0, 31.5) abutting Pingjiang Rd & Ganjiang Rd junction!
     const changyuanWest = enhanceModelMaterials(glbCache.modern_changyuan_west);
@@ -984,24 +1095,49 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('长元西院 · 地下入口', 2.6, 0.64, 'guard_blue', { pos: [-82.5, 3.65, 17.8], rotY: Math.PI });
 
     const changyuanIn = findGroupNode(changyuanRoot, 'changyuan_in');
-    const derunTitle = createExhibitionBoardMesh('长元学斋 · 德润报告厅', ['江南文化传习中心   美育与科创报告厅'], 4.8, 1.85, 'scroll_screen');
-    derunTitle.position.set(-22.2, 2.05, 39.5);
-    derunTitle.rotation.y = -Math.PI / 2;
-    const cyArtBoard = createExhibitionBoardMesh(
-      '江南文化传习室 · 书画音乐非遗',
-      ['• 书法与吴门山水研习长案', '• 民乐/古琴/苏绣非遗手工社团', '• 2021年苏州市平江实验学校西区新建投用'],
-      4.4, 1.72, 'museum'
+    // Massive 6.8m x 3.45m LED Main Screen mounted FLUSH on derun_screen_frame (World X=-21.48, Y=4.15, Z=39.5!)
+    const derunTitle = createExhibitionBoardMesh(
+      '苏州市平江实验学校 · 德润报告厅',
+      ['德润大成 · 智启未来   两层挑空二十排阶梯大报告厅', '平江教育集团教师发展大会 · 江南文化与古城保护学术讲堂'],
+      6.75, 3.40, 'scroll_screen'
     );
-    cyArtBoard.position.set(-43.8, 2.05, 39.5);
-    cyArtBoard.rotation.y = Math.PI / 2;
-    modernGroup.add(derunTitle, cyArtBoard);
+    derunTitle.position.set(-21.62, 4.15, 39.5);
+    derunTitle.rotation.y = -Math.PI / 2;
+    modernGroup.add(derunTitle);
+
+    // Clickable Changyuan Xuezhai Grand Derun Auditorium & West Courtyard POIs
+    const derunHit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.6, 7.0), hiddenProxyMat);
+    derunHit.position.set(-21.68, 4.15, 39.5);
+    modernGroup.add(derunHit);
+    tagInteractable(derunHit, {
+      name: '长元学斋 · 德润大报告厅（20排双层挑空）',
+      role: '全校大型多功能阶梯报告厅',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [-21.68, 4.15, 39.5],
+      subtitle: '两层通高7.1m · 实心20排200+席阶梯看台 · 巨幅主屏与声学木格栅',
+      description: '整栋双层挑空实心阶梯礼堂，共设20排200余席红绒软包礼堂座椅、中央红毯阶梯通道、巨幅高清LED屏、舞台灯光桁架与高空音控室，可承办全校及集团大会与文艺展演。',
+    });
+
+    const westCourtHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.4, 2.4), hiddenProxyMat);
+    westCourtHit.position.set(-69.5, 0.85, 31.5);
+    modernGroup.add(westCourtHit);
+    tagInteractable(westCourtHit, {
+      name: '长元西院 · 苏式镜面水景内庭院',
+      role: '开放式江南合院园林',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [-69.5, 0.85, 31.5],
+      subtitle: '穿过东侧二层连廊拱门即可步入',
+      description: '白墙黛瓦双合院围合而成的静谧苏式天井水院，点缀太湖峰石、修竹花坛与木质憩凳，与平江路历史街区气质一脉相承。',
+    });
 
     interiorZones.push({
       era: 'modern',
       x: -33.0,
       z: 39.5,
-      radius: 34,
-      objects: [changyuanIn, derunTitle, cyArtBoard].filter(Boolean),
+      radius: 38,
+      objects: [changyuanIn, derunTitle, derunHit].filter(Boolean),
     });
 
     // 3. Real-World Teaching Halls:
@@ -1015,15 +1151,13 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     if (thProto) {
       // [x, z, rotY, scaleX, scaleY, scaleZ, plaqueLabel, metaIdx]
       const teachingPlacements = [
-        // East Wing: 5 parallel Suzhou Daiwa rows enclosing 4 green courtyards
+        // East Wing: 4 instanced Suzhou Daiwa rows (2nd row 润德教学楼 at 64.5,-15.5 is now dedicated walkable 2F Class 6(5) hall!)
         [64.0,   7.5, 0, 1.12, 0.88, 0.96, '8号楼 · 东区南院', 4],
-        [64.5, -15.5, 0, 1.10, 0.94, 0.96, '润德教学楼', 4],
         [60.5, -39.5, 0, 1.34, 0.96, 1.00, '10号楼 · 信息科创楼', 4],
         [60.5, -65.5, 0, 1.34, 0.96, 1.00, '11号楼 · 云教室教研楼', 4],
         [60.5, -93.5, 0, 1.36, 0.96, 1.04, '崇文书院 · 东北合院', 4],
-        // North Main 54m Teaching Hall (two cleanly joined 26.8m bays at z = -94 behind the 52m north plaza!)
-        [-11.4, -94.0, 0, 0.84, 0.98, 1.02, '启智主教学楼（西）', 7],
-        [15.4,  -94.0, 0, 0.84, 0.98, 1.02, '启智主教学楼（东）', 7],
+        // North Main Teaching Hall West Wing (East Wing at +15.4 is now walkable Principal/Admin modern_academic_wing!)
+        [-12.6, -94.0, 0, 0.84, 0.98, 1.02, '启智主教学楼（西）', 7],
         // NW Wing immediately North of the 200m track
         [-56.0, -93.0, 0, 1.18, 0.92, 0.98, '行健体育馆 · 西北教学楼', 6],
       ];
@@ -1055,6 +1189,91 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       }
     }
 
+    // Dedicated Walkable 2-Story Runde Teaching Hall (润德教学楼 — right next door to Pingjiang Academy!)
+    // 1F Lobby + Climbable 1F->2F Staircase -> Turn Left on 2F into Flagship Grade 6 Class 5 Classroom (六(5)班)!
+    const rundeHall = enhanceModelMaterials(glbCache.modern_runde_hall);
+    rundeHall.position.set(64.5, 0, -15.5);
+    modernGroup.add(rundeHall);
+    tagInteractable(rundeHall, LANDMARK_META[4]);
+    registerOccluders(rundeHall, 'modern');
+    addLandmarkHitBox(modernGroup, 64.5, 6.0, -15.5, 35.0, 12.0, 11.0, LANDMARK_META[4]);
+
+    modernExtPlaques.add('润德教学楼（二楼左：六(5)班 · 右：六年级办公室）', 5.2, 0.82, 'modern_gold', { pos: [65.5, 4.18, -10.12] });
+    modernExtPlaques.add('← 左手边：六(5)班教室   |   右手边：六年级教师办公室 →', 4.4, 0.44, 'guard_blue', { pos: [65.5, 6.22, -20.42] });
+    modernExtPlaques.add('六(5)班', 0.96, 0.34, 'guard_blue', { pos: [61.8, 6.45, -18.38], rotY: Math.PI });
+    modernExtPlaques.add('六年级教师办公室', 1.48, 0.34, 'modern_gold', { pos: [69.3, 6.45, -18.38], rotY: Math.PI });
+
+    const cls65Board = createExhibitionBoardMesh(
+      '六(5)班 · 今日课题：寻访长洲县学与平江八百年文脉',
+      ['1. 语文王老师（班主任）主讲 · 润德楼二楼左手边六(5)班教室', '2. 数学李老师（副班主任）、英语朱老师同在二楼右手边办公室', '3. 博学笃行 · 尚美致远 — 珍惜小学毕业季美好时光'],
+      6.0, 1.68, 'blackboard'
+    );
+    cls65Board.position.set(47.64, 5.52, -14.3);
+    cls65Board.rotation.y = Math.PI / 2;
+
+    const cls65Motto = createPlaqueMesh('六(5)班 · 博学 · 笃行 · 尚美 · 致远', 4.4, 0.50, 'modern_gold');
+    cls65Motto.position.set(47.62, 6.76, -14.3);
+    cls65Motto.rotation.y = Math.PI / 2;
+
+    wallClock = createWallClockMesh(0.56);
+    wallClock.mesh.position.set(47.66, 6.68, -11.3);
+    wallClock.mesh.rotation.y = Math.PI / 2;
+
+    const cls65BackArt = createCulturalArtworkMesh('blackboard_art', 4.4, 1.62);
+    cls65BackArt.position.set(62.18, 5.55, -13.3);
+    cls65BackArt.rotation.y = -Math.PI / 2;
+
+    const cls65Timetable = createCulturalArtworkMesh('timetable_wall', 2.6, 1.72);
+    cls65Timetable.position.set(62.18, 5.55, -16.7);
+    cls65Timetable.rotation.y = -Math.PI / 2;
+
+    const g6OfficeBoard = createExhibitionBoardMesh(
+      '润德楼2F · 六年级教师办公室（六(5)班教研组）',
+      ['• 班主任 / 语文：王老师（上课时段于二楼左手边六(5)班讲台授课）', '• 副班主任 / 数学：李老师（工位备课、数学思维答疑与作业批改）', '• 英语学科：朱老师（英语口语情景教研与毕业季展示指导）'],
+      4.8, 1.68, 'museum'
+    );
+    g6OfficeBoard.position.set(68.86, 5.55, -14.3);
+    g6OfficeBoard.rotation.y = Math.PI / 2;
+
+    const g6DeskSigns = createPlaqueBatchBuilder();
+    g6DeskSigns.add('语文 · 王老师（班主任）', 1.15, 0.24, 'modern_gold', { pos: [72.9, 5.05, -14.52] });
+    g6DeskSigns.add('数学 · 李老师（副班主任）', 1.25, 0.24, 'guard_blue', { pos: [75.7, 5.05, -14.52] });
+    g6DeskSigns.add('英语 · 朱老师', 0.95, 0.24, 'guard_blue', { pos: [78.5, 5.05, -14.52] });
+    const g6DeskSignsMesh = g6DeskSigns.build();
+
+    const cls65Hit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 6.0), hiddenProxyMat);
+    cls65Hit.position.set(47.7, 5.52, -14.3);
+    const g6OffHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 4.8), hiddenProxyMat);
+    g6OffHit.position.set(68.9, 5.55, -14.3);
+    modernGroup.add(cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit);
+    tagInteractable(cls65Hit, {
+      name: '六(5)班智慧教室（润德楼二楼左手边）',
+      role: '核心主力教学教室',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [47.7, 5.52, -14.3],
+      subtitle: '班主任语文王老师主讲 · 一楼楼梯步升至二楼左转即达',
+      description: '十六席现代智慧课桌整齐面向西墙黑板与讲台，背后设六(5)班毕业季银杏黑板报与课程表墙，隔壁同层右手边即是王/李/朱三位老师的二楼办公室。',
+    });
+    tagInteractable(g6OffHit, {
+      name: '六年级教师办公室（润德楼二楼右手边）',
+      role: '王老师 / 李老师 / 朱老师 2F 办公区',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [68.9, 5.55, -14.3],
+      subtitle: '班主任语文王老师 · 副班主任数学李老师 · 英语朱老师',
+      description: '位于润德教学楼二楼楼梯右手边，与六(5)班教室同层相对；内设三位老师专属工位、集体备课长桌、档案柜与饮水机。',
+    });
+
+    const rundeIn = findGroupNode(rundeHall, 'runde_in');
+    interiorZones.push({
+      era: 'modern',
+      x: 64.5,
+      z: -15.5,
+      radius: 46,
+      objects: [rundeIn, cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit].filter(Boolean),
+    });
+
     // East Wing Two-Story Continuous Corridor Spine (x = 84.8, 4 instanced bays linking all 5 East rows!)
     const eastConnProto = enhanceModelMaterials(glbCache.modern_east_connector);
     addInstancedPropBucket(modernGroup, eastConnProto, [
@@ -1064,7 +1283,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       [84.8, 0, -78.0, 0, 1.0],
     ], { castShadow: true });
 
-    // West Trackside Auxiliary Sports Equipment Pavilion (-72.4, 0, -56.0)
+    // West Trackside Walkable PE Room & Sports Equipment Store (-72.4, 0, -56.0)
     const sportsAnnex = enhanceModelMaterials(glbCache.modern_sports_annex);
     sportsAnnex.position.set(-72.4, 0, -56.0);
     sportsAnnex.scale.set(0.84, 1.0, 1.0);
@@ -1072,7 +1291,38 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     tagInteractable(sportsAnnex, LANDMARK_META[6]);
     registerOccluders(sportsAnnex, 'modern');
     addLandmarkHitBox(modernGroup, -72.4, 2.8, -56.0, 7.2, 5.6, 16.4, LANDMARK_META[6], 'modern');
-    modernExtPlaques.add('行健体育器材室', 2.4, 0.56, 'guard_blue', { pos: [-68.9, 3.1, -56.0], rotY: Math.PI / 2 });
+    modernExtPlaques.add('行健体育室 · 体育器材库', 2.8, 0.56, 'guard_blue', { pos: [-69.1, 3.35, -56.0], rotY: Math.PI / 2 });
+
+    const peBoard = createExhibitionBoardMesh(
+      '行健体育室 · 器材管理与体质健康监测',
+      ['• 球类器材：篮球、足球、排球与标准室内乒乓球台', '• 田径体操：体操海绵垫、跳箱、跨栏架与体能训练器械', '• 体质监测：身高体重仪、肺活量测验与区运会荣誉奖杯柜'],
+      3.8, 1.55, 'museum'
+    );
+    peBoard.position.set(-75.28, 2.15, -56.0);
+    peBoard.rotation.y = Math.PI / 2;
+    modernGroup.add(peBoard);
+
+    const peHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 6.0), hiddenProxyMat);
+    peHit.position.set(-72.4, 1.6, -56.0);
+    modernGroup.add(peHit);
+    tagInteractable(peHit, {
+      name: '行健体育室与器材库（可步入）',
+      role: '体育教研与器材室',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [-72.4, 1.6, -56.0],
+      subtitle: '紧邻200m跑道 · 乒乓球台 / 球车 / 体操垫 / 体测仪 / 奖杯柜',
+      description: '敞开双开门面向西侧操场，室内分区存放篮足球车、体操垫、跳箱跨栏、乒乓球台，并设有体育教师办公桌、体质监测仪与区运动会奖杯荣誉柜。',
+    });
+
+    const sannexIn = findGroupNode(sportsAnnex, 'sannex_in');
+    interiorZones.push({
+      era: 'modern',
+      x: -72.4,
+      z: -56.0,
+      radius: 34,
+      objects: [sannexIn, peBoard, peHit].filter(Boolean),
+    });
 
     // Wind-and-Rain Corridors (新建380㎡风雨连廊 — Instanced!)
     if (rcProto) {
@@ -1203,38 +1453,176 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
           modernGroup.add(wingClassroom);
 
           const clsBoard = createExhibitionBoardMesh(
-            '今日课题：从明代长洲县学到平江实验',
-            ['1. 寻访1541年明嘉靖迁建「新学前」文脉源流', '2. 观察大成殿重檐歇山顶结构与十八古银杏', '3. 体验古城文脉保护与现代校园共生之美'],
+            '平江书院 · 国学与吴门文化研习堂',
+            ['1. 寻访1541年明嘉靖迁建「新学前」文脉源流', '2. 观察大成殿重檐歇山顶结构与十八古银杏', '3. 隔壁东侧润德教学楼二楼左手边即「六(5)班」主场教室'],
             6.1, 1.68, 'blackboard'
           );
           clsBoard.position.set(36.0, 2.12, -24.76);
 
-          const clsMotto = createPlaqueMesh('博学 · 笃行 · 尚美 · 致远', 4.2, 0.50, 'modern_gold');
+          const clsMotto = createPlaqueMesh('平江书院 · 崇德 · 博学 · 致远', 4.2, 0.50, 'modern_gold');
           clsMotto.position.set(36.0, 3.38, -24.74);
 
-          wallClock = createWallClockMesh(0.56);
-          wallClock.mesh.position.set(39.6, 3.30, -24.70);
+          const academyMural = createCulturalArtworkMesh('ink_plum_bamboo', 4.6, 1.65, { title: '平江书院 · 吴门文脉研习角' });
+          academyMural.position.set(41.22, 2.12, -18.5);
+          academyMural.rotation.y = -Math.PI / 2;
 
-          const backBlackboard = createCulturalArtworkMesh('blackboard_art', 4.8, 1.65);
-          backBlackboard.position.set(41.22, 2.12, -18.5);
-          backBlackboard.rotation.y = -Math.PI / 2;
-
-          const timetableWall = createCulturalArtworkMesh('timetable_wall', 2.8, 1.85);
-          timetableWall.position.set(41.22, 2.12, -13.6);
-          timetableWall.rotation.y = -Math.PI / 2;
-
-          modernGroup.add(clsBoard, clsMotto, wallClock.mesh, backBlackboard, timetableWall);
+          modernGroup.add(clsBoard, clsMotto, academyMural);
           interiorZones.push({
             era: 'modern',
             x: 36.0,
             z: -18.0,
             radius: 34,
-            objects: [wingClassroom, clsBoard, clsMotto, wallClock.mesh, backBlackboard, timetableWall],
+            objects: [wingClassroom, clsBoard, clsMotto, academyMural],
           });
         }
       });
     }
     return modernWingIntPromise;
+  }
+
+  async function ensureModernCampusInteriors() {
+    if (modernCampusIntMounted) return;
+    if (!modernCampusIntPromise) {
+      modernCampusIntPromise = loadModels(['modern_campus_interiors'], false).then(() => {
+        if (modernCampusIntMounted) return;
+        modernCampusIntMounted = true;
+        const ciRoot = enhanceModelMaterials(glbCache.modern_campus_interiors);
+        const musicRoom = findGroupNode(ciRoot, 'campus_in/music_room');
+        const teacherOffices = findGroupNode(ciRoot, 'campus_in/teacher_offices');
+        const principalAdmin = findGroupNode(ciRoot, 'campus_in/principal_admin');
+
+        // 1) Music Classroom in Changyuan North Wing West Half (-35.5, 0, 21.0)
+        if (musicRoom) {
+          musicRoom.position.set(-35.5, 0, 21.0);
+          modernGroup.add(musicRoom);
+          const musicBoard = createExhibitionBoardMesh(
+            '专业音乐教室 · 合唱与江南民乐排练',
+            ['• 声乐合唱：三层合唱阶梯台 · 三角钢琴伴奏', '• 江南丝竹：古筝、评弹、民乐社团器乐实训', '• 音乐素养：五线谱视唱练耳与经典名曲赏析'],
+            4.8, 1.72, 'blackboard'
+          );
+          musicBoard.position.set(-46.0, 2.15, 15.86);
+          modernGroup.add(musicBoard);
+
+          const musHit = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.4), hiddenProxyMat);
+          musHit.position.set(-46.1, 1.5, 18.8);
+          modernGroup.add(musHit);
+          tagInteractable(musHit, {
+            name: '长元北楼 · 专业音乐教室（三角钢琴与合唱台）',
+            role: '美育艺术功能室',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [-46.1, 1.5, 18.8],
+            subtitle: '三角钢琴 · 三层合唱阶梯 · 古筝民乐与五线谱教学',
+            description: '室内布置三角钢琴、声学木格栅吸音墙、三层合唱阶梯台、古筝与大鼓民乐角及八席谱架课椅，承载全校音乐课与合唱团排练。',
+          });
+
+          interiorZones.push({
+            era: 'modern',
+            x: -42.5,
+            z: 21.0,
+            radius: 36,
+            objects: [musicRoom, musicBoard, musHit],
+          });
+        }
+
+        // 2) Grade 1-6 Teacher Offices in Changyuan North Wing East Half (-35.5, 0, 21.0)
+        if (teacherOffices) {
+          teacherOffices.position.set(-35.5, 0, 21.0);
+          modernGroup.add(teacherOffices);
+          const offBoard = createExhibitionBoardMesh(
+            '平江实验学校 · 一至六年级教师教研办公区',
+            ['• 西区：一～三年级教研组（低年级启蒙、识字与习惯养成）', '• 东区：四～六年级教研组（语文数学英科学科集体备课）', '• 今日教研：14:00 跨学科古城研学集体备课会'],
+            5.0, 1.72, 'museum'
+          );
+          offBoard.position.set(-28.4, 2.15, 15.86);
+          modernGroup.add(offBoard);
+
+          const offSigns = createPlaqueBatchBuilder();
+          offSigns.add('一至三年级教师办公室', 1.85, 0.34, 'guard_blue', { pos: [-31.9, 3.22, 16.0] });
+          offSigns.add('四至六年级教师办公室', 1.85, 0.34, 'guard_blue', { pos: [-25.3, 3.22, 16.0] });
+          const offSignsMesh = offSigns.build();
+          modernGroup.add(offSignsMesh);
+
+          const offHit = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.6, 1.4), hiddenProxyMat);
+          offHit.position.set(-30.1, 1.4, 23.2);
+          modernGroup.add(offHit);
+          tagInteractable(offHit, {
+            name: '各年级教师办公室（一至六年级教研组）',
+            role: '教师日常办公与集体备课空间',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [-30.1, 1.4, 23.2],
+            subtitle: '低/高年级分区工位 · 集体备课长桌 · 档案柜与作业架',
+            description: '采用半透木格栅划分为一～三年级与四～六年级两个教研组办公区，配置8组教师办公工位、作业批改台、集体备课长桌、档案柜与饮水机。',
+          });
+
+          interiorZones.push({
+            era: 'modern',
+            x: -28.5,
+            z: 21.0,
+            radius: 36,
+            objects: [teacherOffices, offBoard, offSignsMesh, offHit],
+          });
+        }
+
+        // 3) Principal's Office & Administrative Suite in North Main Hall East Wing (15.4, 0, -94.0)
+        if (principalAdmin) {
+          principalAdmin.position.set(15.4, 0, -94.0);
+          modernGroup.add(principalAdmin);
+
+          const prinMural = createCulturalArtworkMesh('ink_landscape', 3.4, 1.85);
+          prinMural.position.set(5.8, 2.52, -99.18);
+          const adminBoard = createExhibitionBoardMesh(
+            '苏州市平江实验学校 · 行政办公与校务会议室',
+            ['• 校长室：治校方略、家校共育与古城教育集团交流接待', '• 教导处 / 德育处：课程教研统筹、学生发展与校园德育', '• 总务处 / 校办：智慧校园运维、文物古建日常巡检保障'],
+            4.8, 1.78, 'scroll_screen'
+          );
+          adminBoard.position.set(19.8, 2.18, -99.18);
+          modernGroup.add(prinMural, adminBoard);
+
+          const admSigns = createPlaqueBatchBuilder();
+          admSigns.add('校长室 · 博学笃行', 1.85, 0.36, 'modern_gold', { pos: [8.4, 3.22, -99.0] });
+          admSigns.add('教导处 · 德育处 · 总务处', 2.25, 0.36, 'guard_blue', { pos: [26.2, 3.22, -99.0] });
+          const admSignsMesh = admSigns.build();
+          modernGroup.add(admSignsMesh);
+
+          const prinHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.6, 1.4), hiddenProxyMat);
+          prinHit.position.set(5.8, 1.4, -96.1);
+          modernGroup.add(prinHit);
+          tagInteractable(prinHit, {
+            name: '校长办公室（校长室）',
+            role: '学校行政决策与文化接待空间',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [5.8, 1.4, -96.1],
+            subtitle: '启智行政楼西厅 · 新苏式大班台 / 整墙书柜 / 苏式茶席会客区',
+            description: '内设胡桃木校长大班台、整墙教育典籍与奖杯书柜、国旗校旗立架与苏式会客茶席沙发，墙挂《姑苏平江书韵图》。',
+          });
+
+          const admHit = new THREE.Mesh(new THREE.BoxGeometry(4.5, 1.6, 1.8), hiddenProxyMat);
+          admHit.position.set(19.8, 1.4, -95.6);
+          modernGroup.add(admHit);
+          tagInteractable(admHit, {
+            name: '行政人员办公室与校务会议室',
+            role: '教导处 / 德育处 / 总务处 / 校办',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [19.8, 1.4, -95.6],
+            subtitle: '启智行政楼东厅 · 校务会议长桌与行政办公工位',
+            description: '集教导处、德育处、总务处与校办行政工位、8席校务行政会议长桌、多功能打印机与档案柜于一体，支撑全校日常运转。',
+          });
+
+          interiorZones.push({
+            era: 'modern',
+            x: 15.4,
+            z: -94.0,
+            radius: 40,
+            objects: [principalAdmin, prinMural, adminBoard, admSignsMesh, prinHit, admHit],
+          });
+        }
+      });
+    }
+    return modernCampusIntPromise;
   }
 
   function mountAncientEra() {
@@ -1286,10 +1674,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     addLandmarkHitBox(ancientGroup, 0, 4.5, -48.5, 23, 9.0, 11.5, LANDMARK_META[3]);
     ancientExtPlaques.add('明伦堂', 3.4, 1.15, 'ancient_gold', { pos: [0, 4.35, -48.5 + 4.86] });
 
-    for (const [label, cz] of [['先贤子游', -22], ['先贤范仲淹', -15], ['先贤朱熹', -8]]) {
+    // Historically authentic Ming Jiajing (1541) East & West Cloister enshrined sages
+    // (Removed anachronistic living/unborn Wen Zhengming d.1559, Gui Youguang d.1571, Gu Yanwu b.1613!)
+    for (const [label, cz] of [['先贤子游', -22], ['先贤周敦颐', -15], ['先贤程颢', -8]]) {
       ancientExtPlaques.add(label, 0.95, 0.34, 'ancient_gold', { pos: [27.18, 2.25, cz], rotY: -Math.PI / 2 });
     }
-    for (const [label, cz] of [['先贤文徵明', -22], ['先贤归有光', -15], ['先贤顾炎武', -8]]) {
+    for (const [label, cz] of [['先贤董仲舒', -22], ['先贤韩愈', -15], ['先贤朱熹', -8]]) {
       ancientExtPlaques.add(label, 0.95, 0.34, 'ancient_gold', { pos: [-27.18, 2.25, cz], rotY: Math.PI / 2 });
     }
 
@@ -1425,7 +1815,10 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   function ensureEraInteriors(era) {
     ensureDachengInterior();
-    if (era === 'modern' && modernBuilt) ensureModernWingInterior();
+    if (era === 'modern' && modernBuilt) {
+      ensureModernWingInterior();
+      ensureModernCampusInteriors();
+    }
     if (era === 'ancient' && ancientBuilt) ensureMinglunInterior();
   }
 
@@ -1443,7 +1836,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   function disposeEraCacheIfInactive(targetEra) {
     if (!allowInactiveDispose || targetEra === currentEra) return;
     const filesToDrop = targetEra === 'modern'
-      ? [...MODERN_EXTERIOR_FILES, 'modern_wing_interiors']
+      ? [...MODERN_EXTERIOR_FILES, 'modern_wing_interiors', 'modern_campus_interiors']
       : [...ANCIENT_EXTERIOR_FILES, 'mingluntang_interior'];
     for (const fname of filesToDrop) {
       const cached = glbCache[fname];
@@ -1551,6 +1944,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         if (!highAerial) {
           if (!dachengIntMounted && Math.hypot(cameraPos.x, cameraPos.z + 23.5) <= 44) ensureDachengInterior();
           if (currentEra === 'modern' && !modernWingIntMounted && Math.hypot(cameraPos.x - 36.0, cameraPos.z + 11.0) <= 46) ensureModernWingInterior();
+          if (currentEra === 'modern' && !modernCampusIntMounted && (Math.hypot(cameraPos.x + 35.5, cameraPos.z - 21.0) <= 46 || Math.hypot(cameraPos.x - 15.4, cameraPos.z + 94.0) <= 48)) ensureModernCampusInteriors();
           if (currentEra === 'ancient' && !minglunIntMounted && Math.hypot(cameraPos.x, cameraPos.z + 48.5) <= 42) ensureMinglunInterior();
         }
         for (let i = 0; i < interiorZones.length; i++) {

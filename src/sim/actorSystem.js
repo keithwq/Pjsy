@@ -275,12 +275,15 @@ function buildRigInstance(proto, { primaryHex, pantsHex } = {}) {
 // ROSTER GENERATORS (Modern 2026 & Ming 1541)
 // =========================================================================
 const MODERN_TEACHER_SPECS = [
-  { id: 'mod_t_chen', name: '陈老师', gender: 'm', title: '五(2)班班主任 · 平江教学区', room: 'classroom', podiumId: 'pod_classroom', color: 0x2a4057, quote: '“欢迎接管老师角色，站上五(2)班智慧讲台即可开讲或敲响全校铃声！”' },
-  { id: 'mod_t_gu', name: '顾老师', gender: 'f', title: '平江书院 · 阅读指导师', room: 'library', podiumId: 'pod_library', color: 0x6b434b, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
-  { id: 'mod_t_sun', name: '孙老师', gender: 'm', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', color: 0x2e4152, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书画非遗与德润报告厅。”' },
-  { id: 'mod_t_lin', name: '林老师', gender: 'f', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', color: 0x3a5266, quote: '“1541年明嘉靖迁建长洲县学于此，今天依然书声琅琅。”' },
-  { id: 'mod_t_zhao', name: '赵教练', gender: 'm', title: '行健空间 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', color: 0x264c6e, quote: '“西侧行健操场宽阔规整，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
-  { id: 'mod_t_wang', name: '王老师', gender: 'f', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', color: 0x5c4c42, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
+  { id: 'mod_t_jin', name: '金校长', gender: 'm', title: '苏州市平江实验学校 · 校长（启智行政楼）', room: 'principal_admin', podiumId: 'pod_principal', color: 0x1e2c40, quote: '“欢迎来到苏州市平江实验学校！守护八百年长洲县学文脉，践行博学、笃行、尚美、致远！”' },
+  { id: 'mod_t_wang_yuwen', name: '王老师', gender: 'f', title: '六(5)班班主任 · 语文老师（润德楼2F讲台/办公室）', room: 'classroom', podiumId: 'pod_classroom', color: 0x6b3a44, quote: '“我是六(5)班班主任兼语文王老师，平时在润德楼2楼办公室办公，上课时段在楼梯左手边六(5)班讲台授课！”' },
+  { id: 'mod_t_li_math', name: '李老师', gender: 'm', title: '六(5)班副班主任 · 数学老师（润德楼2F办公室）', room: 'g6_office_2f', podiumId: 'pod_office_math', color: 0x2a445e, quote: '“我是六(5)班副班主任兼数学李老师，就在润德楼2楼右手边六年级教师办公室备课批改作业，离六(5)班只隔一个楼梯厅！”' },
+  { id: 'mod_t_zhu_eng', name: '朱老师', gender: 'f', title: '六(5)班英语老师（润德楼2F办公室）', room: 'g6_office_2f', podiumId: 'pod_office_eng', color: 0x3b5868, quote: '“Hello everyone! 我是六(5)班英语朱老师，和王老师、李老师同在润德楼2楼办公室办公，欢迎来练口语！”' },
+  { id: 'mod_t_gu', name: '顾老师', gender: 'f', title: '平江书院 · 图书馆阅读指导师', room: 'library', podiumId: 'pod_library', color: 0x6b434b, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
+  { id: 'mod_t_sun', name: '孙老师', gender: 'm', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', color: 0x2e4152, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书法苏绣非遗、德润报告厅与北楼专业音乐教室。”' },
+  { id: 'mod_t_lin', name: '林老师', gender: 'f', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', color: 0x3a5266, quote: '“1541年明嘉靖迁建长洲县学于此，大成殿扁作梁架与立体古城沙盘见证八百年文脉。”' },
+  { id: 'mod_t_zhao', name: '赵教练', gender: 'm', title: '行健体育室 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', color: 0x264c6e, quote: '“西侧行健操场与体育室器材齐备，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
+  { id: 'mod_t_zhou', name: '周老师', gender: 'f', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', color: 0x5c4c42, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
 ];
 
 const MODERN_STUDENT_NAMES = [
@@ -604,7 +607,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       registerActor({
         id: `mod_s_${i}`,
         name,
-        title: `学生 · ${room === 'classroom' ? '五(2)班' : room === 'library' ? '平江书院阅读社' : room === 'changyuan' ? '长元学斋传习社' : room === 'north_teaching' ? '启智教学楼' : '校史馆研学队'}`,
+        title: `学生 · ${room === 'classroom' ? '六(5)班' : room === 'library' ? '平江书院阅读社' : room === 'changyuan' ? '长元学斋传习社' : room === 'north_teaching' ? '启智教学楼' : '校史馆研学队'}`,
         era: 'modern',
         role: 'student',
         room,
@@ -1019,10 +1022,24 @@ export async function createActorSystem(scene, initialEra = 'modern') {
                 instant: snapThis,
               });
             } else if (actor.room === 'sports') {
-              assignActorTarget(actor, -56.0, -85.0, {
+              assignActorTarget(actor, -73.0, -51.2, {
                 action: 'Idle',
-                yaw: 0,
-                text: '西北体育综合楼办公室教研备课中',
+                yaw: Math.PI / 2,
+                text: '行健体育室 · 器材整理与体测教研中',
+                instant: snapThis,
+              });
+            } else if (actor.room === 'principal_admin') {
+              assignActorTarget(actor, pod.x, pod.z, {
+                action: 'Idle',
+                yaw: pod.yaw,
+                text: '启智行政楼校长室 · 统筹校务与教研',
+                instant: snapThis,
+              });
+            } else if (actor.room === 'teacher_offices' || actor.room === 'g6_office_2f') {
+              assignActorTarget(actor, pod.x, pod.z, {
+                action: 'Idle',
+                yaw: pod.yaw,
+                text: `${pod.label} · 备课与批改作业中`,
                 instant: snapThis,
               });
             } else {
@@ -1037,13 +1054,13 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             if (actor.room === 'sports') {
               assignActorTarget(actor, -67.2, -34.0, { action: 'Calisthenics', yaw: Math.PI / 2, text: '领操台带领全校广播体操', instant: snapThis });
             } else {
-              assignActorTarget(actor, -34.5, -42.0 + (idx % 5) * 4.0, { action: 'Idle', yaw: -Math.PI / 2, text: '西侧行健操场课间操督导', instant: snapThis });
+              assignActorTarget(actor, -34.5, -45.0 + (idx % 6) * 3.6, { action: 'Idle', yaw: -Math.PI / 2, text: actor.id === 'mod_t_jin' ? '金校长巡视全校阳光课间操' : '西侧行健操场课间操督导', instant: snapThis });
             }
           } else if (ev === 'flag_raising') {
-            if (idx === 0) {
-              assignActorTarget(actor, -67.2, -34.0, { action: 'Lecture', yaw: Math.PI / 2, text: '国旗下国情文化讲话', instant: snapThis });
+            if (actor.id === 'mod_t_jin') {
+              assignActorTarget(actor, -67.2, -34.0, { action: 'Lecture', yaw: Math.PI / 2, text: '金校长国旗下讲话', instant: snapThis });
             } else {
-              assignActorTarget(actor, -36.0, -44.0 + idx * 3.8, { action: 'Idle', yaw: -Math.PI / 2, text: '升旗台前肃立观礼', instant: snapThis });
+              assignActorTarget(actor, -36.0, -46.0 + idx * 3.2, { action: 'Idle', yaw: -Math.PI / 2, text: '升旗台前肃立观礼', instant: snapThis });
             }
           } else if (ev === 'ginkgo_sketch') {
             if (actor.room === 'museum' || actor.room === 'changyuan') {
@@ -1095,7 +1112,12 @@ export async function createActorSystem(scene, initialEra = 'modern') {
               actor.rig.root.visible = false;
             }
           } else {
-            assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: `${pod.label} · 午间答疑`, instant: snapThis });
+            // Lunch / noon office hours: Teacher Wang steps right across the 2F landing into her 2F Grade 6 Office desk!
+            if (actor.id === 'mod_t_wang_yuwen') {
+              assignActorTarget(actor, 72.9, -15.8, { action: 'Idle', yaw: 0, text: '润德楼2F办公室 · 午间批改六(5)班语文作业', instant: snapThis });
+            } else {
+              assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: `${pod.label} · 午间答疑`, instant: snapThis });
+            }
           }
           continue;
         }
@@ -1105,8 +1127,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         if (ev === 'in_class') {
           if (mySeat) {
             if (!snapThis && instant) {
-              const doorX = mySeat.room === 'changyuan' ? -33.0 : (mySeat.room === 'classroom' || mySeat.room === 'library') ? 29.5 : 0.0;
-              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'museum' ? -15.5 : -11.0;
+              const doorX = mySeat.room === 'changyuan' ? -33.0 : mySeat.room === 'classroom' ? 65.5 : mySeat.room === 'library' ? 29.5 : 0.0;
+              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'classroom' ? -9.2 : mySeat.room === 'museum' ? -15.5 : -11.0;
               actor.rig.root.position.set(doorX, sampleGroundFast(doorX, doorZ, 'modern').y, doorZ);
             }
             assignActorTarget(actor, mySeat.x, mySeat.z, {

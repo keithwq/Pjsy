@@ -1,7 +1,8 @@
 # Real-World Suzhou Pingjiang Experimental School Main Entrance (干将东路518号)
-# 1:1 from real photo: Open central tapered cream-stone screen wall ("蘇州市平江實驗學校") + front hedge planter
-# + two wide roofless flanking gateways (West x in [-10.0, -4.8], East x in [4.8, 10.0]) framing Dacheng Hall unobstructed!
-# Z-up, meters. Front faces -Y (South toward Ganjiang East Road).
+# Z-up, meters. Front faces -Y (South toward Ganjiang East Road); mounted at (0, 0, 48.0).
+# World mapping: World X = x_f, World Y = z_f, World Z = 48.0 - y_f.
+# Upgraded: Hollow walkable glass-walled Security Guardhouse (门岗保安室) at x_f in [-15.2, -11.0], y_f in [0.8, 3.8],
+# complete with L-shaped guard console, CCTV surveillance wall, anti-riot shield/fork rack, visitor log & warm ceiling LED!
 
 # 1. Central Tapered Cream-Beige Carved Stone Screen Wall (蘇州市平江實驗學校照壁)
 stele_plinth = box(9.7, 0.92, 0.18, z0=0.0)
@@ -42,16 +43,61 @@ _pier_cap = box(0.92, 0.92, 0.14, z0=2.20) | mat("dark_roof_tile", color=(0.24, 
 piers = inst(_pier, at=[(-10.5, 0, 0), (10.5, 0, 0)], group="sgate/piers", name="sgp")
 pier_caps = inst(_pier_cap, at=[(-10.5, 0, 0), (10.5, 0, 0)], group="sgate/piers", name="sgpc")
 
-# Discreet Low Security Lodge Tucked West Behind Fence (never blocks central axis view to Dacheng Hall)
-lodge_body = box(3.0, 2.4, 2.65, at=(-13.2, 2.0, 1.325))
-  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84)
-  | group("sgate/lodge")
-lodge_glass = box(2.1, 2.48, 1.25, at=(-13.2, 2.0, 1.50))
-  | mat("reflective_glass", color=(0.22, 0.30, 0.38), metallic=0.18, roughness=0.08)
-  | group("sgate/lodge")
-lodge_cap = box(3.3, 2.7, 0.16, at=(-13.2, 2.0, 2.73))
-  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.65, roughness=0.38)
-  | group("sgate/lodge")
+# 2B. HOLLOW WALKABLE SECURITY GUARDHOUSE (门岗 / 护学保安室, x_f in [-15.2, -11.0], y_f in [0.8, 3.8])
+# Open 1.5m entrance door on East side (x_f = -11.0, y_f in [1.4, 2.9]) facing main gateway!
+lodge_floor = box(4.4, 3.2, 0.16, at=(-13.1, 2.3, 0.08))
+  | mat("terrazzo_floor", color=(0.76, 0.76, 0.73), roughness=0.52) | group("sgate/lodge")
+lodge_wall_w = box(0.22, 3.0, 2.65, at=(-15.10, 2.3, 1.48))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_sill_s = box(4.2, 0.20, 0.95, at=(-13.1, 0.88, 0.63))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_sill_n = box(4.2, 0.20, 0.95, at=(-13.1, 3.72, 0.63))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_pier_es = box(0.20, 0.62, 2.65, at=(-11.10, 1.12, 1.48))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_pier_en = box(0.20, 0.84, 2.65, at=(-11.10, 3.38, 1.48))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_head_e = box(0.22, 1.65, 0.56, at=(-11.10, 2.15, 2.52))
+  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("sgate/lodge")
+lodge_roof = box(4.6, 3.5, 0.22, at=(-13.1, 2.3, 2.90))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.65, roughness=0.38) | group("sgate/lodge")
+
+# Clear Semi-Transparent Panoramic Guard Windows (South & North walls)
+lodge_glass_s = box(3.85, 0.06, 1.68, at=(-13.1, 0.88, 1.94))
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.30, metallic=0.14, roughness=0.07) | group("sgate/lodge")
+lodge_glass_n = box(3.85, 0.06, 1.68, at=(-13.1, 3.72, 1.94))
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.30, metallic=0.14, roughness=0.07) | group("sgate/lodge")
+
+# Guardhouse Interior Furnishings (Console Desk, Dual CCTV Monitor Wall, Anti-Riot Shield/Fork Rack, Chair & LED!)
+guard_desk = box(2.2, 0.72, 0.06, at=(-13.3, 1.45, 0.92))
+  | add(box(2.1, 0.62, 0.72, at=(-13.3, 1.45, 0.52)))
+  | mat("aged_timber", color=(0.36, 0.22, 0.14), roughness=0.46) | group("sgate/lodge")
+guard_chair = box(0.46, 0.46, 0.06, at=(-13.3, 2.18, 0.62))
+  | add(box(0.46, 0.06, 0.48, at=(-13.3, 2.40, 0.88)))
+  | add(cyl(0.04, 0.44, segs=8, at=(-13.3, 2.18, 0.38)))
+  | add(cyl(0.24, 0.04, segs=10, at=(-13.3, 2.18, 0.18)))
+  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.60, roughness=0.38) | group("sgate/lodge")
+guard_logbook = box(0.36, 0.26, 0.04, at=(-12.6, 1.42, 0.97))
+  | mat("shirt_white", color=(0.94, 0.93, 0.88), roughness=0.78) | group("sgate/lodge")
+guard_monitor = box(0.62, 0.06, 0.38, at=(-13.7, 1.32, 1.24))
+  | add(box(0.14, 0.14, 0.16, at=(-13.7, 1.32, 1.02)))
+  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30) | group("sgate/lodge")
+
+# West Wall Campus CCTV Surveillance Wall (校园安防监控大屏) & Anti-Riot Gear Rack (防暴盾牌/钢叉架)
+cctv_frame = box(0.10, 1.50, 0.96, at=(-14.92, 2.15, 1.72))
+  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.68, roughness=0.32) | group("sgate/lodge")
+cctv_screen = box(0.12, 1.38, 0.84, at=(-14.89, 2.15, 1.72))
+  | mat("classroom_interior", color=(0.64, 0.86, 0.94), emissive=(0.30, 0.65, 0.84), emissive_strength=1.2) | group("sgate/lodge")
+
+riot_rack = box(0.32, 0.76, 0.12, at=(-14.74, 3.22, 0.22))
+  | add(cyl(0.025, 1.78, segs=8, at=(-14.74, 3.42, 1.12)))
+  | add(cyl(0.025, 1.78, segs=8, at=(-14.74, 3.24, 1.12)))
+  | mat("brushed_steel", color=(0.72, 0.74, 0.78), metallic=0.82, roughness=0.30) | group("sgate/lodge")
+riot_shield = box(0.06, 0.46, 0.88, at=(-14.72, 2.98, 0.74))
+  | mat("reflective_glass", color=(0.54, 0.74, 0.86), alpha=0.55, metallic=0.16, roughness=0.12) | group("sgate/lodge")
+
+lodge_led = box(1.8, 0.42, 0.05, at=(-13.1, 2.3, 2.76))
+  | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.94, 0.84), emissive_strength=1.7) | group("sgate/lodge")
 
 # 3. Ground Sliding Gate Tracks Across Both Open Flanking Gateways (West [-10..-4.8], East [4.8..10])
 track_l = box(5.4, 0.14, 0.03, at=(-7.4, 0, 0.015))
@@ -61,7 +107,7 @@ track_r = box(5.4, 0.14, 0.03, at=(7.4, 0, 0.015))
   | mat("brushed_steel", color=(0.70, 0.72, 0.76), metallic=0.82, roughness=0.30)
   | group("sgate/piers")
 
-# 4. Low Retractable Dark-Metal Gate Leaves in West & East Flanking Gateways (animated along X in campusBuilder.js)
+# 4. Low Retractable Dark-Metal Gate Leaves in West & East Flanking Gateways
 gate_rail_l = box(4.8, 0.08, 0.08, at=(-7.4, 0.0, 1.38))
   | add(box(4.8, 0.08, 0.08, at=(-7.4, 0.0, 0.22)))
   | add(box(0.11, 0.11, 1.44, at=(-5.05, 0.0, 0.74)))

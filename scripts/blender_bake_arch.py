@@ -36,6 +36,8 @@ BAKE_LIST = {
     "modern_east_connector": 384,
     "modern_sports_annex": 384,
     "modern_campus_buildings": 512,
+    "modern_campus_interiors": 512,
+    "modern_runde_hall": 512,
     "ancient_zunjingge": 512,
     "prop_ebike": 256,
 }
@@ -49,6 +51,11 @@ PROTECTED_BUCKETS = (
     "wing_library",
     "wing_classroom",
     "changyuan_in",
+    "sannex_in",
+    "campus_in/music_room",
+    "campus_in/teacher_offices",
+    "campus_in/principal_admin",
+    "runde_in",
     "bldg/teaching_hall",
     "bldg/gymnasium",
     "bldg/rain_corridor",
@@ -299,9 +306,8 @@ def enrich_architecture(model_name, canonical_mats):
         add_box_part("dacheng/in_panel_e", (14.48, 5.9, 3.80), (0.10, 13.0, 3.72), mat_timber)
         for px in (-12.0, -8.2, -4.2, 4.2, 8.2, 12.0):
             add_box_part(f"dacheng/pilaster_{px}", (px, 12.26, 3.55), (0.24, 0.16, 4.45), mat_vermilion)
-        add_box_part("dacheng/in_ceiling_deck", (0.0, 5.9, 7.22), (29.2, 13.4, 0.14), mat_timber)
-        for rx in (-11.0, -6.8, -2.6, 2.6, 6.8, 11.0):
-            add_box_part(f"dacheng/in_rafter_{rx}", (rx, 5.9, 7.05), (0.26, 13.2, 0.22), mat_vermilion)
+        # Keep the central double-eave clerestory nave OPEN so the authentic Suzhou stepped timber trusses
+        # (扁作七架梁/五架梁/三架梁/瓜柱/脊桁) and upper high windows remain completely visible from inside!
         if mat_gold:
             add_box_part("dacheng/in_frieze_n", (0.0, 12.22, 5.62), (28.8, 0.14, 0.14), mat_gold)
 

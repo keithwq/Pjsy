@@ -1,6 +1,7 @@
 # Changzhou County School Dacheng Hall (Qing 1882 reconstruction)
 # Z-up, meters. Front faces -Y (South); converts cleanly to +Z in glTF/Three.js.
-# Upgraded: walkable central doorway with open carved doors, interior golden pillars, exposed beams, roof tile ribs.
+# Upgraded: hollow double-eave clerestory, authentic Suzhou flat-section stepped timber trusses (扁作抬梁架),
+# full granite drum plinths on all columns, translucent Suzhou carved lattice doors/screens, 4-sided dougong.
 
 # 1. Stepped Granite Yuetai Terrace
 yuetai_base = box(36.0, 27.6, 0.70, at=(0, 1.5, 0.35))
@@ -56,27 +57,76 @@ bal_panels_wl = inst(_bpanel_y, at=[(-16.9, -9.9, 0), (16.9, -9.9, 0)], group="d
 bal_panels_wr = inst(_bpanel_y, at=[(-16.9, -2.1 + i*2.75, 0) for i in range(6)], group="dacheng/balustrade", name="bpan_w2")
 bal_panels_er = inst(_bpanel_y, at=[(16.9, -2.1 + i*2.75, 0) for i in range(6)], group="dacheng/balustrade", name="bpan_e2")
 
-# 2. Main Timber Columns, Granite Drum Plinths & Interior Structural Gold Pillars
+# 2. Main Timber Columns & Complete Granite Drum Plinths (ALL exterior + interior gold columns!)
 _sq_pad = box(0.95, 0.95, 0.08, z0=1.25) | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.76)
 _plinth = cyl(0.42, 0.22, segs=16, z0=1.32) | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.70) | smooth(35)
+_in_sq_pad = box(0.92, 0.92, 0.08, z0=1.28) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.74)
+_in_plinth = cyl(0.44, 0.24, segs=16, z0=1.36) | mat("carved_marble", color=(0.68, 0.67, 0.64), roughness=0.66) | smooth(35)
 _pillar = cone(0.29, 0.24, 4.65, segs=16, z0=1.52) | mat("vermilion_wood", color=(0.56, 0.14, 0.11), roughness=0.42) | smooth(35)
-_in_pillar = cone(0.32, 0.27, 6.20, segs=16, z0=1.28) | mat("aged_timber", color=(0.42, 0.16, 0.10), roughness=0.40) | smooth(35)
+_in_pillar = cone(0.32, 0.27, 5.95, segs=16, z0=1.58) | mat("aged_timber", color=(0.42, 0.16, 0.10), roughness=0.40) | smooth(35)
 
 front_pads = inst(_sq_pad, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="pad_f")
 front_plinths = inst(_plinth, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="plinth_f")
 front_pillars = inst(_pillar, at=[(-15.0,-2.2,0),(-11.0,-2.2,0),(-6.8,-2.2,0),(-2.6,-2.2,0),(2.6,-2.2,0),(6.8,-2.2,0),(11.0,-2.2,0),(15.0,-2.2,0)], group="dacheng/columns", name="col_f")
+
+rear_pads = inst(_sq_pad, at=[(-15.0,12.8,0),(-11.0,12.8,0),(-6.8,12.8,0),(-2.6,12.8,0),(2.6,12.8,0),(6.8,12.8,0),(11.0,12.8,0),(15.0,12.8,0)], group="dacheng/columns", name="pad_r")
+rear_plinths = inst(_plinth, at=[(-15.0,12.8,0),(-11.0,12.8,0),(-6.8,12.8,0),(-2.6,12.8,0),(2.6,12.8,0),(6.8,12.8,0),(11.0,12.8,0),(15.0,12.8,0)], group="dacheng/columns", name="plinth_r")
 rear_pillars = inst(_pillar, at=[(-15.0,12.8,0),(-11.0,12.8,0),(-6.8,12.8,0),(-2.6,12.8,0),(2.6,12.8,0),(6.8,12.8,0),(11.0,12.8,0),(15.0,12.8,0)], group="dacheng/columns", name="col_r")
+
+side_plinths_w = inst(_plinth, at=[(-15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="pl_sw")
+side_plinths_e = inst(_plinth, at=[(15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="pl_se")
 side_pillars_w = inst(_pillar, at=[(-15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="col_sw")
 side_pillars_e = inst(_pillar, at=[(15.0, 1.5 + i*3.75, 0) for i in range(3)], group="dacheng/columns", name="col_se")
 
-# 8 Interior Gold/Lacquer Pillars supporting upper clerestory
+# 8 Interior Gold Pillars (双槽金柱 + 明间减柱造) with authentic carved drum plinths
+in_pads = inst(_in_sq_pad, at=[(-11.0,2.2,0),(-6.8,2.2,0),(6.8,2.2,0),(11.0,2.2,0),(-11.0,8.2,0),(-6.8,8.2,0),(6.8,8.2,0),(11.0,8.2,0)], group="dacheng/interior_beams", name="in_pad")
+in_plinths = inst(_in_plinth, at=[(-11.0,2.2,0),(-6.8,2.2,0),(6.8,2.2,0),(11.0,2.2,0),(-11.0,8.2,0),(-6.8,8.2,0),(6.8,8.2,0),(11.0,8.2,0)], group="dacheng/interior_beams", name="in_pl")
 interior_pillars = inst(_in_pillar, at=[(-11.0,2.2,0),(-6.8,2.2,0),(6.8,2.2,0),(11.0,2.2,0),(-11.0,8.2,0),(-6.8,8.2,0),(6.8,8.2,0),(11.0,8.2,0)], group="dacheng/interior_beams", name="in_col")
 
-# Interior Exposed Flat-Beam Timber Trusses (Suzhou Bianzuo Liang)
-_tie_beam = box(0.32, 13.4, 0.42) | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.48)
-in_beams_ns = inst(_tie_beam, at=[(-11.0, 5.9, 6.25), (-6.8, 5.9, 6.25), (-2.6, 5.9, 6.25), (2.6, 5.9, 6.25), (6.8, 5.9, 6.25), (11.0, 5.9, 6.25)], group="dacheng/interior_beams", name="in_bm_ns")
-_long_beam = box(29.0, 0.30, 0.38) | mat("vermilion_wood", color=(0.48, 0.13, 0.10), roughness=0.45)
-in_beams_ew = inst(_long_beam, at=[(0, 2.2, 7.25), (0, 8.2, 7.25), (0, 5.3, 9.65)], group="dacheng/interior_beams", name="in_bm_ew")
+# 2B. Authentic Suzhou Flat-Section Stepped Timber Trusses (江南扁作抬梁式露明木构架)
+# Lower tie-beams (下檐穿插枋/抱头梁) connecting exterior & interior bays
+_lower_tie = box(0.28, 13.4, 0.36) | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.48)
+in_lower_ties = inst(_lower_tie, at=[(-11.0, 5.9, 5.95), (-6.8, 5.9, 5.95), (6.8, 5.9, 5.95), (11.0, 5.9, 5.95)], group="dacheng/interior_beams", name="in_ltie")
+
+# Seven-Purlin Main Flat-Section Crossbeams (扁作七架梁, z = 7.42) + Inner Gold Ring Beams
+_beam_7 = box(0.30, 11.4, 0.44) | mat("aged_timber", color=(0.40, 0.15, 0.09), roughness=0.46)
+in_beams_7 = inst(_beam_7, at=[(-11.0, 5.3, 7.42), (-6.8, 5.3, 7.42), (-2.6, 5.3, 7.42), (2.6, 5.3, 7.42), (6.8, 5.3, 7.42), (11.0, 5.3, 7.42)], group="dacheng/interior_beams", name="bm7")
+
+# Five-Purlin Upper Flat-Section Crossbeams (扁作五架梁, z = 10.18) + Supporting Melon Posts (下金瓜柱)
+_beam_5 = box(0.28, 9.2, 0.40) | mat("aged_timber", color=(0.42, 0.16, 0.10), roughness=0.46)
+in_beams_5 = inst(_beam_5, at=[(-11.0, 5.3, 10.18), (-6.8, 5.3, 10.18), (-2.6, 5.3, 10.18), (2.6, 5.3, 10.18), (6.8, 5.3, 10.18), (11.0, 5.3, 10.18)], group="dacheng/interior_beams", name="bm5")
+
+_guazhu_low = cyl(0.18, 2.38, segs=12) | add(box(0.46, 0.56, 0.20, at=(0, 0, 1.15))) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.44)
+in_guazhu_s = inst(_guazhu_low, at=[(-11.0, 1.4, 8.80), (-6.8, 1.4, 8.80), (-2.6, 1.4, 8.80), (2.6, 1.4, 8.80), (6.8, 1.4, 8.80), (11.0, 1.4, 8.80)], group="dacheng/interior_beams", name="gzls")
+in_guazhu_n = inst(_guazhu_low, at=[(-11.0, 9.2, 8.80), (-6.8, 9.2, 8.80), (-2.6, 9.2, 8.80), (2.6, 9.2, 8.80), (6.8, 9.2, 8.80), (11.0, 9.2, 8.80)], group="dacheng/interior_beams", name="gzln")
+
+# Three-Purlin Crossbeams (扁作三架梁, z = 12.68) + Upper Melon Posts (上金瓜柱) + Ridge King-Posts (脊瓜柱)
+_beam_3 = box(0.26, 5.4, 0.36) | mat("aged_timber", color=(0.42, 0.16, 0.10), roughness=0.46)
+in_beams_3 = inst(_beam_3, at=[(-6.8, 5.3, 12.68), (-2.6, 5.3, 12.68), (2.6, 5.3, 12.68), (6.8, 5.3, 12.68)], group="dacheng/interior_beams", name="bm3")
+
+_guazhu_mid = cyl(0.16, 2.15, segs=10) | add(box(0.40, 0.48, 0.18, at=(0, 0, 1.02))) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.44)
+in_guazhu_ms = inst(_guazhu_mid, at=[(-6.8, 2.9, 11.42), (-2.6, 2.9, 11.42), (2.6, 2.9, 11.42), (6.8, 2.9, 11.42)], group="dacheng/interior_beams", name="gzms")
+in_guazhu_mn = inst(_guazhu_mid, at=[(-6.8, 7.7, 11.42), (-2.6, 7.7, 11.42), (2.6, 7.7, 11.42), (6.8, 7.7, 11.42)], group="dacheng/interior_beams", name="gzmn")
+
+_guazhu_top = cyl(0.15, 2.40, segs=10) | add(box(0.38, 0.46, 0.18, at=(0, 0, 1.12))) | mat("vermilion_wood", color=(0.52, 0.14, 0.10), roughness=0.44)
+in_guazhu_top = inst(_guazhu_top, at=[(-6.8, 5.3, 14.02), (-2.6, 5.3, 14.02), (2.6, 5.3, 14.02), (6.8, 5.3, 14.02)], group="dacheng/interior_beams", name="gzt")
+
+# Longitudinal Purlins (金枋、下金桁、上金桁、正脊桁) visible overhead in the exposed nave!
+_long_beam = box(25.2, 0.30, 0.38) | mat("vermilion_wood", color=(0.48, 0.13, 0.10), roughness=0.45)
+in_beams_ew = inst(_long_beam, at=[(0, 2.2, 7.22), (0, 8.2, 7.22), (0, 1.4, 10.35), (0, 9.2, 10.35)], group="dacheng/interior_beams", name="in_bm_ew")
+
+_purlin_u = box(20.2, 0.26, 0.32) | mat("aged_timber", color=(0.44, 0.17, 0.10), roughness=0.46)
+in_purlins_u = inst(_purlin_u, at=[(0, 2.9, 12.92), (0, 7.7, 12.92), (0, 5.3, 15.32)], group="dacheng/interior_beams", name="in_pur_u")
+
+# Interior Gilded Queshe Brackets (内檐雕花雀替) framing central nave & bays
+_in_queshe = box(0.86, 0.16, 0.32) | mat("gold_ornament", color=(0.80, 0.62, 0.24), metallic=0.55, roughness=0.42)
+in_queshe_s = inst(_in_queshe, at=[(-8.9, 2.2, 6.86), (-4.7, 2.2, 6.86), (4.7, 2.2, 6.86), (8.9, 2.2, 6.86)], group="dacheng/interior_beams", name="iqs")
+in_queshe_n = inst(_in_queshe, at=[(-8.9, 8.2, 6.86), (-4.7, 8.2, 6.86), (4.7, 8.2, 6.86), (8.9, 8.2, 6.86)], group="dacheng/interior_beams", name="iqn")
+
+# Lower Perimeter Skirt-Aisle Soffit Decks (副阶周匝平顶, leaving central 25.0m x 11.0m clerestory nave OPEN!)
+aisle_ceil_w = box(2.4, 13.4, 0.14, at=(-13.5, 5.9, 6.95)) | mat("aged_timber", color=(0.36, 0.15, 0.09), roughness=0.50) | group("dacheng/interior_beams")
+aisle_ceil_e = box(2.4, 13.4, 0.14, at=(13.5, 5.9, 6.95)) | mat("aged_timber", color=(0.36, 0.15, 0.09), roughness=0.50) | group("dacheng/interior_beams")
+aisle_ceil_n = box(25.2, 1.8, 0.14, at=(0.0, 11.75, 6.95)) | mat("aged_timber", color=(0.36, 0.15, 0.09), roughness=0.50) | group("dacheng/interior_beams")
 
 # 3. Lower Hall Walls & Walkable Central Doorway (open x in [-1.8, 1.8])
 wall_west = box(0.36, 13.8, 4.45, at=(-14.7, 5.9, 3.475)) | mat("suzhou_white_plaster", color=(0.89, 0.87, 0.83), roughness=0.88) | group("dacheng/walls")
@@ -87,12 +137,12 @@ wainscot_w = box(0.46, 14.0, 0.65, at=(-14.7, 5.9, 1.575)) | mat("granite_stone"
 wainscot_e = box(0.46, 14.0, 0.65, at=(14.7, 5.9, 1.575)) | mat("granite_stone", color=(0.45, 0.45, 0.44), roughness=0.84) | group("dacheng/walls")
 wainscot_n = box(30.0, 0.50, 0.65, at=(0, 12.6, 1.575)) | mat("granite_stone", color=(0.45, 0.45, 0.44), roughness=0.84) | group("dacheng/walls")
 
-# Split front shoji & 3-tier Suzhou lattice screens (skirt panel + waist panel + fine grid mullions)
-front_shoji_l = box(12.6, 0.08, 3.85, at=(-8.2, -0.78, 3.32))
-  | mat("window_shoji", color=(0.94, 0.82, 0.60), roughness=0.55, emissive=(0.95, 0.72, 0.36), emissive_strength=0.40)
+# Translucent Suzhou Floor-to-Ceiling Lattice Screens (落地长窗 — semi-transparent glass so ginkgo courtyard shows through!)
+front_glass_l = box(12.6, 0.06, 3.20, at=(-8.2, -0.78, 3.88))
+  | mat("reflective_glass", color=(0.88, 0.85, 0.76), alpha=0.30, metallic=0.08, roughness=0.10)
   | group("dacheng/facade")
-front_shoji_r = box(12.6, 0.08, 3.85, at=(8.2, -0.78, 3.32))
-  | mat("window_shoji", color=(0.94, 0.82, 0.60), roughness=0.55, emissive=(0.95, 0.72, 0.36), emissive_strength=0.40)
+front_glass_r = box(12.6, 0.06, 3.20, at=(8.2, -0.78, 3.88))
+  | mat("reflective_glass", color=(0.88, 0.85, 0.76), alpha=0.30, metallic=0.08, roughness=0.10)
   | group("dacheng/facade")
 front_lintel_c = box(4.0, 0.24, 0.75, at=(0, -0.76, 5.20)) | mat("lattice_wood", color=(0.34, 0.12, 0.08), roughness=0.48) | group("dacheng/facade")
 
@@ -113,18 +163,25 @@ _frame_h = box(12.6, 0.22, 0.14) | mat("lattice_wood", color=(0.34, 0.12, 0.08),
 lat_rails_l = inst(_frame_h, at=[(-8.2, -0.75, 1.45), (-8.2, -0.75, 2.34), (-8.2, -0.75, 2.72), (-8.2, -0.75, 3.45), (-8.2, -0.75, 4.18), (-8.2, -0.75, 4.92), (-8.2, -0.75, 5.50)], group="dacheng/facade", name="lat_hl")
 lat_rails_r = inst(_frame_h, at=[(8.2, -0.75, 1.45), (8.2, -0.75, 2.34), (8.2, -0.75, 2.72), (8.2, -0.75, 3.45), (8.2, -0.75, 4.18), (8.2, -0.75, 4.92), (8.2, -0.75, 5.50)], group="dacheng/facade", name="lat_hr")
 
-# Swung-open Carved Double Sanctuary Doors with Gilded Studs (门钉) & Ring Knockers (铺首)
-_stud = sphere(0.036) | mat("gold_ornament", color=(0.86, 0.68, 0.25), metallic=0.84, roughness=0.28)
-_door_leaf = box(1.65, 0.12, 3.55, at=(0, 0, 0))
+# Swung-open Authentic Suzhou Carved Lattice Double Sanctuary Doors (苏式落地格扇大门: 裙板 + 绦环板 + 格心棂条 + 铺首衔环)
+_door_leaf = box(1.65, 0.10, 1.15, at=(0, 0, -1.20))
+  | add(box(0.12, 0.12, 3.55, at=(-0.76, 0, 0)))
+  | add(box(0.12, 0.12, 3.55, at=(0.76, 0, 0)))
+  | add(box(1.64, 0.12, 0.14, at=(0, 0, 1.70)))
+  | add(box(1.64, 0.12, 0.12, at=(0, 0, -0.60)))
+  | add(box(1.64, 0.10, 0.10, at=(0, 0, -0.26)))
+  | add(box(1.52, 0.07, 0.06, at=(0, 0, 0.25)))
+  | add(box(1.52, 0.07, 0.06, at=(0, 0, 0.75)))
+  | add(box(1.52, 0.07, 0.06, at=(0, 0, 1.22)))
+  | add(box(0.06, 0.07, 2.00, at=(-0.36, 0, 0.72)))
+  | add(box(0.06, 0.07, 2.00, at=(0.0, 0, 0.72)))
+  | add(box(0.06, 0.07, 2.00, at=(0.36, 0, 0.72)))
   | mat("vermilion_wood", color=(0.54, 0.13, 0.10), roughness=0.40)
-  | add(box(0.28, 0.16, 0.28, at=(0, -0.02, -0.15)) | mat("gold_ornament", color=(0.86, 0.68, 0.25), metallic=0.84, roughness=0.28))
-  | add(_stud | move(-0.42, -0.06, 0.55)) | add(_stud | move(0.0, -0.06, 0.55)) | add(_stud | move(0.42, -0.06, 0.55))
-  | add(_stud | move(-0.42, -0.06, 0.95)) | add(_stud | move(0.0, -0.06, 0.95)) | add(_stud | move(0.42, -0.06, 0.95))
-  | add(_stud | move(-0.42, -0.06, 1.35)) | add(_stud | move(0.0, -0.06, 1.35)) | add(_stud | move(0.42, -0.06, 1.35))
-door_open_l = _door_leaf | rot(0, 0, 72) | move(-1.82, 0.12, 3.05) | group("dacheng/doors")
-door_open_r = _door_leaf | rot(0, 0, -72) | move(1.82, 0.12, 3.05) | group("dacheng/doors")
+  | add(box(0.20, 0.14, 0.20, at=(0.45, 0, -0.44)) | mat("gold_ornament", color=(0.86, 0.68, 0.25), metallic=0.84, roughness=0.28))
+door_open_l = _door_leaf | rot(0, 0, 74) | move(-1.82, 0.12, 3.05) | group("dacheng/doors")
+door_open_r = _door_leaf | mirror(x) | rot(0, 0, -74) | move(1.82, 0.12, 3.05) | group("dacheng/doors")
 
-# Eave beams, Carved Queshe Brackets (雀替) & Dougong bracket blocks
+# Eave beams, Carved Queshe Brackets (雀替) & 4-Sided Dougong Bracket Blocks (四面外檐牌科斗拱)
 eave_beam_f = box(31.2, 0.42, 0.48, at=(0, -2.2, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
 eave_beam_r = box(31.2, 0.42, 0.48, at=(0, 12.8, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
 eave_beam_w = box(0.42, 15.4, 0.48, at=(-15.0, 5.3, 5.95)) | mat("vermilion_wood", color=(0.50, 0.13, 0.10), roughness=0.45) | group("dacheng/beams")
@@ -136,16 +193,22 @@ queshe_f = inst(_queshe, at=[(-13.0,-2.2,5.58),(-8.9,-2.2,5.58),(-4.7,-2.2,5.58)
 _dougong = box(0.48, 0.62, 0.34)
   | add(box(0.68, 0.82, 0.22, at=(0, 0, 0.24)))
   | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.52)
+_dougong_side = box(0.62, 0.48, 0.34)
+  | add(box(0.82, 0.68, 0.22, at=(0, 0, 0.24)))
+  | mat("aged_timber", color=(0.38, 0.14, 0.09), roughness=0.52)
+
 dg_lower_f = inst(_dougong, at=[(-14.4 + i*1.8, -2.35, 6.28) for i in range(17)], group="dacheng/brackets", name="dg_lf")
 dg_lower_r = inst(_dougong, at=[(-14.4 + i*1.8, 12.95, 6.28) for i in range(17)], group="dacheng/brackets", name="dg_lr")
+dg_lower_w = inst(_dougong_side, at=[(-15.15, -1.0 + i*1.8, 6.28) for i in range(8)], group="dacheng/brackets", name="dg_lw")
+dg_lower_e = inst(_dougong_side, at=[(15.15, -1.0 + i*1.8, 6.28) for i in range(8)], group="dacheng/brackets", name="dg_le")
 
-# Dense Eave Rafter Tails (密排飞椽椽头 — exact slope via tube!)
+# Dense Eave Rafter Tails (密排飞椽椽头 — front & rear!)
 _rafter_l = tube([(0, -4.35, 6.50), (0, -5.05, 6.22)], r=0.055) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.46)
 _rafter_u = tube([(0, -2.55, 10.48), (0, -3.25, 10.16)], r=0.055) | mat("vermilion_wood", color=(0.50, 0.14, 0.10), roughness=0.46)
 rafters_lf = inst(_rafter_l, at=[(-16.2 + i*0.60, 0, 0) for i in range(55)], group="dacheng/brackets", name="raf_lf")
 rafters_uf = inst(_rafter_u, at=[(-14.4 + i*0.60, 0, 0) for i in range(49)], group="dacheng/brackets", name="raf_uf")
 
-# 4. Lower Skirt Eaves — Exact 45-deg Mitered Hip Corners (ZERO protruding wing overlap!)
+# 4. Lower Skirt Eaves — Exact 45-deg Mitered Hip Corners
 def pow4(u) = u * u * u * u
 def lower_z(u, v) = 6.32 + 1.38 * (1.0 - v) + 0.56 * pow4(u) * v
 def ls_x(ix, iy) = (-14.8 - 3.6*(iy/3.0)) + (ix/8.0)*(29.6 + 7.2*(iy/3.0))
@@ -163,7 +226,7 @@ lower_roof_w = sheet([[(-14.8 - (ix/3.0)*3.6, lw_y(iy, ix), lower_z(abs(-1.0 + i
 lower_roof_e = sheet([[(14.8 + (ix/3.0)*3.6, lw_y(iy, ix), lower_z(abs(-1.0 + iy/3.0), ix/3.0)) for ix in range(4)] for iy in range(7)], t=0.20)
   | mat("dark_roof_tile", color=(0.20, 0.22, 0.25), roughness=0.76) | group("dacheng/lower_roof")
 
-# Lower Roof Tile Ribs (flush along exact slope!) & 45-deg Corner Hip Ridges
+# Lower Roof Tile Ribs & 45-deg Corner Hip Ridges
 _l_rib_s = tube([(0, -1.65, 7.80), (0, -5.12, 6.46)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.28), roughness=0.68)
 _l_rib_n = tube([(0, 12.25, 7.80), (0, 15.72, 6.46)], r=0.055) | mat("ridge_tile", color=(0.22, 0.24, 0.28), roughness=0.68)
 l_ribs_s = inst(_l_rib_s, at=[(-14.0 + i*1.40, 0, 0) for i in range(21)], group="dacheng/lower_roof", name="lrs")
@@ -174,18 +237,27 @@ lower_hip_se = tube([(14.8, -1.6, 7.82), (16.6, -3.4, 7.36), (18.4, -5.2, 6.96)]
 lower_hip_nw = tube([(-14.8, 12.2, 7.82), (-16.6, 14.0, 7.36), (-18.4, 15.8, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
 lower_hip_ne = tube([(14.8, 12.2, 7.82), (16.6, 14.0, 7.36), (18.4, 15.8, 6.96)], r=0.14) | mat("ridge_tile", color=(0.25, 0.26, 0.29), roughness=0.65) | group("dacheng/ridges")
 
-# 5. Upper Clerestory Core, High Lattice Windows & Dacheng Hall Plaque Frame
-upper_core = box(25.6, 11.6, 2.70, at=(0, 5.3, 8.75))
-  | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46)
-  | group("dacheng/upper_core")
+# 5. HOLLOW Upper Clerestory Drum (重檐明层高窗 — hollow perimeter walls exposing overhead timber trusses!)
+# South clerestory wall: bottom sill band + top header + solid center plaque bay + translucent high lattice windows!
+up_sill_s = box(25.6, 0.36, 0.62, at=(0, -0.42, 7.72)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46) | group("dacheng/upper_core")
+up_head_s = box(25.6, 0.36, 0.56, at=(0, -0.42, 9.82)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46) | group("dacheng/upper_core")
+up_mid_s = box(5.2, 0.36, 1.56, at=(0, -0.42, 8.78)) | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.86) | group("dacheng/upper_core")
+up_glass_sl = box(10.0, 0.08, 1.52, at=(-7.6, -0.42, 8.78)) | mat("reflective_glass", color=(0.90, 0.86, 0.76), alpha=0.32, metallic=0.06, roughness=0.10) | group("dacheng/upper_core")
+up_glass_sr = box(10.0, 0.08, 1.52, at=(7.6, -0.42, 8.78)) | mat("reflective_glass", color=(0.90, 0.86, 0.76), alpha=0.32, metallic=0.06, roughness=0.10) | group("dacheng/upper_core")
 
-upper_plaster = box(25.8, 11.2, 1.50, at=(0, 5.3, 8.75))
-  | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.86)
-  | group("dacheng/upper_core")
+# North clerestory wall (hollow with translucent high windows)
+up_sill_n = box(25.6, 0.36, 0.62, at=(0, 11.02, 7.72)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46) | group("dacheng/upper_core")
+up_head_n = box(25.6, 0.36, 0.56, at=(0, 11.02, 9.82)) | mat("vermilion_wood", color=(0.48, 0.12, 0.09), roughness=0.46) | group("dacheng/upper_core")
+up_glass_n = box(24.4, 0.08, 1.52, at=(0, 11.02, 8.78)) | mat("reflective_glass", color=(0.90, 0.86, 0.76), alpha=0.32, metallic=0.06, roughness=0.10) | group("dacheng/upper_core")
 
-_up_win = box(1.35, 0.22, 0.92) | mat("lattice_wood", color=(0.34, 0.13, 0.08), roughness=0.48)
-up_wins_f = inst(_up_win, at=[(-9.8, -0.55, 8.85), (-6.8, -0.55, 8.85), (-3.8, -0.55, 8.85), (3.8, -0.55, 8.85), (6.8, -0.55, 8.85), (9.8, -0.55, 8.85)], group="dacheng/upper_core", name="uwf")
-up_wins_r = inst(_up_win, at=[(-9.8 + i*3.26, 11.15, 8.85) for i in range(7)], group="dacheng/upper_core", name="uwr")
+# West & East clerestory walls (hollow drum sides)
+up_wall_w = box(0.38, 11.6, 2.70, at=(-12.62, 5.3, 8.75)) | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.86) | group("dacheng/upper_core")
+up_wall_e = box(0.38, 11.6, 2.70, at=(12.62, 5.3, 8.75)) | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.86) | group("dacheng/upper_core")
+
+# Upper clerestory vertical mullions framing each high window bay
+_up_mull = box(0.24, 0.32, 1.56) | mat("lattice_wood", color=(0.34, 0.13, 0.08), roughness=0.48)
+up_mulls_s = inst(_up_mull, at=[(-12.4, -0.42, 8.78), (-9.8, -0.42, 8.78), (-6.8, -0.42, 8.78), (-3.8, -0.42, 8.78), (3.8, -0.42, 8.78), (6.8, -0.42, 8.78), (9.8, -0.42, 8.78), (12.4, -0.42, 8.78)], group="dacheng/upper_core", name="ums")
+up_mulls_n = inst(_up_mull, at=[(-12.4 + i*3.1, 11.02, 8.78) for i in range(9)], group="dacheng/upper_core", name="umn")
 
 plaque_frame = box(4.6, 0.22, 1.65, at=(0, -0.62, 8.85))
   | mat("gold_ornament", color=(0.82, 0.65, 0.24), metallic=0.78, roughness=0.32)
@@ -193,6 +265,8 @@ plaque_frame = box(4.6, 0.22, 1.65, at=(0, -0.62, 8.85))
 
 dg_upper_f = inst(_dougong, at=[(-12.0 + i*1.6, -0.65, 10.22) for i in range(16)], group="dacheng/brackets", name="dg_uf")
 dg_upper_r = inst(_dougong, at=[(-12.0 + i*1.6, 11.25, 10.22) for i in range(16)], group="dacheng/brackets", name="dg_ur")
+dg_upper_w = inst(_dougong_side, at=[(-12.82, 0.5 + i*1.6, 10.22) for i in range(7)], group="dacheng/brackets", name="dg_uw")
+dg_upper_e = inst(_dougong_side, at=[(12.82, 0.5 + i*1.6, 10.22) for i in range(7)], group="dacheng/brackets", name="dg_ue")
 
 # 6. Upper Double-Eave Hip-and-Gable Roof (with Tile Ribs, Bargeboards, Hanging Fish & Ridge Beasts)
 def flare(iy) = (abs(iy - 2.0) + (iy - 2.0)) / 4.0
@@ -217,7 +291,7 @@ shanhua_w = sheet([[(-10.2, 5.3 + (-1.0 + ix)*4.35*(1.0 - iy*0.48), 13.16 + (iy/
 shanhua_e = sheet([[(10.2, 5.3 + (-1.0 + ix)*4.35*(1.0 - iy*0.48), 13.16 + (iy/2.0)*2.69) for ix in range(3)] for iy in range(3)], t=0.28)
   | mat("suzhou_white_plaster", color=(0.88, 0.86, 0.82), roughness=0.88) | group("dacheng/upper_roof")
 
-# Gable Bargeboards (博风板 — exact slope!) & Carved Hanging Fish (垂悬鱼)
+# Gable Bargeboards (博风板) & Carved Hanging Fish (垂悬鱼)
 _barge_w = tube([(-10.32, 0.95, 13.20), (-10.32, 5.3, 15.90), (-10.32, 9.65, 13.20)], r=0.14)
   | mat("vermilion_wood", color=(0.52, 0.14, 0.10), roughness=0.44)
 barge_w = _barge_w | group("dacheng/upper_roof")

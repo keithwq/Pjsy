@@ -142,7 +142,7 @@ async function bootstrap() {
   window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
   window.addEventListener('keydown', unlockAudioOnce, { passive: true });
 
-  loadingText.textContent = '正在加载首屏轻量化建筑群与 InstancedMesh 银杏/电动车…';
+  loadingText.textContent = '正在呈现百年校舍与泮池银杏景致…';
   const campus = await buildCampus(
     scene,
     currentEra,
@@ -154,7 +154,7 @@ async function bootstrap() {
   campus.setTreeCanopyShadow(activePreset.treeCanopyShadow);
   campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
 
-  loadingText.textContent = '正在装配 19 骨骼师生/家长数字人池与稀疏路网…';
+  loadingText.textContent = '正在唤醒平江校园与姑苏四时光景…';
   const actorSys = await createActorSystem(scene, currentEra);
   loadingBar.style.width = '100%';
 
@@ -1036,6 +1036,5 @@ async function bootstrap() {
 bootstrap().catch((err) => {
   console.error('Digital Twin initialization failed:', err);
   const status = document.getElementById('loading-status');
-  const stackTop = (err?.stack || '').split('\n').slice(0, 4).join(' | ');
-  if (status) status.textContent = `加载出错：${err.message}${stackTop ? ' — ' + stackTop : ''}`;
+  if (status) status.textContent = '场景加载遇到一点问题，请刷新页面重试';
 });

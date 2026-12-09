@@ -1,18 +1,44 @@
 # Real-World Changyuan Xuezhai West Courtyard Complex (长元学斋 · 西合院组团)
 # Matches Esri Zoom-19 aerial footprint at SW corner (Ganjiang East Rd & Pingjiang Rd junction)
-# Two pitched Suzhou Daiwa pavilions (South & North) linked by contemporary white/grey flat-roof
-# gallery terrace wings and an intimate landscaped central courtyard.
 # Z-up, meters. Centered at (0,0,0); mounted at (-70.0, 0, 31.5).
+# Upgraded: Ground-floor East Skybridge Archway OPEN for walking directly into the landscaped
+# Suzhou inner garden courtyard (mirror reflection pool, Taihu rock, stone paving, benches & bamboo beds)!
 
-# 1. Unified Granite Plinth Framing Outer Massing (38m x 26m)
+# 1. Unified Granite Plinth Framing Outer Wings (leaving central courtyard paved at z = 0.06)
 plinth_s = box(37.6, 10.6, 0.45, at=(0.0, -7.7, 0.225))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
 plinth_n = box(37.6, 10.6, 0.45, at=(0.0, 7.7, 0.225))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
 plinth_w = box(10.0, 6.2, 0.45, at=(-13.8, 0.0, 0.225))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
-plinth_e = box(8.4, 6.2, 0.45, at=(14.6, 0.0, 0.225))
-  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
+
+# Walkable Inner Courtyard Suzhou Stone Paving & Mirror Reflection Pool (x in [-8.8, +18.8], y in [-2.6, +2.6])
+court_paving = box(28.0, 5.4, 0.06, at=(4.8, 0.0, 0.03))
+  | mat("bluestone_paving", color=(0.56, 0.59, 0.61), roughness=0.78) | group("cywest/courtyard")
+pool_coping = box(5.4, 2.5, 0.18, at=(0.5, 0.0, 0.12))
+  | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.74) | group("cywest/courtyard")
+pool_water = box(4.9, 2.0, 0.14, at=(0.5, 0.0, 0.16))
+  | mat("reflective_glass", color=(0.18, 0.42, 0.46), alpha=0.86, metallic=0.12, roughness=0.06) | group("cywest/courtyard")
+
+# Sculptural Taihu Rock & Planter Beds inside the Open West Courtyard
+court_rock = box(0.92, 0.72, 1.25, at=(0.5, 0.0, 0.76))
+  | add(box(0.56, 0.48, 0.82, at=(0.95, 0.18, 0.58)))
+  | add(sphere(0.36, at=(0.35, -0.10, 1.38)))
+  | mat("carved_marble", color=(0.66, 0.65, 0.61), roughness=0.76) | group("cywest/courtyard")
+
+_planter = box(2.4, 1.1, 0.36, z0=0.06) | mat("granite_stone", color=(0.62, 0.61, 0.58), roughness=0.78)
+court_planters = inst(_planter, at=[(-5.6, -1.65, 0), (-5.6, 1.65, 0), (6.6, -1.65, 0), (6.6, 1.65, 0)], group="cywest/courtyard", name="cypl")
+_stalk = cyl(0.035, 2.55, segs=8, z0=0.40) | mat("bamboo_green", color=(0.25, 0.44, 0.20), roughness=0.60)
+court_bamboos = inst(_stalk, at=[(-6.2, -1.65, 0), (-5.6, -1.72, 0), (-5.0, -1.58, 0), (-6.2, 1.65, 0), (-5.6, 1.58, 0), (-5.0, 1.72, 0), (6.0, -1.65, 0), (6.6, -1.58, 0), (7.2, -1.72, 0), (6.0, 1.65, 0), (6.6, 1.72, 0), (7.2, 1.58, 0)], group="cywest/courtyard", name="cybm")
+_leaf_tuft = box(0.95, 0.55, 0.48) | mat("bamboo_leaf", color=(0.24, 0.42, 0.19), roughness=0.68)
+court_leaves = inst(_leaf_tuft, at=[(-5.6, -1.65, 2.85), (-5.6, 1.65, 2.85), (6.6, -1.65, 2.85), (6.6, 1.65, 2.85)], group="cywest/courtyard", name="cylf")
+
+# 2 Courtyard Timber Benches flanking the mirror pool
+_cy_bench = box(1.8, 0.44, 0.06, at=(0, 0, 0.48))
+  | add(box(0.08, 0.38, 0.42, at=(-0.72, 0, 0.27)))
+  | add(box(0.08, 0.38, 0.42, at=(0.72, 0, 0.27)))
+  | mat("timber_louver", color=(0.56, 0.38, 0.22), roughness=0.50)
+court_benches = inst(_cy_bench, at=[(0.5, -2.05, 0), (0.5, 2.05, 0)], group="cywest/courtyard", name="cybn")
 
 # 2. West-South Suzhou Pitched Pavilion (facing Ganjiang Rd & Pingjiang Rd corner)
 ws_body = box(18.0, 9.6, 6.90, at=(-9.4, -7.7, 3.90))
@@ -59,24 +85,28 @@ wn_roof_n = sheet([[(-18.35 + ix*(17.9/6.0), 7.7 + (iy/3.0)*5.5, 9.85 - 2.45*(iy
 wn_ridge = box(18.0, 0.30, 0.26, at=(-9.4, 7.7, 9.94))
   | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("cywest/roof")
 
-# North-Side Underground Service / Ramp Entry Canopy (matches OSM underground entrance on Jianxin Alley side)
+# North-Side Underground Service / Ramp Entry Canopy
 ug_canopy = box(6.8, 2.6, 0.22, at=(-12.5, 13.5, 3.45))
   | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36) | group("cywest/walls")
 ug_cols = inst(box(0.24, 0.24, 3.34, z0=0.0) | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36), at=[(-15.5, 14.5, 0), (-9.5, 14.5, 0)], group="cywest/walls", name="cywugc")
 
-# 4. Contemporary Neo-Suzhou Flat-Roof Linking Galleries (East Link + West Spine, enclosing green inner court)
+# 4. Contemporary Neo-Suzhou Flat-Roof Linking Galleries
+# West Spine encloses the west end; East Gallery features an OPEN GROUND-FLOOR PORTAL beneath a 2F Skybridge!
 link_w = box(7.6, 5.8, 6.40, at=(-14.6, 0.0, 3.65))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
 link_w_trim = box(7.9, 6.0, 0.16, at=(-14.6, 0.0, 6.93))
   | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.35) | group("cywest/roof")
 
-# East Two-Story Flat-Roof Terrace Gallery (joins West Pavilions smoothly to East Changyuan Pavilion!)
 gal_s = box(18.6, 8.8, 6.60, at=(9.1, -7.7, 3.75))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
 gal_n = box(18.6, 8.8, 6.60, at=(9.1, 7.7, 3.75))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
-gal_e = box(6.8, 6.8, 6.60, at=(15.0, 0.0, 3.75))
+
+# East 2nd-Floor Skybridge (z in [3.85, 7.05]) leaving a wide walkable ground-floor archway into the central courtyard!
+gal_e_skybridge = box(6.8, 6.8, 3.20, at=(15.0, 0.0, 5.45))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
+_portal_col = box(0.32, 0.32, 3.85, z0=0.0) | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36)
+portal_cols = inst(_portal_col, at=[(12.0, -2.9, 0), (12.0, 2.9, 0), (18.0, -2.9, 0), (18.0, 2.9, 0)], group="cywest/walls", name="cypc")
 
 gal_s_cap = box(18.9, 9.1, 0.20, at=(9.1, -7.7, 7.15))
   | mat("dark_metal", color=(0.21, 0.23, 0.26), metallic=0.65, roughness=0.36) | group("cywest/roof")
@@ -85,7 +115,6 @@ gal_n_cap = box(18.9, 9.1, 0.20, at=(9.1, 7.7, 7.15))
 gal_e_cap = box(7.1, 7.1, 0.20, at=(15.0, 0.0, 7.15))
   | mat("dark_metal", color=(0.21, 0.23, 0.26), metallic=0.65, roughness=0.36) | group("cywest/roof")
 
-# Rooftop subtle grey terrace pads (matching aerial light-grey flat roof decks)
 gal_s_deck = box(17.8, 8.0, 0.08, at=(9.1, -7.7, 7.26))
   | mat("granite_stone", color=(0.74, 0.73, 0.70), roughness=0.82) | group("cywest/roof")
 gal_n_deck = box(17.8, 8.0, 0.08, at=(9.1, 7.7, 7.26))
@@ -105,10 +134,10 @@ win_n2 = inst(_w_glass, at=[(-15.0 + i*4.2, 12.54, 5.45) for i in range(4)], gro
 frm_n1 = inst(_w_frame, at=[(-15.0 + i*4.2, 12.51, 2.10) for i in range(4)], group="cywest/windows", name="cfn1")
 frm_n2 = inst(_w_frame, at=[(-15.0 + i*4.2, 12.51, 5.45) for i in range(4)], group="cywest/windows", name="cfn2")
 
-# East Flat-Roof Gallery Full-Height Curtain Glass Panels
+# East Flat-Roof Gallery Full-Height Curtain Glass Panels (East skybridge glass only on 2F so portal stays open!)
 curt_es = box(14.0, 0.10, 5.40, at=(9.1, -12.14, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
 curt_en = box(14.0, 0.10, 5.40, at=(9.1, 12.14, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
-curt_ee = box(0.10, 14.0, 5.40, at=(18.44, 0.0, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
+curt_ee_up = box(0.10, 6.2, 2.55, at=(18.44, 0.0, 5.45)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
 _mull = box(0.09, 0.20, 5.55) | mat("timber_louver", color=(0.60, 0.40, 0.23), roughness=0.50)
 mull_es = inst(_mull, at=[(2.8 + i*1.4, -12.18, 3.85) for i in range(10)], group="cywest/windows", name="cmes")
 mull_en = inst(_mull, at=[(2.8 + i*1.4, 12.18, 3.85) for i in range(10)], group="cywest/windows", name="cmen")

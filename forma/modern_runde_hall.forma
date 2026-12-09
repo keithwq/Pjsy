@@ -1,0 +1,207 @@
+# Runde Teaching Hall (润德教学楼 — directly East next door to Pingjiang Academy!)
+# Z-up, meters. Mounted at (64.5, 0, -15.5) with rotY = 0, scale = 1.0:
+#   World X = 64.5 + x_f   (+X = East, -X = West toward Pingjiang Academy)
+#   World Y = z_f          (1F floor = 0.50, 2F floor = 3.95, 3F ceiling = 7.35)
+#   World Z = -15.5 - y_f  (-y_f = South courtyard entrance, +y_f = North rear)
+# Architectural Flow:
+#   - 1F South Entrance Porch (x_f in [-0.8, 2.8], y_f = -5.4) -> Bright 1F Lobby
+#   - Wide Climbable Staircase rising North (x_f in [-1.5, 3.5], y_f from -2.2 to +3.2, z from 0.50 to 3.95)
+#   - 2F Staircase Landing (x_f in [-2.0, 4.2], y_f in [+3.2, +5.1], z = 3.95)
+#     -> TURN LEFT  (-x_f, West): 2F Flagship Grade 6 Class 5 Classroom (六(5)班智慧教室, x_f in [-17.1, -2.1])
+#     -> TURN RIGHT (+x_f, East): 2F Grade 6 Teacher Office (六年级教师办公室: 语文王老师 / 数学李老师 / 英语朱老师, x_f in [4.3, 17.1])!
+
+# ==================== 1. FOUNDATION PLINTH & 1F ENVELOPE (z in [0, 3.95]) ====================
+rd_plinth = box(35.6, 11.4, 0.50, at=(0, 0, 0.25))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("runde/base")
+
+# Closed 1F West & East Wing Structural Masses (leaving Central-East Stairwell Lobby x_f in [-2.0, 4.2] HOLLOW!)
+rd_1f_west = box(15.4, 10.6, 3.45, at=(-9.7, 0, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_1f_east = box(13.2, 10.6, 3.45, at=(10.8, 0, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+
+# Hollow 1F Stairwell Lobby Walls (South doorway open at x_f in [-0.8, +2.8], y_f = -5.3!)
+rd_1f_lob_n = box(6.6, 0.34, 3.45, at=(1.1, 5.13, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_1f_lob_sl = box(1.2, 0.34, 3.45, at=(-1.4, -5.13, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_1f_lob_sr = box(1.4, 0.34, 3.45, at=(3.5, -5.13, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_1f_lob_hdr = box(4.0, 0.34, 0.72, at=(1.0, -5.13, 3.59))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+
+# Front Entrance Porch Canopy directly framing the Stairwell Lobby Entrance (x_f = 1.0, y_f = -6.4)
+rd_porch = box(5.8, 2.4, 0.24, at=(1.0, -6.4, 3.65))
+  | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36) | group("runde/walls")
+rd_porch_cols = inst(box(0.24, 0.24, 3.20, z0=0.50) | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36), at=[(-1.5, -7.3, 0), (3.5, -7.3, 0)], group="runde/walls", name="rdpc")
+
+# ==================== 2. FULL HOLLOW 2F: CLASS 6(5) (LEFT/WEST) + STAIRWELL + GRADE 6 OFFICE (RIGHT/EAST) ====================
+# Full-width South & North 2F exterior walls with translucent panoramic windows (x_f in [-17.4, +17.4])
+rd_2f_s_sill = box(34.8, 0.34, 1.00, at=(0.0, -5.13, 4.45)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_2f_s_hdr = box(34.8, 0.34, 0.50, at=(0.0, -5.13, 7.10)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+_rd_2f_pier = box(1.2, 0.34, 1.95) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+rd_2f_s_piers = inst(_rd_2f_pier, at=[(-16.8, -5.13, 5.90), (-11.6, -5.13, 5.90), (-6.4, -5.13, 5.90), (-1.4, -5.13, 5.90), (3.6, -5.13, 5.90), (8.6, -5.13, 5.90), (13.6, -5.13, 5.90), (16.8, -5.13, 5.90)], group="runde/walls", name="rdsp")
+
+rd_2f_n_sill = box(34.8, 0.34, 1.15, at=(0.0, 5.13, 4.525)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_2f_n_hdr = box(34.8, 0.34, 0.50, at=(0.0, 5.13, 7.10)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_2f_n_piers = inst(_rd_2f_pier, at=[(-16.8, 5.13, 5.90), (-11.6, 5.13, 5.90), (-6.4, 5.13, 5.90), (-1.4, 5.13, 5.90), (3.6, 5.13, 5.90), (8.6, 5.13, 5.90), (13.6, 5.13, 5.90), (16.8, 5.13, 5.90)], group="runde/walls", name="rdnp")
+
+# West & East gable end walls of 2F (West = Class 6(5) blackboard wall, East = Grade 6 Office back wall)
+rd_2f_west = box(0.36, 10.6, 3.40, at=(-17.23, 0, 5.65)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+rd_2f_east = box(0.36, 10.6, 3.40, at=(17.23, 0, 5.65))  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+
+# Translucent 2F Windows on South & North facades (Class 6(5), Stairwell, AND 2F Grade 6 Office!)
+_rd_clear_win = box(4.0, 0.08, 1.90) | mat("reflective_glass", color=(0.72, 0.84, 0.90), alpha=0.28, metallic=0.14, roughness=0.06)
+rd_2f_glass_s = inst(_rd_clear_win, at=[(-14.2, -5.13, 5.90), (-9.0, -5.13, 5.90), (-3.9, -5.13, 5.90), (1.1, -5.13, 5.90), (6.1, -5.13, 5.90), (11.1, -5.13, 5.90), (15.2, -5.13, 5.90)], group="runde/windows", name="rd2gs")
+rd_2f_glass_n = inst(_rd_clear_win, at=[(-14.2, 5.13, 5.90), (-9.0, 5.13, 5.90), (-3.9, 5.13, 5.90), (1.1, 5.13, 5.90), (6.1, 5.13, 5.90), (11.1, 5.13, 5.90), (15.2, 5.13, 5.90)], group="runde/windows", name="rd2gn")
+
+# Interior 2F Partition Walls:
+#  A) Left Wing (Class 6(5)): East partition at x_f = -2.10 (corridor y_f in [2.7, 5.0] OPEN!) + North corridor wall at y_f = 2.72 (door x_f in [-5.4, -3.2] OPEN!)
+rd_2f_east_cls = box(0.24, 7.8, 3.40, at=(-2.10, -1.15, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_corr_w = box(11.6, 0.24, 3.40, at=(-11.2, 2.72, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_corr_e = box(1.1, 0.24, 3.40, at=(-2.65, 2.72, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_door_hdr = box(2.3, 0.26, 0.72, at=(-4.3, 2.72, 6.99)) | mat("timber_louver", color=(0.54, 0.34, 0.18), roughness=0.48) | group("runde/walls")
+rd_2f_corr_win = box(5.6, 0.08, 1.35, at=(-10.8, 2.72, 5.85)) | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.30, metallic=0.10, roughness=0.06) | group("runde/windows")
+
+#  B) Right Wing (2F Grade 6 Teacher Office): West partition at x_f = +4.20 (corridor y_f in [2.7, 5.0] OPEN!) + North corridor wall at y_f = 2.72 (door x_f in [5.4, 7.4] OPEN!)
+rd_2f_west_off = box(0.24, 7.8, 3.40, at=(4.20, -1.15, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_off_cl = box(1.2, 0.24, 3.40, at=(4.80, 2.72, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_off_cr = box(9.8, 0.24, 3.40, at=(12.3, 2.72, 5.65)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("runde/walls")
+rd_2f_off_dhdr = box(2.2, 0.26, 0.72, at=(6.40, 2.72, 6.99)) | mat("timber_louver", color=(0.54, 0.34, 0.18), roughness=0.48) | group("runde/walls")
+rd_2f_off_win = box(5.2, 0.08, 1.35, at=(11.6, 2.72, 5.85)) | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.30, metallic=0.10, roughness=0.06) | group("runde/windows")
+
+# ==================== 3. 3RD FLOOR CORE, MATOUQIANG GABLES & SUZHOU ROOF (z in [7.35, 13.8]) ====================
+rd_3f_core = box(34.8, 10.6, 3.40, at=(0, 0, 9.05))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("runde/walls")
+
+def rd_gable(xp) = box(0.42, 11.0, 10.8, at=(xp, 0, 5.90))
+  | add(box(0.42, 7.6, 1.30, at=(xp, 0, 11.95)))
+  | add(box(0.42, 4.0, 1.20, at=(xp, 0, 13.20)))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84)
+rd_gable_w = rd_gable(-17.62) | group("runde/walls")
+rd_gable_e = rd_gable(17.62) | group("runde/walls")
+_rd_gcap = box(0.62, 11.2, 0.20, at=(-17.62, 0, 11.40))
+  | add(box(0.62, 7.8, 0.20, at=(-17.62, 0, 12.68)))
+  | add(box(0.62, 4.2, 0.20, at=(-17.62, 0, 13.88)))
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
+rd_cap_w = _rd_gcap | group("runde/roof")
+rd_cap_e = _rd_gcap | mirror(x) | group("runde/roof")
+
+rd_c1 = box(35.2, 11.0, 0.18, at=(0, 0, 3.92)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("runde/walls")
+rd_c2 = box(35.2, 11.0, 0.18, at=(0, 0, 7.32)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("runde/walls")
+
+_ext_win = box(3.4, 0.08, 1.95) | mat("reflective_glass", color=(0.24, 0.36, 0.46), metallic=0.20, roughness=0.07)
+_ext_frm = box(3.6, 0.14, 2.10) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+rd_wf1 = inst(_ext_win, at=[(-14.2,-5.34,2.15),(-9.0,-5.34,2.15),(-4.2,-5.34,2.15),(7.5,-5.34,2.15),(13.5,-5.34,2.15)], group="runde/windows", name="rdwf1")
+rd_wf3 = inst(_ext_win, at=[(-14.2 + ix*5.6, -5.34, 9.05) for ix in range(6)], group="runde/windows", name="rdwf3")
+rd_wb3 = inst(_ext_win, at=[(-14.2 + ix*5.6, 5.34, 9.05) for ix in range(6)], group="runde/windows", name="rdwb3")
+rd_ff1 = inst(_ext_frm, at=[(-14.2,-5.31,2.15),(-9.0,-5.31,2.15),(-4.2,-5.31,2.15),(7.5,-5.31,2.15),(13.5,-5.31,2.15)], group="runde/windows", name="rdff1")
+rd_ff3 = inst(_ext_frm, at=[(-14.2 + ix*5.6, -5.31, 9.05) for ix in range(6)], group="runde/windows", name="rdff3")
+
+def p2(u) = u * u
+rd_roof_s = sheet([[(-17.4 + ix*(34.8/8.0), -(iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("runde/roof")
+rd_roof_n = sheet([[(-17.4 + ix*(34.8/8.0), (iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("runde/roof")
+rd_ridge = box(34.8, 0.34, 0.30, at=(0, 0, 13.80)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("runde/roof")
+
+# ==================== 4. PROTECTED INTERIOR BUCKET (runde_in): STAIRCASE + 2F CLASS 6(5) + 2F GRADE 6 OFFICE! ====================
+# 1F Lobby Floor + 18-Step Wide Climbable Staircase (y_f: -2.2 -> +3.2, z: 0.50 -> 3.95) + 2F Landing!
+lob_floor = box(6.0, 3.2, 0.06, at=(1.1, -3.6, 0.50))
+  | mat("terrazzo_floor", color=(0.78, 0.77, 0.74), roughness=0.52) | group("runde_in/stairs")
+_rd_step = box(5.4, 0.34, 0.20) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.48)
+rd_stairs = inst(_rd_step, at=[(1.1, -2.05 + i*0.30, 0.60 + i*0.19) for i in range(18)], group="runde_in/stairs", name="rdst")
+st_rail_w = tube([(-1.55, -2.2, 1.48), (-1.55, 3.2, 4.92)], r=0.045) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.72, roughness=0.34) | group("runde_in/stairs")
+st_rail_e = tube([(3.75, -2.2, 1.48), (3.75, 3.2, 4.92)], r=0.045) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.72, roughness=0.34) | group("runde_in/stairs")
+st_rail_c = tube([(1.10, -2.2, 1.48), (1.10, 3.2, 4.92)], r=0.040) | mat("brushed_steel", color=(0.74, 0.76, 0.79), metallic=0.82, roughness=0.28) | group("runde_in/stairs")
+rd_2f_landing = box(6.2, 2.0, 0.14, at=(1.1, 4.1, 3.88))
+  | mat("terrazzo_floor", color=(0.78, 0.77, 0.74), roughness=0.52) | group("runde_in/stairs")
+
+# ---- A) 2F LEFT WING: GRADE 6 CLASS 5 CLASSROOM (六(5)班智慧教室, x_f in [-17.1, -2.1], z_top = 3.95) ----
+cls65_floor = box(15.2, 10.0, 0.10, at=(-9.6, 0.0, 3.90))
+  | mat("terrazzo_floor", color=(0.80, 0.79, 0.76), roughness=0.50) | group("runde_in/class65")
+cls65_door = box(0.08, 1.05, 2.25, at=(-3.25, 2.18, 5.08))
+  | mat("timber_louver", color=(0.54, 0.34, 0.18), roughness=0.46) | group("runde_in/class65")
+
+c65_podium = box(1.65, 5.4, 0.20, at=(-15.7, -1.2, 4.05))
+  | mat("timber_louver", color=(0.54, 0.34, 0.18), roughness=0.48) | group("runde_in/class65")
+c65_lectern = box(0.68, 1.25, 0.96, at=(-15.35, -2.8, 4.63))
+  | mat("timber_louver", color=(0.48, 0.29, 0.15), roughness=0.46) | group("runde_in/class65")
+c65_monitor = box(0.06, 0.56, 0.36, at=(-15.25, -2.8, 5.36))
+  | add(box(0.14, 0.14, 0.12, at=(-15.25, -2.8, 5.15)))
+  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30) | group("runde_in/class65")
+c65_board = box(0.14, 6.2, 1.80, at=(-16.96, -1.2, 5.52))
+  | mat("blackboard_green", color=(0.12, 0.28, 0.22), roughness=0.72) | group("runde_in/class65")
+c65_chalk_tray = box(0.24, 6.3, 0.08, at=(-16.84, -1.2, 4.60))
+  | mat("timber_louver", color=(0.50, 0.30, 0.16), roughness=0.50) | group("runde_in/class65")
+
+_pot65 = cyl(0.18, 0.36, segs=10, z0=3.95) | mat("granite_stone", color=(0.68, 0.66, 0.62), roughness=0.76)
+  | add(sphere(0.28, at=(0, 0, 4.50)) | mat("bamboo_leaf", color=(0.24, 0.44, 0.20), roughness=0.72))
+c65_plants = inst(_pot65, at=[(-16.4, -4.5, 0), (-16.4, 2.0, 0), (16.4, -4.5, 0), (16.4, 2.0, 0)], group="runde_in/class65", name="c65p")
+c65_lockers = box(0.46, 5.6, 1.18, at=(-2.48, -1.5, 4.54))
+  | mat("timber_louver", color=(0.58, 0.38, 0.20), roughness=0.50) | group("runde_in/class65")
+
+_desk65 = box(0.56, 1.08, 0.05, at=(0, 0, 4.68))
+  | add(box(0.42, 0.94, 0.14, at=(-0.02, 0, 4.56)))
+  | add(box(0.05, 0.05, 0.72, at=(-0.22, -0.46, 4.31)))
+  | add(box(0.05, 0.05, 0.72, at=(-0.22, 0.46, 4.31)))
+  | add(box(0.05, 0.05, 0.72, at=(0.22, -0.46, 4.31)))
+  | add(box(0.05, 0.05, 0.72, at=(0.22, 0.46, 4.31)))
+  | add(box(0.42, 0.44, 0.04, at=(0.58, 0, 4.38)))
+  | add(box(0.04, 0.44, 0.42, at=(0.78, 0, 4.60)))
+  | add(box(0.04, 0.04, 0.42, at=(0.76, -0.18, 4.16)))
+  | add(box(0.04, 0.04, 0.42, at=(0.76, 0.18, 4.16)))
+  | mat("timber_louver", color=(0.64, 0.46, 0.26), roughness=0.48)
+_book65 = box(0.20, 0.28, 0.04, at=(-0.02, 0, 4.72)) | mat("shirt_white", color=(0.94, 0.93, 0.90), roughness=0.82)
+
+d65_r1 = inst(_desk65, at=[(-13.0, -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="d651")
+d65_r2 = inst(_desk65, at=[(-10.8, -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="d652")
+d65_r3 = inst(_desk65, at=[(-8.6,  -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="d653")
+d65_r4 = inst(_desk65, at=[(-6.4,  -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="d654")
+b65_r1 = inst(_book65, at=[(-13.0, -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="b651")
+b65_r2 = inst(_book65, at=[(-10.8, -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="b652")
+b65_r3 = inst(_book65, at=[(-8.6,  -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="b653")
+b65_r4 = inst(_book65, at=[(-6.4,  -3.4 + i*1.5, 0) for i in range(4)], group="runde_in/class65", name="b654")
+
+# ---- B) 2F RIGHT WING: GRADE 6 TEACHER OFFICE (六年级教师办公室: 王老师 / 李老师 / 朱老师, x_f in [4.3, 17.1], z_top = 3.95) ----
+off2f_floor = box(13.0, 10.0, 0.10, at=(10.7, 0.0, 3.90))
+  | mat("oak_floor", color=(0.74, 0.58, 0.38), roughness=0.46) | group("runde_in/office2f")
+off2f_door = box(0.08, 1.05, 2.25, at=(5.45, 2.18, 5.08))
+  | mat("timber_louver", color=(0.54, 0.34, 0.18), roughness=0.46) | group("runde_in/office2f")
+
+# 4 Teacher Workstations (x_f = 8.4, 11.2, 14.0 facing South -y_f, plus extra desk at 14.0, -2.6!)
+#   (8.4, -0.4)  -> World (72.9, -15.1): 语文王老师（班主任工位）
+#   (11.2, -0.4) -> World (75.7, -15.1): 数学李老师（副班主任工位）
+#   (14.0, -0.4) -> World (78.5, -15.1): 英语朱老师工位
+_tdesk2f = box(1.52, 0.78, 0.05, at=(0, 0, 4.70))
+  | add(box(0.08, 0.72, 0.74, at=(-0.70, 0, 4.32)))
+  | add(box(0.08, 0.72, 0.74, at=(0.70, 0, 4.32)))
+  | add(box(1.52, 0.05, 0.42, at=(0, -0.36, 4.92)))
+  | mat("timber_louver", color=(0.66, 0.50, 0.30), roughness=0.46)
+  | add(box(0.54, 0.05, 0.34, at=(-0.18, -0.16, 5.02)) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30))
+  | add(box(0.14, 0.14, 0.14, at=(-0.18, -0.16, 4.79)) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30))
+  | add(box(0.30, 0.22, 0.16, at=(0.42, -0.06, 4.81)) | mat("shirt_white", color=(0.94, 0.92, 0.86), roughness=0.80))
+  | add(box(0.46, 0.46, 0.06, at=(0, 0.62, 4.40)) | mat("cloth_indigo", color=(0.20, 0.28, 0.38), roughness=0.72))
+  | add(box(0.46, 0.06, 0.50, at=(0, 0.84, 4.66)) | mat("cloth_indigo", color=(0.20, 0.28, 0.38), roughness=0.72))
+  | add(cyl(0.04, 0.42, segs=8, at=(0, 0.62, 4.18)) | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.65, roughness=0.36))
+
+off2f_desks = inst(_tdesk2f, at=[(8.4, -0.6, 0), (11.2, -0.6, 0), (14.0, -0.6, 0)], group="runde_in/office2f", name="o2fd")
+
+# Collective Grade 6 Lesson-Prep Table & Chairs in South Sunlit Bay (x_f = 10.6, y_f = -3.4)
+off2f_prep = box(3.4, 1.15, 0.06, at=(10.6, -3.4, 4.70))
+  | add(box(0.10, 0.90, 0.72, at=(9.2, -3.4, 4.32)))
+  | add(box(0.10, 0.90, 0.72, at=(12.0, -3.4, 4.32)))
+  | mat("timber_louver", color=(0.60, 0.42, 0.24), roughness=0.46) | group("runde_in/office2f")
+
+# Filing Cabinets, Homework Rack & Water Dispenser along East Wall (x_f = 16.6)
+_cab2f = box(0.56, 1.50, 1.95, z0=3.95) | mat("brushed_steel", color=(0.74, 0.76, 0.79), metallic=0.45, roughness=0.44)
+off2f_cabs = inst(_cab2f, at=[(16.6, 0.8, 0), (16.6, -1.0, 0)], group="runde_in/office2f", name="o2fc")
+off2f_water = box(0.42, 0.42, 1.08, at=(16.5, -3.2, 4.50))
+  | mat("shirt_white", color=(0.94, 0.94, 0.92), roughness=0.42)
+  | add(cyl(0.16, 0.44, segs=12, at=(16.5, -3.2, 5.26)) | mat("reflective_glass", color=(0.56, 0.80, 0.92), alpha=0.55, roughness=0.10))
+  | group("runde_in/office2f")
+
+# Bright Recessed Ceiling LED Strips in Class 6(5), 2F Corridor, Stairwell AND 2F Grade 6 Office!
+_led65 = box(2.4, 0.44, 0.05, z0=7.20)
+  | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.7)
+c65_leds = inst(_led65, at=[(-13.5, -2.6, 0), (-13.5, 0.2, 0), (-9.2, -2.6, 0), (-9.2, 0.2, 0), (-5.0, -2.6, 0), (-5.0, 0.2, 0), (-9.2, 3.9, 0), (1.1, 3.9, 0), (1.1, -1.0, 0), (8.4, -1.6, 0), (11.6, -1.6, 0), (14.4, -1.6, 0), (10.6, 3.9, 0)], group="runde_in/lights", name="c65l")

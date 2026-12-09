@@ -75,7 +75,7 @@ const SPACE_PROFILES = {
     { id: 'courtyard', label: '中轴通道', pct: 6 },
   ],
   in_class: [
-    { id: 'classroom', label: '平江五(2)班与北教学楼', pct: 54 },
+    { id: 'classroom', label: '润德楼2F六(5)班与东区教学楼', pct: 54 },
     { id: 'library', label: '平江书院阅览大厅', pct: 22 },
     { id: 'changyuan', label: '长元学斋传习室', pct: 14 },
     { id: 'museum', label: '大成殿校史馆', pct: 10 },

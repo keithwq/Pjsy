@@ -996,7 +996,7 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
     ctx.fillText('大画家文徵明早年亦曾入县学就读。', 210, 262);
     ctx.fillStyle = '#ffb899';
     ctx.font = 'bold 26px "PingFang SC", sans-serif';
-    ctx.fillText('【五(2)班阳光少年公约】', 210, 326);
+    ctx.fillText('【六(5)班毕业季阳光公约】', 210, 326);
     ctx.fillStyle = '#eef4f0';
     ctx.font = '21px "PingFang SC", sans-serif';
     ctx.fillText('• 晨诵经典 课间畅跑行健操场', 210, 366);
@@ -1014,7 +1014,7 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
     ctx.fillStyle = '#f8e6a8';
     ctx.textAlign = 'center';
     ctx.font = 'bold 28px "PingFang SC", sans-serif';
-    ctx.fillText('五(2)班 课程表 · 校园阳光作息与优秀书画展', W / 2, 66);
+    ctx.fillText('六(5)班 课程表 · 校园阳光作息与优秀书画展', W / 2, 66);
     // Left table
     ctx.strokeStyle = '#9aa8b4';
     ctx.lineWidth = 2;

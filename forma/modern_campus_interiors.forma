@@ -1,0 +1,213 @@
+# Campus Expanded Walkable Ground-Floor Interiors (aligned 1:1 to modern_academic_wing hollow shell: floor z = 0.55)
+# 3 Protected Independent Interior Buckets:
+#   1) campus_in/music_room      -> Mounted in Changyuan North Wing West Half (-35.5, 0, 21.0), x_f in [-13.9, -0.3]
+#   2) campus_in/teacher_offices -> Mounted in Changyuan North Wing East Half (-35.5, 0, 21.0), x_f in [0.3, 13.9]
+#   3) campus_in/principal_admin -> Mounted in North Main Hall East Wing (15.4, 0, -94.0), x_f in [-13.9, 13.9]
+# Z-up, meters. Front doorway at y_f = -4.75, x_f in [-2.2, +2.2].
+
+# ==================== 1. MUSIC CLASSROOM (campus_in/music_room, x_f in [-13.9, -0.3]) ====================
+mus_floor = box(13.6, 9.8, 0.06, at=(-7.1, 0.4, 0.55))
+  | mat("oak_floor", color=(0.72, 0.56, 0.36), roughness=0.44) | group("campus_in/music_room")
+
+# Dividing Partition Wall between Music Classroom (West) & Grade Teacher Offices (East), open front corridor y_f in [-4.2, 0.4]
+mus_part_n = box(0.24, 4.8, 3.25, at=(-0.2, 2.9, 2.20))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("campus_in/music_room")
+mus_part_hdr = box(0.26, 4.6, 0.62, at=(-0.2, -2.0, 3.52))
+  | mat("timber_louver", color=(0.56, 0.36, 0.20), roughness=0.48) | group("campus_in/music_room")
+
+# Acoustic Timber Slat Panels along North Wall
+_mus_slat = box(0.12, 0.10, 3.15) | mat("timber_louver", color=(0.60, 0.40, 0.22), roughness=0.48)
+mus_acoustics = inst(_mus_slat, at=[(-13.2 + i*0.42, 5.26, 2.18) for i in range(16)], group="campus_in/music_room", name="mslt")
+
+# Grand Piano (三角钢琴 with angled raised lid, white keys & piano bench) at (-10.6, 2.2)
+gp_body = box(1.55, 1.90, 0.28, at=(-10.6, 2.2, 1.38))
+  | add(cyl(0.68, 0.28, segs=12, at=(-10.6, 3.05, 1.38)))
+  | add(box(1.50, 0.32, 0.16, at=(-10.6, 1.18, 1.34)))
+  | add(cyl(0.055, 0.72, segs=8, at=(-11.22, 1.32, 0.94)))
+  | add(cyl(0.055, 0.72, segs=8, at=(-9.98, 1.32, 0.94)))
+  | add(cyl(0.055, 0.72, segs=8, at=(-10.6, 3.42, 0.94)))
+  | mat("aged_timber", color=(0.14, 0.10, 0.09), roughness=0.22) | group("campus_in/music_room")
+gp_lid = box(1.48, 1.85, 0.05) | rot(0, -28, 0) | move(-10.52, 2.28, 1.88)
+  | mat("aged_timber", color=(0.16, 0.11, 0.09), roughness=0.20) | group("campus_in/music_room")
+gp_keys = box(1.36, 0.24, 0.04, at=(-10.6, 1.15, 1.44))
+  | mat("shirt_white", color=(0.96, 0.96, 0.94), roughness=0.35) | group("campus_in/music_room")
+gp_bench = box(0.86, 0.40, 0.46, at=(-10.6, 0.45, 0.81))
+  | mat("aged_timber", color=(0.20, 0.13, 0.10), roughness=0.36) | group("campus_in/music_room")
+
+# 3-Tier Choir Risers along West Wall (三层合唱阶梯台)
+choir_1 = box(1.45, 4.4, 0.20, at=(-13.2, -1.4, 0.68)) | mat("aged_timber", color=(0.44, 0.25, 0.14), roughness=0.50) | group("campus_in/music_room")
+choir_2 = box(1.00, 4.4, 0.40, at=(-13.42, -1.4, 0.78)) | mat("aged_timber", color=(0.40, 0.22, 0.12), roughness=0.50) | group("campus_in/music_room")
+choir_3 = box(0.56, 4.4, 0.60, at=(-13.64, -1.4, 0.88)) | mat("aged_timber", color=(0.36, 0.20, 0.11), roughness=0.50) | group("campus_in/music_room")
+
+# Chinese Folk Instruments Corner along North Wall (古筝案 + 堂鼓 + 乐器展示柜)
+guzheng_tbl = box(1.75, 0.56, 0.06, at=(-5.2, 4.2, 1.30))
+  | add(box(0.08, 0.46, 0.72, at=(-5.95, 4.2, 0.94)))
+  | add(box(0.08, 0.46, 0.72, at=(-4.45, 4.2, 0.94)))
+  | mat("aged_timber", color=(0.38, 0.21, 0.12), roughness=0.46) | group("campus_in/music_room")
+guzheng_body = box(1.62, 0.36, 0.10, at=(-5.2, 4.2, 1.38))
+  | mat("carved_lacquer_red", color=(0.48, 0.14, 0.10), roughness=0.36) | group("campus_in/music_room")
+folk_drum = cyl(0.32, 0.46, segs=14, at=(-2.4, 4.2, 1.05))
+  | mat("carved_lacquer_red", color=(0.56, 0.14, 0.10), roughness=0.40) | smooth(30) | group("campus_in/music_room")
+folk_drum_top = cyl(0.28, 0.48, segs=14, at=(-2.4, 4.2, 1.05))
+  | mat("shirt_white", color=(0.90, 0.84, 0.70), roughness=0.72) | smooth(30) | group("campus_in/music_room")
+
+# 8 Music Chairs & Sheet Music Stands (面向钢琴与五线谱黑板)
+_mchair = box(0.44, 0.44, 0.05, at=(0, 0, 1.00))
+  | add(box(0.44, 0.05, 0.44, at=(0, -0.20, 1.24)))
+  | add(box(0.04, 0.04, 0.44, at=(-0.18, -0.18, 0.78)))
+  | add(box(0.04, 0.04, 0.44, at=(0.18, -0.18, 0.78)))
+  | add(box(0.04, 0.04, 0.44, at=(-0.18, 0.18, 0.78)))
+  | add(box(0.04, 0.04, 0.44, at=(0.18, 0.18, 0.78)))
+  | mat("timber_louver", color=(0.64, 0.46, 0.26), roughness=0.48)
+_mstand = cyl(0.16, 0.04, segs=8, z0=0.58)
+  | add(cyl(0.02, 0.86, segs=6, z0=0.62))
+  | add(box(0.46, 0.04, 0.32) | rot(-25, 0, 0) | move(0, 0, 1.54))
+  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.68, roughness=0.34)
+
+mus_chairs_1 = inst(_mchair, at=[(-8.4 + i*1.7, -0.4, 0) for i in range(4)], group="campus_in/music_room", name="mc1")
+mus_chairs_2 = inst(_mchair, at=[(-8.4 + i*1.7, -2.4, 0) for i in range(4)], group="campus_in/music_room", name="mc2")
+mus_stands_1 = inst(_mstand, at=[(-8.4 + i*1.7, 0.35, 0) for i in range(4)], group="campus_in/music_room", name="ms1")
+mus_stands_2 = inst(_mstand, at=[(-8.4 + i*1.7, -1.65, 0) for i in range(4)], group="campus_in/music_room", name="ms2")
+
+_led = box(2.2, 0.42, 0.05, z0=3.74)
+  | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.65)
+mus_leds = inst(_led, at=[(-10.4, -1.2, 0), (-10.4, 2.2, 0), (-5.2, -1.2, 0), (-5.2, 2.2, 0)], group="campus_in/music_room", name="mled")
+
+
+# ==================== 2. GRADE 1-6 TEACHER OFFICES (campus_in/teacher_offices, x_f in [0.3, 13.9]) ====================
+off_floor = box(13.6, 9.8, 0.06, at=(7.1, 0.4, 0.55))
+  | mat("terrazzo_floor", color=(0.80, 0.79, 0.76), roughness=0.52) | group("campus_in/teacher_offices")
+
+# Half-Height Timber & Glass Divider separating Grade 1-3 Office (West bay) & Grade 4-6 Office (East bay)
+off_div_base = box(0.14, 4.6, 1.15, at=(7.0, 2.8, 1.16))
+  | mat("timber_louver", color=(0.56, 0.38, 0.22), roughness=0.48) | group("campus_in/teacher_offices")
+off_div_glass = box(0.06, 4.5, 1.25, at=(7.0, 2.8, 2.36))
+  | mat("reflective_glass", color=(0.72, 0.84, 0.90), alpha=0.32, metallic=0.12, roughness=0.07) | group("campus_in/teacher_offices")
+
+# 8 Teacher Workstations (桌 + 隔板 + 显示器 + 批改作业本摞 + 办公椅)
+_tdesk = box(1.48, 0.76, 0.05, at=(0, 0, 1.30))
+  | add(box(0.08, 0.70, 0.72, at=(-0.68, 0, 0.94)))
+  | add(box(0.08, 0.70, 0.72, at=(0.68, 0, 0.94)))
+  | add(box(1.48, 0.05, 0.42, at=(0, 0.36, 1.52)))
+  | mat("timber_louver", color=(0.66, 0.50, 0.30), roughness=0.46)
+  | add(box(0.54, 0.05, 0.34, at=(-0.18, 0.16, 1.62)) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30))
+  | add(box(0.14, 0.14, 0.14, at=(-0.18, 0.16, 1.39)) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30))
+  | add(box(0.28, 0.22, 0.16, at=(0.42, 0.06, 1.41)) | mat("shirt_white", color=(0.94, 0.92, 0.86), roughness=0.80))
+  | add(box(0.46, 0.46, 0.06, at=(0, -0.62, 1.00)) | mat("cloth_indigo", color=(0.20, 0.28, 0.38), roughness=0.72))
+  | add(box(0.46, 0.06, 0.50, at=(0, -0.84, 1.26)) | mat("cloth_indigo", color=(0.20, 0.28, 0.38), roughness=0.72))
+  | add(cyl(0.04, 0.42, segs=8, at=(0, -0.62, 0.78)) | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.65, roughness=0.36))
+
+# Grade 1-3 bay (x_f = 2.4, 4.8) & Grade 4-6 bay (x_f = 9.0, 11.4), rows at y_f = 1.6 & 3.8
+tdesks_g13 = inst(_tdesk, at=[(2.4, 1.6, 0), (4.8, 1.6, 0), (2.4, 3.8, 0), (4.8, 3.8, 0)], group="campus_in/teacher_offices", name="td13")
+tdesks_g46 = inst(_tdesk, at=[(9.0, 1.6, 0), (11.4, 1.6, 0), (9.0, 3.8, 0), (11.4, 3.8, 0)], group="campus_in/teacher_offices", name="td46")
+
+# Collective Lesson-Prep Table (集体备课教研长桌, front sunlit bay x_f=5.4, y_f=-2.2)
+prep_tbl = box(3.2, 1.15, 0.06, at=(5.4, -2.2, 1.30))
+  | add(box(0.10, 0.90, 0.72, at=(4.1, -2.2, 0.94)))
+  | add(box(0.10, 0.90, 0.72, at=(6.7, -2.2, 0.94)))
+  | mat("timber_louver", color=(0.60, 0.42, 0.24), roughness=0.46) | group("campus_in/teacher_offices")
+_ochair = box(0.44, 0.44, 0.05, at=(0, 0, 1.00))
+  | add(box(0.44, 0.05, 0.44, at=(0, -0.20, 1.24)))
+  | add(cyl(0.04, 0.42, segs=8, at=(0, 0, 0.78)))
+  | mat("cloth_indigo", color=(0.22, 0.30, 0.40), roughness=0.72)
+prep_chairs_s = inst(_ochair, at=[(4.5, -3.05, 0), (6.3, -3.05, 0)], group="campus_in/teacher_offices", name="pcs")
+prep_chairs_n = inst(_ochair | rot(0, 0, 180), at=[(4.5, -1.35, 0), (6.3, -1.35, 0)], group="campus_in/teacher_offices", name="pcn")
+
+# Tall Filing Cabinets (档案柜), Homework Shelves & Water Dispenser (饮水机) along East Wall (x_f = 13.5)
+_file_cab = box(0.56, 1.45, 1.95, z0=0.58) | mat("brushed_steel", color=(0.74, 0.76, 0.79), metallic=0.45, roughness=0.44)
+off_cabs = inst(_file_cab, at=[(13.5, 3.6, 0), (13.5, 1.8, 0), (13.5, 0.0, 0)], group="campus_in/teacher_offices", name="ocab")
+
+water_disp = box(0.42, 0.42, 1.08, at=(13.4, -2.6, 1.12))
+  | mat("shirt_white", color=(0.94, 0.94, 0.92), roughness=0.42)
+  | add(cyl(0.16, 0.44, segs=12, at=(13.4, -2.6, 1.88)) | mat("reflective_glass", color=(0.56, 0.80, 0.92), alpha=0.55, roughness=0.10))
+  | group("campus_in/teacher_offices")
+
+off_leds = inst(_led, at=[(3.6, -1.6, 0), (3.6, 2.4, 0), (10.2, -1.6, 0), (10.2, 2.4, 0)], group="campus_in/teacher_offices", name="oled")
+
+
+# ==================== 3. PRINCIPAL'S OFFICE & ADMIN SUITE (campus_in/principal_admin, x_f in [-13.9, 13.9]) ====================
+# Mounted in North Main Hall East Wing (15.4, 0, -94.0):
+#   - West Half (x_f in [-13.9, -0.3]): Principal's Office (校长室: 红木大班台 + 整墙书柜 + 苏式会客茶席沙发 + 国旗校旗架)
+#   - East Half (x_f in [0.3, 13.9]):   Administrative Offices & Conference Room (教导/德育/总务办公工位 + 校务会议桌 + 打印机)
+adm_floor_w = box(13.6, 9.8, 0.06, at=(-7.1, 0.4, 0.55))
+  | mat("oak_floor", color=(0.58, 0.38, 0.22), roughness=0.40) | group("campus_in/principal_admin")
+adm_floor_e = box(13.6, 9.8, 0.06, at=(7.1, 0.4, 0.55))
+  | mat("terrazzo_floor", color=(0.82, 0.81, 0.78), roughness=0.48) | group("campus_in/principal_admin")
+
+# Dividing Partition between Principal's Office (West) & Admin/Meeting Hall (East)
+adm_part_n = box(0.24, 5.2, 3.25, at=(-0.2, 2.7, 2.20))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("campus_in/principal_admin")
+adm_part_hdr = box(0.26, 4.4, 0.62, at=(-0.2, -2.2, 3.52))
+  | mat("aged_timber", color=(0.38, 0.20, 0.11), roughness=0.46) | group("campus_in/principal_admin")
+
+# ---- A) PRINCIPAL'S OFFICE (校长室, x_f in [-13.9, -0.4]) ----
+# Executive Walnut Principal's Desk + Side Return + High-Back Leather Chair at (-9.6, 2.1)
+prin_desk = box(2.40, 1.05, 0.08, at=(-9.6, 2.1, 1.32))
+  | add(box(2.26, 0.92, 0.72, at=(-9.6, 2.1, 0.92)))
+  | add(box(0.86, 1.25, 0.68, at=(-10.95, 2.55, 0.92)))
+  | mat("aged_timber", color=(0.32, 0.16, 0.09), roughness=0.38) | group("campus_in/principal_admin")
+prin_pc = box(0.56, 0.05, 0.36, at=(-9.6, 2.25, 1.64))
+  | add(box(0.14, 0.14, 0.14, at=(-9.6, 2.25, 1.42)))
+  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30) | group("campus_in/principal_admin")
+prin_lamp = cyl(0.08, 0.32, segs=10, at=(-8.65, 2.1, 1.52))
+  | add(cone(0.18, 0.08, 0.14, segs=12, at=(-8.65, 2.1, 1.74)))
+  | mat("gold_ornament", color=(0.82, 0.64, 0.24), metallic=0.80, roughness=0.30) | group("campus_in/principal_admin")
+prin_chair = box(0.62, 0.58, 0.10, at=(-9.6, 3.02, 1.04))
+  | add(box(0.62, 0.10, 0.74, at=(-9.6, 3.28, 1.44)))
+  | add(cyl(0.05, 0.44, segs=10, at=(-9.6, 3.02, 0.78)))
+  | add(cyl(0.28, 0.05, segs=10, at=(-9.6, 3.02, 0.60)))
+  | mat("aged_timber", color=(0.24, 0.13, 0.09), roughness=0.40) | group("campus_in/principal_admin")
+# 2 Visitor Chairs in front of Principal's Desk
+prin_vchairs = inst(_ochair | rot(0, 0, 180), at=[(-10.2, 0.95, 0), (-9.0, 0.95, 0)], group="campus_in/principal_admin", name="pvc")
+
+# Full-Wall Executive Bookcase & Trophy Showcase behind Principal's Desk (North wall y_f = 4.95)
+prin_bookcase = box(5.4, 0.52, 2.45, at=(-9.6, 4.95, 1.80))
+  | mat("aged_timber", color=(0.34, 0.17, 0.10), roughness=0.44) | group("campus_in/principal_admin")
+_pbook = box(0.92, 0.26, 0.28) | mat("cloth_indigo", color=(0.18, 0.28, 0.48), roughness=0.72)
+prin_books = inst(_pbook, at=[(-11.4, 4.86, 1.32), (-7.8, 4.86, 1.32), (-11.4, 4.86, 2.02), (-7.8, 4.86, 2.02)], group="campus_in/principal_admin", name="pbk")
+prin_trophy = cyl(0.09, 0.16, segs=10, at=(-9.6, 4.82, 1.42))
+  | add(cone(0.06, 0.15, 0.24, segs=10, at=(-9.6, 4.82, 1.62)))
+  | mat("gold_ornament", color=(0.86, 0.69, 0.26), metallic=0.84, roughness=0.28) | group("campus_in/principal_admin")
+
+# Standing National & School Flagpoles flanking Principal's Bookcase
+_flag_stand = cyl(0.18, 0.08, segs=12, z0=0.58) | add(cyl(0.025, 2.25, segs=8, z0=0.66))
+  | mat("gold_ornament", color=(0.82, 0.65, 0.24), metallic=0.80, roughness=0.30)
+prin_flagpoles = inst(_flag_stand, at=[(-12.8, 4.6, 0), (-6.4, 4.6, 0)], group="campus_in/principal_admin", name="pfp")
+prin_flag_red = box(0.04, 0.52, 0.96, at=(-12.66, 4.46, 2.24)) | mat("red_scarf", color=(0.76, 0.14, 0.12), roughness=0.74) | group("campus_in/principal_admin")
+
+# Suzhou Reception Tea Table & Sofa Lounge (会客茶席沙发组, x_f in [-5.8, -1.2], y_f in [-0.6, 2.6])
+rec_sofa = box(2.30, 0.82, 0.36, at=(-3.4, 2.35, 0.76))
+  | add(box(2.30, 0.16, 0.48, at=(-3.4, 2.70, 1.14)))
+  | add(box(0.16, 0.82, 0.30, at=(-4.47, 2.35, 1.04)))
+  | add(box(0.16, 0.82, 0.30, at=(-2.33, 2.35, 1.04)))
+  | mat("aged_timber", color=(0.36, 0.20, 0.12), roughness=0.52) | group("campus_in/principal_admin")
+rec_tea_tbl = box(1.55, 0.78, 0.06, at=(-3.4, 1.05, 1.04))
+  | add(box(0.08, 0.64, 0.44, at=(-4.04, 1.05, 0.80)))
+  | add(box(0.08, 0.64, 0.44, at=(-2.76, 1.05, 0.80)))
+  | mat("aged_timber", color=(0.32, 0.16, 0.09), roughness=0.42) | group("campus_in/principal_admin")
+rec_teapot = cyl(0.08, 0.10, segs=12, at=(-3.4, 1.05, 1.12)) | mat("carved_lacquer_red", color=(0.48, 0.18, 0.12), roughness=0.38) | group("campus_in/principal_admin")
+_rec_armchair = box(0.76, 0.76, 0.34, at=(0, 0, 0.76))
+  | add(box(0.76, 0.14, 0.46, at=(0, -0.32, 1.12)))
+  | mat("aged_timber", color=(0.38, 0.22, 0.13), roughness=0.54)
+rec_armchairs = inst(_rec_armchair, at=[(-4.0, -0.15, 0), (-2.8, -0.15, 0)], group="campus_in/principal_admin", name="rac")
+
+# ---- B) ADMINISTRATIVE OFFICES & EXECUTIVE CONFERENCE ROOM (行政办公区与校务会议室, x_f in [0.4, 13.8]) ----
+# Executive Conference Table (校务会议长桌 at x_f=4.4, y_f=1.6) + 8 Conference Chairs
+conf_tbl = box(4.4, 1.55, 0.08, at=(4.4, 1.6, 1.32))
+  | add(box(0.14, 1.10, 0.72, at=(2.9, 1.6, 0.94)))
+  | add(box(0.14, 1.10, 0.72, at=(5.9, 1.6, 0.94)))
+  | mat("aged_timber", color=(0.38, 0.21, 0.12), roughness=0.42) | group("campus_in/principal_admin")
+conf_chairs_s = inst(_ochair, at=[(2.8 + i*1.06, 0.55, 0) for i in range(4)], group="campus_in/principal_admin", name="ccs")
+conf_chairs_n = inst(_ochair | rot(0, 0, 180), at=[(2.8 + i*1.06, 2.65, 0) for i in range(4)], group="campus_in/principal_admin", name="ccn")
+
+# 4 Administrative Staff Workstations (教导处 / 德育处 / 总务处 / 校办工位 at x_f=9.6, 12.0)
+adm_desks = inst(_tdesk, at=[(9.6, 2.8, 0), (12.0, 2.8, 0), (9.6, -1.2, 0), (12.0, -1.2, 0)], group="campus_in/principal_admin", name="adsk")
+
+# Office Multifunction Copier/Printer & Archival Cabinets along East Wall (x_f = 13.4)
+copier = box(0.66, 0.68, 1.06, at=(13.4, 4.3, 1.11))
+  | mat("shirt_white", color=(0.90, 0.90, 0.88), roughness=0.45)
+  | add(box(0.58, 0.60, 0.10, at=(13.4, 4.3, 1.68)) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.55, roughness=0.38))
+  | group("campus_in/principal_admin")
+adm_cabs = inst(_file_cab, at=[(13.5, 1.2, 0), (13.5, -0.6, 0)], group="campus_in/principal_admin", name="acab")
+
+adm_leds = inst(_led, at=[(-9.6, 1.6, 0), (-3.4, 1.4, 0), (4.4, 1.6, 0), (10.8, 0.8, 0), (-6.5, -2.0, 0), (6.5, -2.0, 0)], group="campus_in/principal_admin", name="aled")

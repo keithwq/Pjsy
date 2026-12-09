@@ -718,12 +718,17 @@ def build_3d_turn_down_collar(swatch_key="shirt", open_angle=0.44, flare=0.022):
     # Inner neck stand -> top fold ridge -> outer turned-down collar points!
     r_stand_bot, r_fold_top, r_outer_tip = [], [], []
     for i, a in enumerate(angs):
-        # Front collar tips dip lower & flare slightly wider at the two ends!
+        # Front collar tips dip lower & flare slightly wider at the two ends; back sits cleanly outside back torso!
         end_proximity = max(0.0, 1.0 - min(i, n - 1 - i) / 3.5)
+        back_factor = max(0.0, -math.cos(a))
         sx, cy = math.sin(a), -math.cos(a)
-        r_stand_bot.append((sx * 0.076, cy * 0.084, 1.392))
-        r_fold_top.append((sx * 0.082, cy * 0.090, 1.444 - 0.008 * end_proximity))
-        r_outer_tip.append((sx * (0.098 + flare * end_proximity), cy * (0.106 + flare * 1.2 * end_proximity), 1.384 - 0.028 * end_proximity))
+        r_stand_bot.append((sx * 0.078, cy * (0.086 + 0.012 * back_factor), 1.396))
+        r_fold_top.append((sx * 0.084, cy * (0.092 + 0.016 * back_factor), 1.446 - 0.008 * end_proximity))
+        r_outer_tip.append((
+            sx * (0.102 + flare * end_proximity),
+            cy * (0.110 + 0.022 * back_factor + flare * 1.2 * end_proximity),
+            1.394 + 0.012 * back_factor - 0.032 * end_proximity,
+        ))
 
     bm = bmesh.new()
     bm_rows = [[bm.verts.new(Vector(p)) for p in row] for row in (r_stand_bot, r_fold_top, r_outer_tip)]
@@ -745,9 +750,9 @@ def build_tailored_adult_sleeves(sleeve_swatch="primary", cuff_swatch=None):
         s_rings = []
         # (x_pos, ry, rz, z_center) following Sophia's T-pose arm centerline (z ~ 1.335, y ~ 0.005)
         for x_pos, ry, rz, zc in [
-            (0.118, 0.086, 0.094, 1.342),
-            (0.215, 0.082, 0.086, 1.338),
-            (0.355, 0.074, 0.076, 1.334),
+            (0.104, 0.104, 0.102, 1.348),
+            (0.198, 0.088, 0.090, 1.340),
+            (0.355, 0.075, 0.076, 1.334),
             (0.495, 0.066, 0.068, 1.330),
             (0.608, 0.058, 0.060, 1.326),
         ]:
@@ -806,40 +811,42 @@ def build_security_peaked_cap():
     parts = []
     n = 24
     rings = []
-    for z, rx, ry, cy in [
-        (1.792, 0.186, 0.214, 0.036),
-        (1.838, 0.189, 0.217, 0.036),
-        (1.892, 0.220, 0.248, 0.020),
-        (1.948, 0.206, 0.234, 0.016),
-        (1.976, 0.110, 0.125, 0.015),
+    # Properly contoured to Sophia skull + tucked hair (cy=0.046, rx>=0.206, ry>=0.242), dipping lower in back!
+    for z, rx, ry, cy, tilt_z in [
+        (1.754, 0.206, 0.242, 0.046,  0.016),
+        (1.816, 0.210, 0.246, 0.046,  0.012),
+        (1.888, 0.236, 0.268, 0.028, -0.018),
+        (1.948, 0.222, 0.252, 0.022, -0.020),
+        (1.980, 0.118, 0.136, 0.020, -0.014),
     ]:
         rings.append([
             (math.sin(2.0 * math.pi * i / n) * rx,
              cy - math.cos(2.0 * math.pi * i / n) * ry,
-             z + (-0.020 * math.cos(2.0 * math.pi * i / n) if z > 1.86 else 0.0))
+             z + tilt_z * math.cos(2.0 * math.pi * i / n))
             for i in range(n)
         ])
     parts.append(make_lofted_tube("GuardCapCrown", rings, "primary", cap_ends=True, rigid_bone="head_leaf", subsurf=1))
 
-    # Raised navy cap band
-    band_pts = [
-        (math.sin(a) * 0.191, 0.036 - math.cos(a) * 0.219, 1.816)
-        for a in np.linspace(-math.pi, math.pi, 25)
+    # Solid vertical navy cap band hugging the lower crown seamlessly (no floating horizontal shelf!)
+    band_rings = [
+        [(math.sin(2.0 * math.pi * i / n) * 0.209, 0.046 - math.cos(2.0 * math.pi * i / n) * 0.245, z_b + 0.015 * math.cos(2.0 * math.pi * i / n))
+         for i in range(n)]
+        for z_b in (1.756, 1.798)
     ]
-    parts.append(make_strip_ribbon("GuardCapBand", band_pts, 0.020, (0.0, 0.0, 1.0), "dark_metal", thickness=0.005, rigid_bone="head_leaf"))
+    parts.append(make_lofted_tube("GuardCapBand", band_rings, "dark_metal", cap_ends=False, rigid_bone="head_leaf"))
 
     visor_path = [
-        (math.sin(t * 1.05) * 0.186, 0.036 - math.cos(t * 1.05) * 0.236 - (1.0 - t * t) * 0.076, 1.798 - (1.0 - t * t) * 0.026)
+        (math.sin(t * 1.05) * 0.204, 0.046 - math.cos(t * 1.05) * 0.254 - (1.0 - t * t) * 0.076, 1.778 - (1.0 - t * t) * 0.026)
         for t in np.linspace(-1.0, 1.0, 13)
     ]
     parts.append(make_strip_ribbon("GuardCapVisor", visor_path, 0.038, (0.0, -0.2, 1.0), "dark_metal", thickness=0.010, rigid_bone="head_leaf", subsurf=1))
 
     cord_path = [
-        (math.sin(t * 0.95) * 0.193, 0.036 - math.cos(t * 0.95) * 0.222, 1.812)
+        (math.sin(t * 0.95) * 0.212, 0.046 - math.cos(t * 0.95) * 0.248, 1.780 + 0.014 * math.cos(t * 0.95))
         for t in np.linspace(-1.0, 1.0, 11)
     ]
     parts.append(make_strip_ribbon("GuardCapCord", cord_path, 0.0055, (0.0, -1.0, 0.1), "gold", thickness=0.006, rigid_bone="head_leaf"))
-    parts.append(make_box_part("GuardCapShield", (0.0, -0.198, 1.882), (0.056, 0.012, 0.064), "decal_top", bevel=0.008, rot_euler=(0.18, 0.0, 0.0), rigid_bone="head_leaf"))
+    parts.append(make_box_part("GuardCapShield", (0.0, -0.218, 1.874), (0.056, 0.012, 0.064), "decal_top", bevel=0.008, rot_euler=(0.18, 0.0, 0.0), rigid_bone="head_leaf"))
     return parts
 
 
@@ -847,31 +854,40 @@ def build_ming_wushamao_and_beard():
     parts = []
     n = 24
     rings = []
-    for z_base, r_scale in [(1.784, 1.00), (1.832, 1.02), (1.895, 1.01), (1.968, 0.94), (2.030, 0.72), (2.060, 0.34)]:
+    # Contoured to real skull + tucked hair (cy=0.046, rx=0.206, ry=0.242), dipping snugly down in back!
+    for z_base, r_scale, tilt_z in [
+        (1.752, 1.00, 0.016),
+        (1.814, 1.02, 0.010),
+        (1.888, 1.00, 0.000),
+        (1.964, 0.93, 0.000),
+        (2.028, 0.72, 0.000),
+        (2.060, 0.34, 0.000),
+    ]:
         ring = []
         for i in range(n):
             ang = 2.0 * math.pi * i / n
             is_back = max(0.0, -math.cos(ang))
-            z = z_base + (0.062 * is_back if z_base > 1.84 else 0.0)
-            ring.append((math.sin(ang) * 0.186 * r_scale, 0.038 - math.cos(ang) * 0.212 * r_scale, z))
+            z = z_base + tilt_z * math.cos(ang) + (0.062 * is_back if z_base > 1.84 else 0.0)
+            ring.append((math.sin(ang) * 0.206 * r_scale, 0.046 - math.cos(ang) * 0.242 * r_scale, z))
         rings.append(ring)
     parts.append(make_lofted_tube("MingWushamaoCrown", rings, "dark_metal", cap_ends=True, rigid_bone="head_leaf", subsurf=1))
 
-    # Crisp raised front brow rim (帽缘) + rear gold Zandao hairpin (金簪导)
-    rim_pts = [
-        (math.sin(a) * 0.190, 0.038 - math.cos(a) * 0.216, 1.794)
-        for a in np.linspace(-math.pi, math.pi, 25)
+    # Solid flush vertical brow band (帽缘) + rear gold Zandao hairpin (金簪导)
+    rim_rings = [
+        [(math.sin(2.0 * math.pi * i / n) * 0.209, 0.046 - math.cos(2.0 * math.pi * i / n) * 0.245, z_b + 0.015 * math.cos(2.0 * math.pi * i / n))
+         for i in range(n)]
+        for z_b in (1.754, 1.792)
     ]
-    parts.append(make_strip_ribbon("WushamaoRim", rim_pts, 0.012, (0.0, 0.0, 1.0), "dark_metal", thickness=0.006, rigid_bone="head_leaf"))
-    parts.append(make_box_part("WushamaoHairpin", (0.0, 0.246, 1.865), (0.095, 0.016, 0.014), "gold", bevel=0.005, rigid_bone="head_leaf"))
+    parts.append(make_lofted_tube("WushamaoRim", rim_rings, "dark_metal", cap_ends=False, rigid_bone="head_leaf"))
+    parts.append(make_box_part("WushamaoHairpin", (0.0, 0.289, 1.858), (0.098, 0.016, 0.014), "gold", bevel=0.005, rigid_bone="head_leaf"))
 
     # Smooth curved oval Zhanjiao wings (展角)
     for sign in (-1.0, 1.0):
         wing_pts = [
-            (sign * 0.165, 0.145, 1.848),
-            (sign * 0.255, 0.152, 1.851),
-            (sign * 0.345, 0.155, 1.856),
-            (sign * 0.402, 0.156, 1.862),
+            (sign * 0.184, 0.172, 1.844),
+            (sign * 0.270, 0.178, 1.848),
+            (sign * 0.358, 0.182, 1.854),
+            (sign * 0.416, 0.184, 1.860),
         ]
         parts.append(make_strip_ribbon(
             f"MingWing_{sign}", wing_pts, [0.021, 0.028, 0.030, 0.018],
@@ -895,34 +911,37 @@ def build_ming_wushamao_and_beard():
 
 def build_ming_pingdingjin():
     parts = []
-    n = 20
+    n = 24
     rings = []
-    for z, rx, ry, sq in [
-        (1.786, 0.186, 0.214, 0.18),
-        (1.835, 0.190, 0.218, 0.38),
-        (1.918, 0.202, 0.228, 0.56),
-        (1.996, 0.208, 0.234, 0.64),
-        (2.010, 0.184, 0.210, 0.64),
+    # Authentic Ming Pingdingjin (平定巾 / 四方平定巾): round fitted lower rim over skull+hair (cy=0.046, rx=0.206, ry=0.242)
+    # transitioning cleanly into crisp square crown, dipping LOWER in back (+0.016*cos) so zero scalp ever shows!
+    for z, rx, ry, sq, tilt_z in [
+        (1.752, 0.206, 0.242, 0.00, 0.016),
+        (1.814, 0.210, 0.245, 0.28, 0.010),
+        (1.908, 0.216, 0.250, 0.54, 0.004),
+        (1.994, 0.220, 0.254, 0.64, 0.000),
+        (2.012, 0.194, 0.226, 0.64, 0.000),
     ]:
         ring = []
         for i in range(n):
             ang = 2.0 * math.pi * i / n
             sx, cy_c = math.sin(ang), math.cos(ang)
             norm_4 = max(abs(sx), abs(cy_c))
-            fx = sx * (1.0 - sq) + (sx / max(0.5, norm_4)) * 0.86 * sq
-            fy = cy_c * (1.0 - sq) + (cy_c / max(0.5, norm_4)) * 0.88 * sq
-            ring.append((fx * rx, 0.036 - fy * ry, z - 0.014 * cy_c))
+            fx = sx * (1.0 - sq) + (sx / max(0.5, norm_4)) * 0.92 * sq
+            fy = cy_c * (1.0 - sq) + (cy_c / max(0.5, norm_4)) * 0.93 * sq
+            ring.append((fx * rx, 0.046 - fy * ry, z + tilt_z * cy_c))
         rings.append(ring)
     parts.append(make_lofted_tube("MingPingdingjin", rings, "accent", cap_ends=True, rigid_bone="head_leaf", subsurf=1))
 
-    # Crisp Wangjin lower headband (网巾箍) + tiny side rings (网巾环)
-    band_pts = [
-        (math.sin(a) * 0.189, 0.036 - math.cos(a) * 0.216, 1.796)
-        for a in np.linspace(-math.pi, math.pi, 23)
+    # Solid flush vertical Wangjin lower headband (网巾箍) + tiny side rings (网巾环) — zero gap!
+    band_rings = [
+        [(math.sin(2.0 * math.pi * i / n) * 0.209, 0.046 - math.cos(2.0 * math.pi * i / n) * 0.245, z_b + 0.015 * math.cos(2.0 * math.pi * i / n))
+         for i in range(n)]
+        for z_b in (1.754, 1.792)
     ]
-    parts.append(make_strip_ribbon("PingdingjinBand", band_pts, 0.014, (0.0, 0.0, 1.0), "dark_metal", thickness=0.005, rigid_bone="head_leaf"))
+    parts.append(make_lofted_tube("PingdingjinBand", band_rings, "dark_metal", cap_ends=False, rigid_bone="head_leaf"))
     for sign in (-1.0, 1.0):
-        parts.append(make_disc_button(f"WangjinRing_{sign}", (sign * 0.188, 0.015, 1.798), 0.011, 0.006, "gold", rot_euler=(0.0, math.pi * 0.5, 0.0), rigid_bone="head_leaf"))
+        parts.append(make_disc_button(f"WangjinRing_{sign}", (sign * 0.209, 0.032, 1.770), 0.011, 0.006, "gold", rot_euler=(0.0, math.pi * 0.5, 0.0), rigid_bone="head_leaf"))
     return parts
 
 
@@ -1196,7 +1215,7 @@ def build_role_garment_and_props(role, cfg):
         for sign in (-1.0, 1.0):
             s_rings = []
             for x_pos, ry, rz_up, rz_dn in [
-                (0.135, 0.090, 0.092, 0.098),
+                (0.106, 0.104, 0.100, 0.104),
                 (0.295, 0.116, 0.092, 0.188),
                 (0.468, 0.128, 0.088, 0.242),
                 (0.592, 0.106, 0.080, 0.178),
@@ -1269,7 +1288,7 @@ def build_role_garment_and_props(role, cfg):
         for sign in (-1.0, 1.0):
             s_rings = []
             for x_pos, ry, rz_up, rz_dn in [
-                (0.135, 0.088, 0.088, 0.096),
+                (0.106, 0.104, 0.098, 0.102),
                 (0.305, 0.108, 0.088, 0.168),
                 (0.478, 0.118, 0.085, 0.208),
                 (0.585, 0.102, 0.078, 0.165),
@@ -1425,17 +1444,31 @@ def customize_sophia_base(role, cfg):
                             v.co.x *= (1.0 + 0.08 * t)
                             v.co.y += 0.022 * t
                 elif hair_mode in ("boy_short", "male_parted", "male_casual", "guard_cap", "ming_wushamao", "ming_pingdingjin"):
+                    is_hat_role = hair_mode in ("guard_cap", "ming_wushamao", "ming_pingdingjin")
+                    # Smooth tapered nape (ends cleanly at z≈1.535, covering the full occiput with zero bald lower skull)
+                    # and gentle slimming around actual skull center y=0.042 (always staying outside skull radius!)
+                    sx_fit = 0.925 if is_hat_role else 0.958
+                    sy_fit = 0.910 if is_hat_role else 0.942
                     for v in me.vertices:
-                        if v.co.z < 1.63:
-                            v.co.z = 1.63 + (v.co.z - 1.49) * 0.26
-                            v.co.x *= 0.91
-                            v.co.y *= 0.91
-                    if hair_mode in ("guard_cap", "ming_wushamao", "ming_pingdingjin"):
+                        if v.co.z < 1.62:
+                            t_low = (1.62 - v.co.z) / 0.126
+                            v.co.z = 1.62 - (1.62 - v.co.z) * 0.675
+                            # Gently hug nape inward without ever entering the bare skull
+                            v.co.x *= (sx_fit - 0.03 * t_low)
+                            v.co.y = 0.042 + (v.co.y - 0.042) * (sy_fit - 0.03 * t_low)
+                        else:
+                            v.co.x *= sx_fit
+                            v.co.y = 0.042 + (v.co.y - 0.042) * sy_fit
+                    if is_hat_role:
+                        # ONLY taper the upper crown well INSIDE the hat (z > 1.83) so hair seamlessly rises into the hat rim
+                        # with ZERO bald scalp band between hat and hair from any angle!
                         for v in me.vertices:
-                            if v.co.z > 1.79:
-                                v.co.z = 1.79 + (v.co.z - 1.79) * 0.22
-                                v.co.x *= 0.89
-                                v.co.y *= 0.89
+                            if v.co.z > 1.83:
+                                t_top = min(1.0, (v.co.z - 1.83) / 0.16)
+                                v.co.z = 1.83 + (v.co.z - 1.83) * 0.44
+                                shrink = 1.0 - 0.14 * t_top
+                                v.co.x *= shrink
+                                v.co.y = 0.042 + (v.co.y - 0.042) * shrink
             elif 110 <= n_v <= 122 and ymin < -0.23:
                 # Center bangs (Part 16): full bangs on girl, tapered sculpted parted locks on men (no flat horizontal bar!)
                 if hair_mode == "girl_ponytail":

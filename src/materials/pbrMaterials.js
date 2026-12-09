@@ -45,11 +45,29 @@ export function setCampusWindowGlow(boost = 0.35) {
   }
 }
 
+let whitePlaceholderCanvas = null;
+function getWhitePlaceholderCanvas() {
+  if (!whitePlaceholderCanvas) {
+    whitePlaceholderCanvas = document.createElement('canvas');
+    whitePlaceholderCanvas.width = 2;
+    whitePlaceholderCanvas.height = 2;
+    const ctx = whitePlaceholderCanvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 2, 2);
+  }
+  return whitePlaceholderCanvas;
+}
+
 function loadSharedTexture(url, { srgb = true, repeatX = 1, repeatY = 1, flipY = true } = {}) {
   const key = `${url}|${repeatX}|${repeatY}|${flipY}`;
   if (textureCache.has(key)) return textureCache.get(key);
 
   const tex = loader.load(url);
+  // Prevent black-ground flash on Frame 1 before diffuse WebP finishes streaming!
+  if (srgb && !tex.image) {
+    tex.image = getWhitePlaceholderCanvas();
+    tex.needsUpdate = true;
+  }
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);

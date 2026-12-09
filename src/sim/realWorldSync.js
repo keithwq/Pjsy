@@ -198,7 +198,7 @@ export function createRealWorldSync() {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const res = await fetch(url, { signal: ctrl.signal });
+      const res = await fetch(url, { signal: ctrl.signal, priority: 'low' });
       clearTimeout(timer);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const ctype = res.headers.get('content-type') || '';
@@ -217,8 +217,7 @@ export function createRealWorldSync() {
     const directUrl =
       `https://api.open-meteo.com/v1/forecast?latitude=${SUZHOU_COORDS.lat}&longitude=${SUZHOU_COORDS.lon}` +
       '&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,precipitation&timezone=Asia%2FShanghai';
-    const isLocalDev = typeof location !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-    const proxyUrl = import.meta.env.VITE_WEATHER_PROXY_URL || (!isLocalDev ? '/api/suzhou-weather' : null);
+    const proxyUrl = import.meta.env.VITE_WEATHER_PROXY_URL || null;
 
     try {
       let json = null;
@@ -253,8 +252,8 @@ export function createRealWorldSync() {
   }
 
   refreshTimer = setInterval(() => { refreshNow(); }, 15 * 60 * 1000);
-  // Kick off async live fetch non-blocking
-  refreshNow();
+  // Defer non-critical weather fetch until after critical 3D campus loads (zero startup network contention!)
+  setTimeout(() => { refreshNow(); }, 1800);
 
   return {
     subscribe(fn) {

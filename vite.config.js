@@ -165,29 +165,18 @@ function heroPreloadPlugin(assetVer) {
   return {
     name: 'hero-glb-preload',
     transformIndexHtml() {
-      // Per modern-web-guidance (optimize-preload-priority): limit high-priority preloads to top 2 Hero GLBs
-      // so the browser starts fetching the 2 largest critical 3D models in parallel with three-core.js!
+      // Kick off high-priority parallel fetch for top 2 largest Hero GLBs at t=0 (zero duplicate downloads;
+      // campusBuilder consumes window.__pjsyHeroBuffers directly via GLTFLoader.parseAsync!)
+      const code =
+        `window.__pjsyHeroBuffers={};` +
+        `['dacheng_hall','modern_changyuan_pavilion'].forEach(function(n){` +
+        `window.__pjsyHeroBuffers[n]=fetch('./models/'+n+'.glb?v=${assetVer}',{priority:'high'})` +
+        `.then(function(r){return r.ok?r.arrayBuffer():null;}).catch(function(){return null;});` +
+        `});`;
       return [
         {
-          tag: 'link',
-          attrs: {
-            rel: 'preload',
-            as: 'fetch',
-            href: `./models/dacheng_hall.glb?v=${assetVer}`,
-            crossorigin: 'anonymous',
-            fetchpriority: 'high',
-          },
-          injectTo: 'head',
-        },
-        {
-          tag: 'link',
-          attrs: {
-            rel: 'preload',
-            as: 'fetch',
-            href: `./models/modern_changyuan_pavilion.glb?v=${assetVer}`,
-            crossorigin: 'anonymous',
-            fetchpriority: 'high',
-          },
+          tag: 'script',
+          children: code,
           injectTo: 'head',
         },
       ];

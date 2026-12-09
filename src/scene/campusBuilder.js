@@ -538,9 +538,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   const glbCache = {};
   const inflightLoads = {};
 
-  async function loadModels(names, reportProgress = false) {
+  async function loadModels(names, reportProgress = false, concurrency = 6) {
     let done = 0;
-    await mapWithConcurrency(names, 4, async (name) => {
+    await mapWithConcurrency(names, concurrency, async (name) => {
       if (!glbCache[name]) {
         if (!inflightLoads[name]) {
           inflightLoads[name] = loadWithRetry(() => loader.loadAsync(assetUrl(`models/${name}.glb`)))
@@ -626,27 +626,39 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     });
   }
 
-  // 1. Critical First-Screen Exterior Shell ONLY (interiors stream in idle background -> ultra-fast first paint!)
-  const SHARED_EXTERIOR_FILES = ['dacheng_hall', 'panchi_bridge', 'ginkgo_tree', 'courtyard_details'];
-  const MODERN_EXTERIOR_FILES = [
+  // 1. Tier-1 Critical Hero Exterior Shell ONLY (8 core models -> ultra-fast first paint!)
+  //    Tier-2 secondary props/wings & Tier-3 interiors stream in background immediately after first frame!
+  const SHARED_HERO_FILES = ['dacheng_hall', 'panchi_bridge', 'ginkgo_tree'];
+  const MODERN_HERO_FILES = [
     'modern_south_gate',
     'modern_academic_wing',
     'modern_changyuan_pavilion',
-    'modern_changyuan_west',
-    'modern_east_connector',
-    'modern_sports_annex',
     'modern_campus_buildings',
     'modern_runde_hall',
+  ];
+  const MODERN_SECONDARY_FILES = [
+    'courtyard_details',
+    'modern_changyuan_west',
+    'modern_sports_annex',
     'modern_campus_props',
     'prop_ebike',
   ];
-  const ANCIENT_EXTERIOR_FILES = ['ancient_lingxing_gate', 'ancient_screen_wall', 'ancient_dacheng_gate', 'ancient_cloister', 'ancient_mingluntang', 'ancient_zunjingge', 'ancient_props'];
+  const ANCIENT_EXTERIOR_FILES = [
+    'courtyard_details',
+    'ancient_lingxing_gate',
+    'ancient_screen_wall',
+    'ancient_dacheng_gate',
+    'ancient_cloister',
+    'ancient_mingluntang',
+    'ancient_zunjingge',
+    'ancient_props',
+  ];
 
   const firstBatch = [
-    ...SHARED_EXTERIOR_FILES,
-    ...(initialEra === 'ancient' ? ANCIENT_EXTERIOR_FILES : MODERN_EXTERIOR_FILES),
+    ...SHARED_HERO_FILES,
+    ...(initialEra === 'ancient' ? ANCIENT_EXTERIOR_FILES : MODERN_HERO_FILES),
   ];
-  await loadModels(firstBatch, true);
+  await loadModels(firstBatch, true, 6);
 
   // === SHARED HISTORICAL ANCHORS ===
   const dacheng = enhanceModelMaterials(glbCache.dacheng_hall);
@@ -684,32 +696,44 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   const ginkgoGrove = buildInstancedGinkgoGrove(sharedGroup, ginkgoProto, GINKGO_LOCATIONS);
   const modernGinkgoGrove = buildInstancedGinkgoGrove(modernGroup, ginkgoProto, MODERN_GINKGO_LOCATIONS);
 
-  // Instanced Courtyard Details: Shared (clear of Ancient Mingluntang & West Road!) vs Modern-Only Gardens
-  const detailRoot = enhanceModelMaterials(glbCache.courtyard_details);
-  const taihuProto = findGroupNode(detailRoot, 'detail/taihu_rock');
-  const bambooProto = findGroupNode(detailRoot, 'detail/bamboo_clump');
-  addInstancedPropBucket(sharedGroup, taihuProto, [
-    [-19.2, 0, -6.5, 0.4, 1.05], [19.2, 0, -6.5, -0.5, 1.0],
-    [-14.0, 0, 27.0, 1.2, 0.9], [14.0, 0, 27.0, -1.0, 0.9],
-  ]);
-  addInstancedPropBucket(sharedGroup, bambooProto, [
-    [-18.5, 0, -5.0, 0.2, 1.0], [22.0, 0, -5.0, 1.1, 1.0],
-    [-18.5, 0, -31.5, 2.0, 1.0], [22.0, 0, -29.0, 0.7, 1.0],
-    [-18.5, 0, 22.0, 1.5, 1.0], [18.5, 0, 22.0, 2.6, 1.0],
-  ]);
-  addInstancedPropBucket(modernGroup, taihuProto, [
-    [-8.5, 0, -43.0, 0.5, 1.0], [8.5, 0, -52.0, -0.7, 1.0],
-    [52.5, 0, -31.8, 0.6, 0.95], [67.0, 0, -51.5, -0.4, 0.92],
-    [82.0, 0, -77.5, 0.8, 1.12], [62.0, 0, -94.5, -0.6, 1.05], [82.0, 0, -94.5, 1.1, 1.0],
-  ]);
-  addInstancedPropBucket(modernGroup, bambooProto, [
-    [-12.5, 0, -52.5, 0.8, 1.0], [12.5, 0, -42.5, 1.9, 1.0],
-    [84.5, 0, -82.0, 0.9, 1.08], [50.0, 0, -96.5, 2.2, 1.02], [85.0, 0, -96.5, 1.4, 1.0],
-  ]);
-  addInstancedPropBucket(sharedGroup, findGroupNode(detailRoot, 'detail/hanging_lantern'), [
-    [-13.0, 5.25, -15.85], [-8.8, 5.25, -15.85], [-4.6, 5.25, -15.85],
-    [4.6, 5.25, -15.85], [8.8, 5.25, -15.85], [13.0, 5.25, -15.85],
-  ]);
+  // Tier-2 Instanced Courtyard Details (mounted automatically once courtyard_details streams in!)
+  let courtyardDetailsMounted = false;
+  function mountCourtyardDetails() {
+    if (courtyardDetailsMounted || !glbCache.courtyard_details) return;
+    courtyardDetailsMounted = true;
+    const detailRoot = enhanceModelMaterials(glbCache.courtyard_details);
+    const taihuProto = findGroupNode(detailRoot, 'detail/taihu_rock');
+    const bambooProto = findGroupNode(detailRoot, 'detail/bamboo_clump');
+    const sharedDetailGroup = new THREE.Group();
+    const modernDetailGroup = new THREE.Group();
+    addInstancedPropBucket(sharedDetailGroup, taihuProto, [
+      [-19.2, 0, -6.5, 0.4, 1.05], [19.2, 0, -6.5, -0.5, 1.0],
+      [-14.0, 0, 27.0, 1.2, 0.9], [14.0, 0, 27.0, -1.0, 0.9],
+    ]);
+    addInstancedPropBucket(sharedDetailGroup, bambooProto, [
+      [-18.5, 0, -5.0, 0.2, 1.0], [22.0, 0, -5.0, 1.1, 1.0],
+      [-18.5, 0, -31.5, 2.0, 1.0], [22.0, 0, -29.0, 0.7, 1.0],
+      [-18.5, 0, 22.0, 1.5, 1.0], [18.5, 0, 22.0, 2.6, 1.0],
+    ]);
+    addInstancedPropBucket(modernDetailGroup, taihuProto, [
+      [-8.5, 0, -43.0, 0.5, 1.0], [8.5, 0, -52.0, -0.7, 1.0],
+      [52.5, 0, -31.8, 0.6, 0.95], [67.0, 0, -51.5, -0.4, 0.92],
+      [82.0, 0, -77.5, 0.8, 1.12], [62.0, 0, -94.5, -0.6, 1.05], [82.0, 0, -94.5, 1.1, 1.0],
+    ]);
+    addInstancedPropBucket(modernDetailGroup, bambooProto, [
+      [-12.5, 0, -52.5, 0.8, 1.0], [12.5, 0, -42.5, 1.9, 1.0],
+      [84.5, 0, -82.0, 0.9, 1.08], [50.0, 0, -96.5, 2.2, 1.02], [85.0, 0, -96.5, 1.4, 1.0],
+    ]);
+    addInstancedPropBucket(sharedDetailGroup, findGroupNode(detailRoot, 'detail/hanging_lantern'), [
+      [-13.0, 5.25, -15.85], [-8.8, 5.25, -15.85], [-4.6, 5.25, -15.85],
+      [4.6, 5.25, -15.85], [8.8, 5.25, -15.85], [13.0, 5.25, -15.85],
+    ]);
+    sharedGroup.add(sharedDetailGroup);
+    modernGroup.add(modernDetailGroup);
+    freezeStaticSubtree(sharedDetailGroup, dynamicNodes);
+    freezeStaticSubtree(modernDetailGroup, dynamicNodes);
+  }
+  if (glbCache.courtyard_details) mountCourtyardDetails();
 
   // Lazy Streamed Interior Zones (mounted in idle background or immediately when entering indoor range!)
   const interiorZones = [];
@@ -963,15 +987,21 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   // Era Builders (lazy-loaded & mounted once)
   let modernBuilt = false;
+  let modernSecondaryMounted = false;
+  let modernSecondaryPromise = null;
   let ancientBuilt = false;
   let flagAnim = null;
   let gateLeafL = null;
   let gateLeafR = null;
   let eastGateLeafL = null;
   let eastGateLeafR = null;
+  let eastWicketLeaf = null;
   let gateOpenRatio = 1.0;
   let gateTargetOpen = 1.0;
+  let wicketOpenRatio = 1.0;
+  let wicketTargetOpen = 1.0;
   let ebikeSystem = null;
+  let lastEbikeCount = 0;
   let ledScreen = null;
   let wallClock = null;
 
@@ -1034,86 +1064,224 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       description: '配备L型值班台、访客登记簿、校园视频监控大屏、防暴盾牌/钢叉架与电动伸缩门控制开关，早晚高峰联动护学岗值守。',
     });
 
-    // Grand SE Double-Leaf Iron Gate (东南大铁门) at x=53.0, z=48.0 (open 10m gateway x in [48..58], NO houses in SE yard!)
+    // Grand Double-Leaf Iron Gate (大铁门) & Independent Side Pedestrian Wicket Gate (大铁门边上的便门)
+    // Positioned at South end of Ginkgo Avenue / directly South of Library (x in [33.0..46.5], z = 48.0), 1:1 matching sketch!
     const eastGateGroup = new THREE.Group();
-    eastGateGroup.position.set(53.0, 0, 48.0);
-    const egPierMat = new THREE.MeshStandardMaterial({ color: 0xddd7c8, roughness: 0.76 });
-    const egBaseMat = new THREE.MeshStandardMaterial({ color: 0x72726d, roughness: 0.84 });
-    const egCapMat = new THREE.MeshStandardMaterial({ color: 0x343840, roughness: 0.70 });
-    const egMetalMat = new THREE.MeshStandardMaterial({ color: 0x1d2128, metalness: 0.82, roughness: 0.30 });
-    const egGoldMat = new THREE.MeshStandardMaterial({ color: 0xcfa44a, metalness: 0.75, roughness: 0.32 });
+    eastGateGroup.position.set(38.2, 0, 48.0);
+    const egPierMat = new THREE.MeshStandardMaterial({ color: 0xf1ece3, roughness: 0.84 });
+    const egBaseMat = new THREE.MeshStandardMaterial({ color: 0x6f706b, roughness: 0.84 });
+    const egCapMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.70 });
+    const egMetalMat = new THREE.MeshStandardMaterial({ color: 0x1a2029, metalness: 0.82, roughness: 0.30 });
+    const egPanelMat = new THREE.MeshStandardMaterial({ color: 0x232b36, metalness: 0.72, roughness: 0.38 });
+    const egGoldMat = new THREE.MeshStandardMaterial({ color: 0xd6ab4c, metalness: 0.80, roughness: 0.28 });
+    const egLanternMat = new THREE.MeshStandardMaterial({
+      color: 0xffefc8,
+      emissive: new THREE.Color(0xffb452),
+      emissiveIntensity: 0.9,
+      roughness: 0.35,
+    });
     const egDummy = new THREE.Object3D();
 
-    const egBaseInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.36, 0.45, 1.36), egBaseMat, 2);
-    const egPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.12, 3.15, 1.12), egPierMat, 2);
-    const egCapInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.42, 0.22, 1.42), egCapMat, 2);
-    egPierInst.castShadow = true;
-    egPierInst.receiveShadow = true;
-    [-5.0, 5.0].forEach((px, i) => {
-      egDummy.position.set(px, 0.225, 0);
-      egDummy.updateMatrix();
-      egBaseInst.setMatrixAt(i, egDummy.matrix);
-      egDummy.position.set(px, 2.02, 0);
-      egDummy.updateMatrix();
-      egPierInst.setMatrixAt(i, egDummy.matrix);
-      egDummy.position.set(px, 3.70, 0);
-      egDummy.updateMatrix();
-      egCapInst.setMatrixAt(i, egDummy.matrix);
-    });
-    egBaseInst.instanceMatrix.needsUpdate = true;
-    egPierInst.instanceMatrix.needsUpdate = true;
-    egCapInst.instanceMatrix.needsUpdate = true;
-    eastGateGroup.add(egBaseInst, egPierInst, egCapInst);
+    // 3 Monumental Suzhou White-Plaster & Dark-Tile Gate Piers:
+    // West Main Pier (-4.90 -> world 33.30), Middle Divider Pier (+4.90 -> world 43.10), East Wicket Pier (+8.16 -> world 46.36)
+    const pierSpecs = [
+      { x: -4.90, w: 1.18, h: 3.35, baseW: 1.40, capW: 1.56, lantern: true },
+      { x:  4.90, w: 1.16, h: 3.35, baseW: 1.38, capW: 1.54, lantern: true },
+      { x:  8.16, w: 0.96, h: 2.72, baseW: 1.14, capW: 1.28, lantern: false },
+    ];
+    for (const ps of pierSpecs) {
+      const base = new THREE.Mesh(new THREE.BoxGeometry(ps.baseW, 0.50, ps.baseW), egBaseMat);
+      base.position.set(ps.x, 0.25, 0);
+      base.receiveShadow = true;
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(ps.w, ps.h, ps.w), egPierMat);
+      shaft.position.set(ps.x, 0.50 + ps.h * 0.5, 0);
+      shaft.castShadow = true;
+      shaft.receiveShadow = true;
+      const cap1 = new THREE.Mesh(new THREE.BoxGeometry(ps.capW, 0.20, ps.capW), egCapMat);
+      cap1.position.set(ps.x, 0.50 + ps.h + 0.10, 0);
+      cap1.castShadow = true;
+      const cap2 = new THREE.Mesh(new THREE.BoxGeometry(ps.capW * 0.68, 0.22, ps.capW * 0.68), egCapMat);
+      cap2.position.set(ps.x, 0.50 + ps.h + 0.31, 0);
+      cap2.castShadow = true;
+      eastGateGroup.add(base, shaft, cap1, cap2);
+      if (ps.lantern) {
+        const globe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.32), egLanternMat);
+        globe.position.set(ps.x, 0.50 + ps.h + 0.56, 0);
+        const topHat = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.16, 4), egCapMat);
+        topHat.rotation.y = Math.PI / 4;
+        topHat.position.set(ps.x, 0.50 + ps.h + 0.80, 0);
+        eastGateGroup.add(globe, topHat);
+      }
+    }
 
+    // Side Pedestrian Wicket Gate Overhead Suzhou Lintel & Pitched Dark-Tile Eave Canopy (x_local in [+4.90..+8.16])
+    const wicketLintel = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.44, 0.52), egPierMat);
+    wicketLintel.position.set(6.53, 2.86, 0);
+    wicketLintel.castShadow = true;
+    wicketLintel.receiveShadow = true;
+    const wicketEave = new THREE.Mesh(new THREE.BoxGeometry(3.64, 0.22, 1.06), egCapMat);
+    wicketEave.position.set(6.53, 3.16, 0);
+    wicketEave.castShadow = true;
+    const wicketRidge = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.14, 0.32), egCapMat);
+    wicketRidge.position.set(6.53, 3.33, 0);
+    eastGateGroup.add(wicketLintel, wicketEave, wicketRidge);
+
+    // Steel Ground Thresholds under both Grand Iron Gate & Side Wicket Gate
     const egTrack = new THREE.Mesh(
-      new THREE.BoxGeometry(9.2, 0.04, 0.20),
-      new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 0.8, roughness: 0.3 })
+      new THREE.BoxGeometry(8.8, 0.045, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.78, roughness: 0.32 })
     );
-    egTrack.position.set(0, 0.02, 0);
-    eastGateGroup.add(egTrack);
+    egTrack.position.set(0, 0.022, 0);
+    const wkTrack = new THREE.Mesh(
+      new THREE.BoxGeometry(2.3, 0.045, 0.26),
+      new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.78, roughness: 0.32 })
+    );
+    wkTrack.position.set(6.53, 0.022, 0);
+    eastGateGroup.add(egTrack, wkTrack);
 
-    // Tall ornate double-leaf swinging iron gate (左/右大铁门扇，高2.85m，开合同步 gateOpenRatio!)
-    function createIronGateLeaf(dir) {
+    // Monumental Double-Leaf Heavy Iron Gate (高3.32m厚重双开大铁门: 实心铁板裙座 + 粗方钢栅栏 + 枪头装饰 + 镀金校徽拉手)
+    function createGrandIronGateLeaf(dir) {
       const leaf = new THREE.Group();
-      const leafW = 4.38;
+      const leafW = 4.22;
       const midX = dir * (leafW * 0.5);
-      const topRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.11, 0.10), egMetalMat);
-      topRail.position.set(midX, 2.75, 0);
-      const midRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.09, 0.09), egMetalMat);
-      midRail.position.set(midX, 1.48, 0);
-      const botRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.11, 0.10), egMetalMat);
-      botRail.position.set(midX, 0.28, 0);
-      const sideHinge = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.70, 0.11), egMetalMat);
-      sideHinge.position.set(dir * 0.055, 1.50, 0);
-      const sideLatch = new THREE.Mesh(new THREE.BoxGeometry(0.11, 2.70, 0.11), egMetalMat);
-      sideLatch.position.set(dir * (leafW - 0.055), 1.50, 0);
-      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.42, 0.12), egGoldMat);
-      crest.position.set(midX, 1.88, 0);
 
-      const picketCount = 19;
-      const pickets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.045, 2.66, 0.045), egMetalMat, picketCount);
+      // Solid lower embossed steel kick-plate (makes gate unmistakably bold & opaque from aerial + street views!)
+      const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.16, 1.12, 0.06), egPanelMat);
+      kickPlate.position.set(midX, 0.74, 0);
+      kickPlate.castShadow = true;
+      kickPlate.receiveShadow = true;
+      const kickTrim = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.10, 0.07, 0.11), egGoldMat);
+      kickTrim.position.set(midX, 1.30, 0);
+
+      // Heavy perimeter steel frame rails & stiles
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.13, 0.12), egMetalMat);
+      topRail.position.set(midX, 3.16, 0);
+      const upperRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.08, 0.09), egMetalMat);
+      upperRail.position.set(midX, 2.86, 0);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.12, 0.12), egMetalMat);
+      midRail.position.set(midX, 1.34, 0);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.13, 0.12), egMetalMat);
+      botRail.position.set(midX, 0.18, 0);
+      const sideHinge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.14, 0.13), egMetalMat);
+      sideHinge.position.set(dir * 0.07, 1.72, 0);
+      const sideLatch = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.36, 0.13), egMetalMat);
+      sideLatch.position.set(dir * (leafW - 0.07), 1.82, 0);
+
+      // Stepped-arch raised center crest & gilded medallion + vertical brass pull handle
+      const archCap = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.11, 0.12), egMetalMat);
+      archCap.position.set(dir * (leafW - 0.96), 3.44, 0);
+      const crest = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.56, 0.14), egGoldMat);
+      crest.position.set(midX, 2.12, 0);
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 0.18), egGoldMat);
+      handle.position.set(dir * (leafW - 0.24), 1.46, 0);
+
+      const picketCount = 17;
+      const pickets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.058, 1.0, 0.058), egMetalMat, picketCount);
+      const finials = new THREE.InstancedMesh(new THREE.ConeGeometry(0.055, 0.22, 4), egGoldMat, picketCount);
       for (let i = 0; i < picketCount; i++) {
-        const px = dir * (0.20 + (i / (picketCount - 1)) * (leafW - 0.40));
-        egDummy.position.set(px, 1.55, 0);
+        const u = i / (picketCount - 1);
+        const px = dir * (0.24 + u * (leafW - 0.48));
+        const topY = u > 0.58 ? 3.42 : 3.18;
+        const barH = topY - 1.32;
+        egDummy.position.set(px, 1.32 + barH * 0.5, 0);
+        egDummy.scale.set(1, barH, 1);
+        egDummy.rotation.set(0, 0, 0);
         egDummy.updateMatrix();
         pickets.setMatrixAt(i, egDummy.matrix);
+
+        egDummy.position.set(px, topY + 0.12, 0);
+        egDummy.scale.set(1, 1, 1);
+        egDummy.rotation.set(0, Math.PI / 4, 0);
+        egDummy.updateMatrix();
+        finials.setMatrixAt(i, egDummy.matrix);
       }
       pickets.instanceMatrix.needsUpdate = true;
+      finials.instanceMatrix.needsUpdate = true;
       pickets.castShadow = true;
-      leaf.add(topRail, midRail, botRail, sideHinge, sideLatch, crest, pickets);
+      leaf.add(kickPlate, kickTrim, topRail, upperRail, midRail, botRail, sideHinge, sideLatch, archCap, crest, handle, pickets, finials);
       return leaf;
     }
 
-    eastGateLeafL = createIronGateLeaf(1);
-    eastGateLeafL.position.set(-4.42, 0, 0);
-    eastGateLeafL.rotation.y = gateOpenRatio * 1.48;
-    eastGateLeafR = createIronGateLeaf(-1);
-    eastGateLeafR.position.set(4.42, 0, 0);
-    eastGateLeafR.rotation.y = -gateOpenRatio * 1.48;
-    eastGateGroup.add(eastGateLeafL, eastGateLeafR);
+    // Independent Single-Leaf Pedestrian Wicket Gate (大铁门边上的独立人行便门, 宽2.05m × 高2.54m)
+    function createSideWicketLeaf() {
+      const leaf = new THREE.Group();
+      const leafW = 2.06;
+      const midX = -leafW * 0.5; // Hinged on East wicket pier, swings inward (-Z)
 
+      const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.12, 0.94, 0.055), egPanelMat);
+      kickPlate.position.set(midX, 0.62, 0);
+      kickPlate.castShadow = true;
+      const topRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.10, 0.10), egMetalMat);
+      topRail.position.set(midX, 2.48, 0);
+      const midRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.09, 0.10), egMetalMat);
+      midRail.position.set(midX, 1.12, 0);
+      const botRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.10, 0.10), egMetalMat);
+      botRail.position.set(midX, 0.14, 0);
+      const stileE = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 0.10), egMetalMat);
+      stileE.position.set(-0.05, 1.32, 0);
+      const stileW = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 0.10), egMetalMat);
+      stileW.position.set(-(leafW - 0.05), 1.32, 0);
+      const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.15), egGoldMat);
+      lockPlate.position.set(-(leafW - 0.18), 1.14, 0);
+
+      const wkPickets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.048, 1.36, 0.048), egMetalMat, 9);
+      for (let i = 0; i < 9; i++) {
+        const px = -(0.22 + (i / 8) * (leafW - 0.44));
+        egDummy.position.set(px, 1.80, 0);
+        egDummy.scale.set(1, 1, 1);
+        egDummy.rotation.set(0, 0, 0);
+        egDummy.updateMatrix();
+        wkPickets.setMatrixAt(i, egDummy.matrix);
+      }
+      wkPickets.instanceMatrix.needsUpdate = true;
+      wkPickets.castShadow = true;
+      leaf.add(kickPlate, topRail, midRail, botRail, stileE, stileW, lockPlate, wkPickets);
+      return leaf;
+    }
+
+    eastGateLeafL = createGrandIronGateLeaf(1);
+    eastGateLeafL.position.set(-4.26, 0, 0);
+    eastGateLeafL.rotation.y = gateOpenRatio * 0.68;
+    eastGateLeafR = createGrandIronGateLeaf(-1);
+    eastGateLeafR.position.set(4.26, 0, 0);
+    eastGateLeafR.rotation.y = -gateOpenRatio * 0.68;
+
+    eastWicketLeaf = createSideWicketLeaf();
+    eastWicketLeaf.position.set(7.60, 0, 0);
+    eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.08; // Swung visibly open ~62° inward during daytime!
+
+    eastGateGroup.add(eastGateLeafL, eastGateLeafR, eastWicketLeaf);
     modernGroup.add(eastGateGroup);
-    modernExtPlaques.add('平江实验学校 · 东大门', 2.0, 0.48, 'school_stele_front', { pos: [58.0, 2.05, 48.62] });
+
+    // Clear Signage & Clickable POIs for both Grand Iron Gate (大铁门) & Side Pedestrian Wicket Gate (便门)
+    modernExtPlaques.add('平江实验 · 大铁门', 1.12, 0.44, 'school_stele_front', { pos: [33.30, 2.15, 48.62] });
+    modernExtPlaques.add('人行便门 · 师生通道', 2.40, 0.36, 'guard_blue', { pos: [44.73, 2.86, 48.28] });
+
+    const ironGateHit = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.6, 1.6), hiddenProxyMat);
+    ironGateHit.position.set(38.2, 1.8, 48.0);
+    modernGroup.add(ironGateHit);
+    tagInteractable(ironGateHit, {
+      name: '平江实验学校 · 东大铁门',
+      role: '银杏大道南口主车行/放学大铁门',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [38.2, 1.8, 48.0],
+      subtitle: '干将东路白墙黛瓦围墙东段 · 直通银杏大道与图书馆',
+      description: '矗立于银杏大道南口、图书馆正南的高大双开厚重实底锻铁大门，上下学高峰敞开通行，平时闭合，旁侧紧邻日常通行的独立人行便门。',
+    });
+
+    const wicketGateHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 1.4), hiddenProxyMat);
+    wicketGateHit.position.set(44.73, 1.6, 48.0);
+    modernGroup.add(wicketGateHit);
+    tagInteractable(wicketGateHit, {
+      name: '大铁门旁 · 人行便门（师生日常通道）',
+      role: '独立苏式小檐单扇人行便门',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [44.73, 1.6, 48.0],
+      subtitle: '紧邻大铁门东侧 · 日间敞开供师生步行进出',
+      description: '大铁门东侧配建的独立单扇人行便门，带苏式黛瓦小门檐与实底铁艺门扇；即便课间大铁门关闭时，师生仍可经便门直达银杏大道与图书馆。',
+    });
 
     // 1. East Wing 图书馆 (平江书院 at 54.5, -13.0) + Changyuan North Wing (-35.5, 21.0)
     //    (North-East 4-Story Hall at 16.5, -85.0 now uses dedicated TRUE 4F walkable bldg/admin_4f!)
@@ -1163,15 +1331,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('校长办公室', 1.55, 0.36, 'modern_gold', { pos: [12.7, 2.55, -80.18], rotY: 0 });
     modernExtPlaques.add('行政办公 · 校务会议室', 1.95, 0.36, 'guard_blue', { pos: [20.3, 2.55, -80.18], rotY: 0 });
 
-    //    c) Newly Modeled West Courtyard Complex (-70.0, 0, 31.5) abutting Pingjiang Rd & Ganjiang Rd junction!
-    const changyuanWest = enhanceModelMaterials(glbCache.modern_changyuan_west);
-    changyuanWest.position.set(-70.0, 0, 31.5);
-    modernGroup.add(changyuanWest);
-    tagInteractable(changyuanWest, LANDMARK_META[5]);
-    registerOccluders(changyuanWest, 'modern');
+    //    c) West Courtyard Complex (-70.0, 0, 31.5) streams in Tier-2 background right after first paint!
     addLandmarkHitBox(modernGroup, -70.0, 5.0, 31.5, 38, 10, 26, LANDMARK_META[5]);
-    modernExtPlaques.add('长元学斋 · 江南文化传习中心', 4.8, 0.96, 'changyuan_sign', { pos: [-79.4, 4.35, 44.3], rotY: 0 });
-    modernExtPlaques.add('长元西院 · 地下入口', 2.6, 0.64, 'guard_blue', { pos: [-82.5, 3.65, 17.8], rotY: Math.PI });
 
     const changyuanIn = findGroupNode(changyuanRoot, 'changyuan_in');
     // Massive 6.8m x 3.45m LED Main Screen mounted FLUSH on derun_screen_frame (World X=-21.48, Y=4.15, Z=39.5!)
@@ -1375,47 +1536,6 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       objects: [rundeIn, cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit].filter(Boolean),
     });
 
-    // West Trackside Walkable PE Room & Sports Equipment Store (-72.4, 0, -56.0)
-    const sportsAnnex = enhanceModelMaterials(glbCache.modern_sports_annex);
-    sportsAnnex.position.set(-72.4, 0, -56.0);
-    sportsAnnex.scale.set(0.84, 1.0, 1.0);
-    modernGroup.add(sportsAnnex);
-    tagInteractable(sportsAnnex, LANDMARK_META[6]);
-    registerOccluders(sportsAnnex, 'modern');
-    addLandmarkHitBox(modernGroup, -72.4, 2.8, -56.0, 7.2, 5.6, 16.4, LANDMARK_META[6], 'modern');
-    modernExtPlaques.add('行健体育室 · 体育器材库', 2.8, 0.56, 'guard_blue', { pos: [-69.1, 3.35, -56.0], rotY: Math.PI / 2 });
-
-    const peBoard = createExhibitionBoardMesh(
-      '行健体育室 · 器材管理与体质健康监测',
-      ['• 球类器材：篮球、足球、排球与标准室内乒乓球台', '• 田径体操：体操海绵垫、跳箱、跨栏架与体能训练器械', '• 体质监测：身高体重仪、肺活量测验与区运会荣誉奖杯柜'],
-      3.8, 1.55, 'museum'
-    );
-    peBoard.position.set(-75.28, 2.15, -56.0);
-    peBoard.rotation.y = Math.PI / 2;
-    modernGroup.add(peBoard);
-
-    const peHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 6.0), hiddenProxyMat);
-    peHit.position.set(-72.4, 1.6, -56.0);
-    modernGroup.add(peHit);
-    tagInteractable(peHit, {
-      name: '行健体育室与器材库（可步入）',
-      role: '体育教研与器材室',
-      era: 'modern',
-      isSmallPoi: true,
-      position: [-72.4, 1.6, -56.0],
-      subtitle: '紧邻200m跑道 · 乒乓球台 / 球车 / 体操垫 / 体测仪 / 奖杯柜',
-      description: '敞开双开门面向西侧操场，室内分区存放篮足球车、体操垫、跳箱跨栏、乒乓球台，并设有体育教师办公桌、体质监测仪与区运动会奖杯荣誉柜。',
-    });
-
-    const sannexIn = findGroupNode(sportsAnnex, 'sannex_in');
-    interiorZones.push({
-      era: 'modern',
-      x: -72.4,
-      z: -56.0,
-      radius: 34,
-      objects: [sannexIn, peBoard, peHit].filter(Boolean),
-    });
-
     // Wind-and-Rain Corridors (雨棚 along West edge of East Wing at x=43.0 — 3 clean non-overlapping segments, zero stray plaza canopy!)
     if (rcProto) {
       addInstancedPropBucket(modernGroup, rcProto, [
@@ -1425,92 +1545,178 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       ], { castShadow: true });
     }
 
-    // Modern Props & Flagpole at NORTH END Infield D-Zone of West Sports Field (-46.5, 0, -67.2, facing South, 100% clear of all 6 track lanes!)
-    const modernPropsRoot = enhanceModelMaterials(glbCache.modern_campus_props);
-    const podiumProto = findGroupNode(modernPropsRoot, 'modern/flag_podium');
-    if (podiumProto) {
-      const podium = podiumProto.clone();
-      podium.position.set(-46.5, 0, -67.2);
-      podium.rotation.y = 0;
-      modernGroup.add(podium);
-      flagAnim = createChineseFlag();
-      flagAnim.mesh.position.set(-46.5, 11.75, -67.2);
-      modernGroup.add(flagAnim.mesh);
-    }
-
-    // 8 Regulation Basketball Hoops aligned 1:1 with the 2x2 basketball courts inside the 200m track!
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/basketball_hoop'), [
-      [-52.6, 0, -59.0, 0],       [-40.4, 0, -59.0, 0],
-      [-52.6, 0, -34.8, Math.PI], [-40.4, 0, -34.8, Math.PI],
-      [-52.6, 0, -33.2, 0],       [-40.4, 0, -33.2, 0],
-      [-52.6, 0,  -9.0, Math.PI], [-40.4, 0,  -9.0, Math.PI],
-    ]);
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/campus_lamp'), [
-      [-6.2, 0, 29.0], [6.2, 0, 29.0], [-6.2, 0, 41.0], [6.2, 0, 41.0],
-      [-19.5, 0, -2.0], [22.5, 0, -2.0], [-19.5, 0, -24.0], [22.5, 0, -24.0],
-      [-18.0, 0, -48.0], [18.0, 0, -48.0], [-18.0, 0, -76.0], [18.0, 0, -76.0],
-      [-26.0, 0, 58.2], [-10.0, 0, 58.2], [10.0, 0, 58.2], [26.0, 0, 58.2],
-    ]);
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/bench'), [
-      [-14.5, 0, 31.5, 0.5], [14.5, 0, 31.5, -0.5],
-      [-17.8, 0, 14.5, Math.PI / 2], [21.5, 0, 14.5, -Math.PI / 2],
-      [-18.2, 0, -22.0, Math.PI / 2], [21.5, 0, -21.0, -Math.PI / 2],
-      [-4.2, 0, -47.5, Math.PI / 2], [4.2, 0, -47.5, -Math.PI / 2],
-      [74.0, 0, -78.0, -Math.PI / 2], [68.0, 0, -94.5, 0],
-    ]);
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/info_board'), [
-      [-12.0, 0, 42.0, 0.15], [12.0, 0, 42.0, -0.15],
-    ]);
-    for (const [bx, bz, bry, noticeCfg] of [
-      [-12.0, 42.0, 0.15, { title: '苏州市平江实验学校 · 校园公告栏', lines: ['• 10:00 阳光大课间 · 西侧200m跑道与北端升旗台', '• 护学通道：17:00 南校门与东南铁门同步开启', '• 古城研学：大成殿校史馆与殿后苏式小花园每日开放'] }],
-      [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼校园导览', lines: ['• 东翼：银杏大道、西沿雨棚、图书馆、润德/11号楼与嘉树双小园', '• 西翼：长元学斋双合院（德润报告厅）、向下楼梯与行健操场', '• 北区：品字三楼（西北3F / 北中3F含地库 / 东北4F）与L形院墙'] }],
-    ]) {
-      const nFront = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
-      nFront.position.set(bx + Math.sin(bry) * 0.12, 1.55, bz + Math.cos(bry) * 0.12);
-      nFront.rotation.y = bry;
-      const nBack = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
-      nBack.position.set(bx - Math.sin(bry) * 0.12, 1.55, bz - Math.cos(bry) * 0.12);
-      nBack.rotation.y = bry + Math.PI;
-      modernGroup.add(nFront, nBack);
-    }
-
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/trash_bin'), [
-      [-22.0, 0, 31.0], [22.0, 0, 31.0], [-18.5, 0, -34.0], [22.0, 0, -34.0],
-    ]);
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/tree_sign'), [
-      [-14.2, 0, -14.2, 0.3], [14.2, 0, -14.2, -0.3],
-    ]);
-
-    const heritageProto = findGroupNode(modernPropsRoot, 'modern/heritage_stele');
-    if (heritageProto) {
-      const hStele = heritageProto.clone();
-      hStele.position.set(-11.5, 0, -1.8);
-      modernGroup.add(hStele);
-      modernExtPlaques.add('苏州市文物保护单位', 1.05, 0.38, 'heritage_red', { pos: [-11.5, 1.15, -1.64] });
-
-      const gateStele = heritageProto.clone();
-      gateStele.position.set(-11.5, 0, 50.8);
-      modernGroup.add(gateStele);
-      modernExtPlaques.add('长洲县学', 1.08, 0.42, 'stone_carved', { pos: [-11.5, 1.25, 50.96] });
-    }
-
     const modernPlaquesMesh = modernExtPlaques.build();
     if (modernPlaquesMesh) modernGroup.add(modernPlaquesMesh);
 
     addLandmarkHitBox(modernGroup, -46.5, 0.75, -34.0, 44, 1.5, 90, LANDMARK_META[6]);
-
-    const ebikeProto = enhanceModelMaterials(glbCache.prop_ebike);
-    ebikeSystem = buildInstancedEbikes(modernGroup, ebikeProto);
 
     // Register dynamic animated nodes so static matrix freeze never touches them
     if (gateLeafL) gateLeafL.traverse((o) => dynamicNodes.add(o));
     if (gateLeafR) gateLeafR.traverse((o) => dynamicNodes.add(o));
     if (eastGateLeafL) eastGateLeafL.traverse((o) => dynamicNodes.add(o));
     if (eastGateLeafR) eastGateLeafR.traverse((o) => dynamicNodes.add(o));
-    if (flagAnim?.mesh) dynamicNodes.add(flagAnim.mesh);
+    if (eastWicketLeaf) eastWicketLeaf.traverse((o) => dynamicNodes.add(o));
     for (const m of seatMarkers) dynamicNodes.add(m);
     for (const m of podiumMarkers) dynamicNodes.add(m);
     freezeStaticSubtree(modernGroup, dynamicNodes);
+  }
+
+  // Tier-2 Modern Secondary Exterior Stream (loads immediately AFTER first paint so hero campus opens ~2x faster!)
+  function ensureModernSecondary() {
+    if (modernSecondaryMounted) return Promise.resolve();
+    if (!modernSecondaryPromise) {
+      modernSecondaryPromise = loadModels(MODERN_SECONDARY_FILES, false, 4).then(() => {
+        if (modernSecondaryMounted) return;
+        modernSecondaryMounted = true;
+        mountCourtyardDetails();
+
+        const secGroup = new THREE.Group();
+        const modernSecPlaques = createPlaqueBatchBuilder();
+
+        // 1. SW Changyuan West Courtyard Complex (-70.0, 0, 31.5)
+        if (glbCache.modern_changyuan_west) {
+          const changyuanWest = enhanceModelMaterials(glbCache.modern_changyuan_west);
+          changyuanWest.position.set(-70.0, 0, 31.5);
+          secGroup.add(changyuanWest);
+          tagInteractable(changyuanWest, LANDMARK_META[5]);
+          registerOccluders(changyuanWest, 'modern');
+          modernSecPlaques.add('长元学斋 · 江南文化传习中心', 4.8, 0.96, 'changyuan_sign', { pos: [-79.4, 4.35, 44.3], rotY: 0 });
+          modernSecPlaques.add('长元西院 · 地下入口', 2.6, 0.64, 'guard_blue', { pos: [-82.5, 3.65, 17.8], rotY: Math.PI });
+        }
+
+        // 2. West Trackside Walkable PE Room & Sports Equipment Store (-72.4, 0, -56.0)
+        if (glbCache.modern_sports_annex) {
+          const sportsAnnex = enhanceModelMaterials(glbCache.modern_sports_annex);
+          sportsAnnex.position.set(-72.4, 0, -56.0);
+          sportsAnnex.scale.set(0.84, 1.0, 1.0);
+          secGroup.add(sportsAnnex);
+          tagInteractable(sportsAnnex, LANDMARK_META[6]);
+          registerOccluders(sportsAnnex, 'modern');
+          addLandmarkHitBox(secGroup, -72.4, 2.8, -56.0, 7.2, 5.6, 16.4, LANDMARK_META[6], 'modern');
+          modernSecPlaques.add('行健体育室 · 体育器材库', 2.8, 0.56, 'guard_blue', { pos: [-69.1, 3.35, -56.0], rotY: Math.PI / 2 });
+
+          const peBoard = createExhibitionBoardMesh(
+            '行健体育室 · 器材管理与体质健康监测',
+            ['• 球类器材：篮球、足球、排球与标准室内乒乓球台', '• 田径体操：体操海绵垫、跳箱、跨栏架与体能训练器械', '• 体质监测：身高体重仪、肺活量测验与区运会荣誉奖杯柜'],
+            3.8, 1.55, 'museum'
+          );
+          peBoard.position.set(-75.28, 2.15, -56.0);
+          peBoard.rotation.y = Math.PI / 2;
+          secGroup.add(peBoard);
+
+          const peHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.2, 6.0), hiddenProxyMat);
+          peHit.position.set(-72.4, 1.6, -56.0);
+          secGroup.add(peHit);
+          tagInteractable(peHit, {
+            name: '行健体育室与器材库（可步入）',
+            role: '体育教研与器材室',
+            era: 'modern',
+            isSmallPoi: true,
+            position: [-72.4, 1.6, -56.0],
+            subtitle: '紧邻200m跑道 · 乒乓球台 / 球车 / 体操垫 / 体测仪 / 奖杯柜',
+            description: '敞开双开门面向西侧操场，室内分区存放篮足球车、体操垫、跳箱跨栏、乒乓球台，并设有体育教师办公桌、体质监测仪与区运动会奖杯荣誉柜。',
+          });
+
+          const sannexIn = findGroupNode(sportsAnnex, 'sannex_in');
+          interiorZones.push({
+            era: 'modern',
+            x: -72.4,
+            z: -56.0,
+            radius: 34,
+            objects: [sannexIn, peBoard, peHit].filter(Boolean),
+          });
+        }
+
+        // 3. Modern Props, Flagpole, Basketball Hoops, Lamps, Benches, Notice Boards & Heritage Steles
+        if (glbCache.modern_campus_props) {
+          const modernPropsRoot = enhanceModelMaterials(glbCache.modern_campus_props);
+          const podiumProto = findGroupNode(modernPropsRoot, 'modern/flag_podium');
+          if (podiumProto) {
+            const podium = podiumProto.clone();
+            podium.position.set(-46.5, 0, -67.2);
+            podium.rotation.y = 0;
+            secGroup.add(podium);
+            flagAnim = createChineseFlag();
+            flagAnim.mesh.position.set(-46.5, 11.75, -67.2);
+            secGroup.add(flagAnim.mesh);
+            dynamicNodes.add(flagAnim.mesh);
+          }
+
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/basketball_hoop'), [
+            [-52.6, 0, -59.0, 0],       [-40.4, 0, -59.0, 0],
+            [-52.6, 0, -34.8, Math.PI], [-40.4, 0, -34.8, Math.PI],
+            [-52.6, 0, -33.2, 0],       [-40.4, 0, -33.2, 0],
+            [-52.6, 0,  -9.0, Math.PI], [-40.4, 0,  -9.0, Math.PI],
+          ]);
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/campus_lamp'), [
+            [-6.2, 0, 29.0], [6.2, 0, 29.0], [-6.2, 0, 41.0], [6.2, 0, 41.0],
+            [-19.5, 0, -2.0], [22.5, 0, -2.0], [-19.5, 0, -24.0], [22.5, 0, -24.0],
+            [-18.0, 0, -48.0], [18.0, 0, -48.0], [-18.0, 0, -76.0], [18.0, 0, -76.0],
+            [-26.0, 0, 58.2], [-10.0, 0, 58.2], [10.0, 0, 58.2], [26.0, 0, 58.2],
+          ]);
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/bench'), [
+            [-14.5, 0, 31.5, 0.5], [14.5, 0, 31.5, -0.5],
+            [-17.8, 0, 14.5, Math.PI / 2], [21.5, 0, 14.5, -Math.PI / 2],
+            [-18.2, 0, -22.0, Math.PI / 2], [21.5, 0, -21.0, -Math.PI / 2],
+            [-4.2, 0, -47.5, Math.PI / 2], [4.2, 0, -47.5, -Math.PI / 2],
+            [74.0, 0, -78.0, -Math.PI / 2], [68.0, 0, -94.5, 0],
+          ]);
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/info_board'), [
+            [-12.0, 0, 42.0, 0.15], [12.0, 0, 42.0, -0.15],
+          ]);
+          for (const [bx, bz, bry, noticeCfg] of [
+            [-12.0, 42.0, 0.15, { title: '苏州市平江实验学校 · 校园公告栏', lines: ['• 10:00 阳光大课间 · 西侧200m跑道与北端升旗台', '• 护学通道：17:00 南校门与东大铁门同步开启，人行便门日间常开', '• 古城研学：大成殿校史馆与殿后苏式小花园每日开放'] }],
+            [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼校园导览', lines: ['• 东翼：大铁门/便门、银杏大道、西沿雨棚、图书馆、润德/11号楼与嘉树双小园', '• 西翼：长元学斋双合院（德润报告厅）、向下楼梯与行健操场', '• 北区：品字三楼（西北3F / 北中3F含地库 / 东北4F）与L形院墙'] }],
+          ]) {
+            const nFront = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
+            nFront.position.set(bx + Math.sin(bry) * 0.12, 1.55, bz + Math.cos(bry) * 0.12);
+            nFront.rotation.y = bry;
+            const nBack = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
+            nBack.position.set(bx - Math.sin(bry) * 0.12, 1.55, bz - Math.cos(bry) * 0.12);
+            nBack.rotation.y = bry + Math.PI;
+            secGroup.add(nFront, nBack);
+          }
+
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/trash_bin'), [
+            [-22.0, 0, 31.0], [22.0, 0, 31.0], [-18.5, 0, -34.0], [22.0, 0, -34.0],
+          ]);
+          addInstancedPropBucket(secGroup, findGroupNode(modernPropsRoot, 'modern/tree_sign'), [
+            [-14.2, 0, -14.2, 0.3], [14.2, 0, -14.2, -0.3],
+          ]);
+
+          const heritageProto = findGroupNode(modernPropsRoot, 'modern/heritage_stele');
+          if (heritageProto) {
+            const hStele = heritageProto.clone();
+            hStele.position.set(-11.5, 0, -1.8);
+            secGroup.add(hStele);
+            modernSecPlaques.add('苏州市文物保护单位', 1.05, 0.38, 'heritage_red', { pos: [-11.5, 1.15, -1.64] });
+
+            const gateStele = heritageProto.clone();
+            gateStele.position.set(-11.5, 0, 50.8);
+            secGroup.add(gateStele);
+            modernSecPlaques.add('长洲县学', 1.08, 0.42, 'stone_carved', { pos: [-11.5, 1.25, 50.96] });
+          }
+        }
+
+        const secPlaquesMesh = modernSecPlaques.build();
+        if (secPlaquesMesh) secGroup.add(secPlaquesMesh);
+
+        // 4. Commuter E-Bikes (sync immediately with current dismissal count!)
+        if (glbCache.prop_ebike) {
+          const ebikeProto = enhanceModelMaterials(glbCache.prop_ebike);
+          ebikeSystem = buildInstancedEbikes(secGroup, ebikeProto);
+          ebikeSystem.setVisibleCount(lastEbikeCount);
+        }
+
+        modernGroup.add(secGroup);
+        freezeStaticSubtree(secGroup, dynamicNodes);
+        if (onShadowDirty) onShadowDirty();
+      }).catch((err) => {
+        modernSecondaryPromise = null;
+        console.warn('Secondary modern assets failed:', err);
+      });
+    }
+    return modernSecondaryPromise;
   }
 
   async function ensureModernWingInterior() {
@@ -1926,8 +2132,21 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   else mountAncientEra();
   freezeStaticSubtree(sharedGroup, dynamicNodes);
 
-  // Stream interiors in low-priority background task after critical first paint!
-  scheduleBackgroundTask(() => ensureEraInteriors(initialEra), 420);
+  let backgroundStreamStarted = false;
+  function startBackgroundStream() {
+    if (backgroundStreamStarted) return;
+    backgroundStreamStarted = true;
+    const kick = () => {
+      if (currentEra === 'modern') {
+        ensureModernSecondary().then(() => {
+          scheduleBackgroundTask(() => ensureEraInteriors('modern'), 450);
+        });
+      } else {
+        scheduleBackgroundTask(() => ensureEraInteriors('ancient'), 350);
+      }
+    };
+    scheduleBackgroundTask(kick, 80);
+  }
 
   let currentEra = initialEra;
   let allowInactiveDispose = false;
@@ -1936,7 +2155,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   function disposeEraCacheIfInactive(targetEra) {
     if (!allowInactiveDispose || targetEra === currentEra) return;
     const filesToDrop = targetEra === 'modern'
-      ? [...MODERN_EXTERIOR_FILES, 'modern_wing_interiors', 'modern_campus_interiors']
+      ? [...MODERN_HERO_FILES, ...MODERN_SECONDARY_FILES, 'modern_wing_interiors', 'modern_campus_interiors']
       : [...ANCIENT_EXTERIOR_FILES, 'mingluntang_interior'];
     for (const fname of filesToDrop) {
       const cached = glbCache[fname];
@@ -1961,13 +2180,17 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       inactiveDisposeTimer = null;
     }
     if (era === 'modern' && !modernBuilt) {
-      await loadModels(MODERN_EXTERIOR_FILES, false);
+      await loadModels(MODERN_HERO_FILES, false, 6);
       mountModernEra();
+      scheduleBackgroundTask(() => ensureModernSecondary(), 80);
     } else if (era === 'ancient' && !ancientBuilt) {
-      await loadModels(ANCIENT_EXTERIOR_FILES, false);
+      await loadModels(ANCIENT_EXTERIOR_FILES, false, 6);
+      mountCourtyardDetails();
       mountAncientEra();
     }
-    scheduleBackgroundTask(() => ensureEraInteriors(era), 120);
+    if (backgroundStreamStarted) {
+      scheduleBackgroundTask(() => ensureEraInteriors(era), 180);
+    }
     const isAncient = era === 'ancient';
     ancientGroup.visible = isAncient;
     modernGroup.visible = !isAncient;
@@ -2011,8 +2234,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       gateTargetOpen = open ? 1.0 : 0.0;
     },
     isGateAnimating() {
-      return Math.abs(gateOpenRatio - gateTargetOpen) > 0.004;
+      return Math.abs(gateOpenRatio - gateTargetOpen) > 0.004 || Math.abs(wicketOpenRatio - wicketTargetOpen) > 0.004;
     },
+    startBackgroundStream,
     setTreeCanopyShadow(enabled) {
       ginkgoGrove.setCanopyShadow(enabled);
       modernGinkgoGrove.setCanopyShadow(enabled);
@@ -2021,6 +2245,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       allowInactiveDispose = !!enabled;
     },
     setEbikeCount(count) {
+      lastEbikeCount = count;
       if (ebikeSystem) ebikeSystem.setVisibleCount(count);
       setActiveEbikeCollisionCount(count);
     },
@@ -2029,8 +2254,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       modernGinkgoGrove.setSeason(season);
     },
     updateDynamicInfo({ simMinutes, ledTop, ledBottom } = {}) {
-      if (wallClock && typeof simMinutes === 'number') {
-        wallClock.update(simMinutes);
+      if (typeof simMinutes === 'number') {
+        wicketTargetOpen = simMinutes < 1110 ? 1.0 : 0.0;
+        if (wallClock) wallClock.update(simMinutes);
       }
       if (ledScreen && ledTop) {
         ledScreen.update(ledTop, ledBottom || '');
@@ -2066,9 +2292,13 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         gateLeafL.position.x = -gateOpenRatio * 4.35;
         gateLeafR.position.x = gateOpenRatio * 4.35;
         if (eastGateLeafL && eastGateLeafR) {
-          eastGateLeafL.rotation.y = gateOpenRatio * 1.48;
-          eastGateLeafR.rotation.y = -gateOpenRatio * 1.48;
+          eastGateLeafL.rotation.y = gateOpenRatio * 0.68;
+          eastGateLeafR.rotation.y = -gateOpenRatio * 0.68;
         }
+      }
+      if (eastWicketLeaf && Math.abs(wicketOpenRatio - wicketTargetOpen) > 0.0005) {
+        wicketOpenRatio = THREE.MathUtils.lerp(wicketOpenRatio, wicketTargetOpen, Math.min(1, dt * 4.2));
+        eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.08;
       }
       for (let i = 0; i < seatMarkers.length; i++) {
         if (seatMarkers[i].visible) {

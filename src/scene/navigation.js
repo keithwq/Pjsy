@@ -11,7 +11,7 @@ import {
 } from '../world/campusRegistry.js';
 
 export const VIEWPOINTS = [
-  { id: 'overview', label: '全景鸟瞰', pos: [54, 62, 92], target: [2, 2, -24] },
+  { id: 'overview', label: '全景鸟瞰', pos: [52, 62, 102], target: [6, 2, -16] },
   { id: 'dacheng', label: '大成殿', pos: [20, 14, 8], target: [0, 5.2, -18] },
   {
     id: 'dacheng_in',
@@ -105,10 +105,10 @@ export const VIEWPOINTS = [
   { id: 'panchi', label: '泮池泮桥', pos: [11, 6.8, 28.0], target: [0, 1.5, 16.5] },
   {
     id: 'gate',
-    labelModern: '南门 · 接送区',
+    labelModern: '南门 · 大铁门',
     labelAncient: '棂星门 · 宫墙',
-    posModern: [16, 11.0, 72],
-    targetModern: [0, 2.4, 52],
+    posModern: [25, 16.5, 84],
+    targetModern: [18, 2.2, 48],
     posAncient: [14, 9.5, 63],
     targetAncient: [0, 3.5, 42],
   },

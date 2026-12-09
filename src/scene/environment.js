@@ -100,6 +100,7 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
   const initialShadowSize = initialPreset.shadowSize || 1024;
   let shadowFrustum = initialPreset.shadowFrustum || 76;
   let useHdri = initialPreset.useHdri !== false;
+  let deferHdriLoad = !!initialPreset.deferHdri;
   let usePointLights = !!initialPreset.usePointLights;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -265,7 +266,21 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
   async function ensureHdri(hdrPath) {
     if (!hdrPath) return null;
     if (hdrCache.has(hdrPath)) return hdrCache.get(hdrPath);
-    const tex = await rgbeLoader.loadAsync(hdrPath);
+    let tex = null;
+    if (typeof fetch === 'function') {
+      const res = await fetch(hdrPath, { priority: 'low' });
+      if (!res.ok) throw new Error(`HDR fetch failed: ${res.status}`);
+      const buf = await res.arrayBuffer();
+      const parsed = rgbeLoader.parse(buf);
+      tex = new THREE.DataTexture(parsed.data, parsed.width, parsed.height, THREE.RGBAFormat, parsed.type);
+      tex.minFilter = THREE.LinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.generateMipmaps = false;
+      tex.flipY = true;
+      tex.needsUpdate = true;
+    } else {
+      tex = await rgbeLoader.loadAsync(hdrPath);
+    }
     tex.mapping = THREE.EquirectangularReflectionMapping;
     const rt = pmrem.fromEquirectangular(tex);
     tex.dispose();
@@ -275,7 +290,8 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
   }
 
   function applySkyEnvironment(hdrPath, procKey) {
-    const targetKey = !hdrPath ? 'night_dark' : useHdri ? hdrPath : (procKey || 'proc_autumn');
+    const canFetchHdri = useHdri && !deferHdriLoad;
+    const targetKey = !hdrPath ? 'night_dark' : canFetchHdri ? hdrPath : (procKey || 'proc_autumn');
     if (targetKey === activeEnvKey) return;
     activeEnvKey = targetKey;
 
@@ -286,14 +302,14 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
       return;
     }
 
-    if (!useHdri) {
+    if (!canFetchHdri) {
       const pair = buildProceduralSkyPair(procKey || 'proc_autumn');
       scene.background = pair.bg;
       scene.environment = pair.env;
       return;
     }
 
-    // Apply procedural pair immediately as zero-latency placeholder while 340KB HDR streams in
+    // Apply procedural pair immediately as zero-latency placeholder while HDR streams in at low priority
     if (!hdrCache.has(hdrPath)) {
       const instantPair = buildProceduralSkyPair(procKey || 'proc_autumn');
       scene.background = instantPair.bg;
@@ -514,6 +530,14 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
         enableHdri: useHdri,
         enablePointLights: usePointLights,
       });
+    },
+    setHdriDeferred(deferred) {
+      const next = !!deferred;
+      if (deferHdriLoad !== next) {
+        deferHdriLoad = next;
+        activeEnvKey = '__dirty__';
+        lastAppliedSig = '';
+      }
     },
     requestShadowRefresh: () => markShadowDirty(2),
     tickShadow,

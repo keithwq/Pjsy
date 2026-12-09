@@ -161,12 +161,48 @@ function formaAutoBuildPlugin() {
   };
 }
 
+function heroPreloadPlugin(assetVer) {
+  return {
+    name: 'hero-glb-preload',
+    transformIndexHtml() {
+      // Per modern-web-guidance (optimize-preload-priority): limit high-priority preloads to top 2 Hero GLBs
+      // so the browser starts fetching the 2 largest critical 3D models in parallel with three-core.js!
+      return [
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            as: 'fetch',
+            href: `./models/dacheng_hall.glb?v=${assetVer}`,
+            crossorigin: 'anonymous',
+            fetchpriority: 'high',
+          },
+          injectTo: 'head',
+        },
+        {
+          tag: 'link',
+          attrs: {
+            rel: 'preload',
+            as: 'fetch',
+            href: `./models/modern_changyuan_pavilion.glb?v=${assetVer}`,
+            crossorigin: 'anonymous',
+            fetchpriority: 'high',
+          },
+          injectTo: 'head',
+        },
+      ];
+    },
+  };
+}
+
+const ASSET_VERSION = computeStaticAssetHash();
+
 export default defineConfig({
   base: './',
   define: {
-    __ASSET_VERSION__: JSON.stringify(computeStaticAssetHash()),
+    __ASSET_VERSION__: JSON.stringify(ASSET_VERSION),
   },
-  plugins: [formaAutoBuildPlugin(), staticPrecompressPlugin()],
+  plugins: [heroPreloadPlugin(ASSET_VERSION), formaAutoBuildPlugin(), staticPrecompressPlugin()],
   build: {
     target: 'esnext',
     outDir: 'dist',

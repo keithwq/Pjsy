@@ -316,11 +316,13 @@ if (!existsSync(blenderBin)) {
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
-const POSTOPT_VERSION = 'v12_lossless_weld';
+const POSTOPT_VERSION = 'v13_fast_load';
 const LANDMARK_SIMPLIFY_SPECS = {
   dacheng_hall: { ratio: 0.56, error: 0.0035 },
   panchi_bridge: { ratio: 0.52, error: 0.004 },
   modern_academic_wing: { ratio: 0.68, error: 0.0035 },
+  modern_changyuan_pavilion: { ratio: 0.54, error: 0.0042 },
+  modern_sports_annex: { ratio: 0.62, error: 0.0042 },
   ancient_dacheng_gate: { ratio: 0.68, error: 0.0035 },
 };
 
@@ -423,7 +425,7 @@ if (existsSync(blenderBin)) {
             dst: dstWebp,
             srgb: isChar && !isNonColor,
             alpha: false,
-            quality: isNonColor ? 84 : (isChar ? 90 : 88),
+            quality: isNonColor ? 82 : (isChar ? 82 : 86),
           });
         }
       }
@@ -493,9 +495,9 @@ for (const file of postTargets) {
       const lod0Prim = bodyNode.getMesh().listPrimitives()[0];
       if (lod0Prim) {
         const lod0IdxCount = lod0Prim.getIndices()?.getCount() || 0;
-        if (lod0IdxCount > 18000) {
-          const targetRatio = Math.min(0.56, 22200 / lod0IdxCount);
-          simplifyPrimitive(lod0Prim, { simplifier: MeshoptSimplifier, ratio: targetRatio, error: 0.0045, lockBorder: true });
+        if (lod0IdxCount > 15600) {
+          const targetRatio = Math.min(0.48, 15600 / lod0IdxCount);
+          simplifyPrimitive(lod0Prim, { simplifier: MeshoptSimplifier, ratio: targetRatio, error: 0.0055, lockBorder: true });
         }
         const lod1Prim = lod0Prim.clone();
         // Distant LOD1 (>34m) drops close-up eye blink morph targets so MeshoptSimplifier stays fast & clean
@@ -508,8 +510,8 @@ for (const file of postTargets) {
         if (lod1Prim.getIndices()) {
           lod1Prim.setIndices(lod1Prim.getIndices().clone());
         }
-        // Keep 100% pristine hand-sculpted LOD0 face/finger/collar topology; simplify LOD1 cleanly!
-        simplifyPrimitive(lod1Prim, { simplifier: MeshoptSimplifier, ratio: 0.38, error: 0.015, lockBorder: true });
+        // Keep pristine hand-sculpted LOD0 face/finger/collar topology; simplify LOD1 cleanly!
+        simplifyPrimitive(lod1Prim, { simplifier: MeshoptSimplifier, ratio: 0.34, error: 0.016, lockBorder: true });
 
         const lod1Mesh = doc.createMesh('CharacterBody_LOD1').addPrimitive(lod1Prim);
         const lod1Node = doc.createNode('BodyMesh_LOD1').setMesh(lod1Mesh).setSkin(bodyNode.getSkin());

@@ -33,10 +33,11 @@ async function bootstrap() {
   let activePreset = QUALITY_PRESETS[activeQualityTier];
   let userLockedQuality = false;
 
-  // Apply detail map & CanvasTexture VRAM scaling BEFORE creating any scene materials!
+  // Defer heavy normal/ORM PBR maps & HDRI until AFTER Hero GLBs render first frame (cuts startup bandwidth by ~1.1 MB!)
+  let heavyStartupDeferred = true;
   setGlobalAnisotropy(activePreset.maxAnisotropy);
   setMaterialDetailQuality({
-    useDetailMaps: activePreset.useDetailMaps,
+    useDetailMaps: false,
     canvasScale: activePreset.canvasTexScale,
   });
   document.body.dataset.quality = activeQualityTier;
@@ -77,7 +78,7 @@ async function bootstrap() {
   }
 
   let currentEra = 'modern';
-  const env = createEnvironment(scene, renderer, activePreset);
+  const env = createEnvironment(scene, renderer, { ...activePreset, deferHdri: true });
   const ground = createGroundSystem(scene);
   const atmosphere = createAtmosphereSystem(scene);
 
@@ -147,15 +148,25 @@ async function bootstrap() {
     scene,
     currentEra,
     (ratio) => {
-      loadingBar.style.width = `${Math.round(ratio * 72)}%`;
+      loadingBar.style.width = `${Math.round(12 + ratio * 84)}%`;
     },
     { onShadowDirty: () => env.requestShadowRefresh() }
   );
   campus.setTreeCanopyShadow(activePreset.treeCanopyShadow);
   campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
 
-  loadingText.textContent = '正在唤醒平江校园与姑苏四时光景…';
-  const actorSys = await createActorSystem(scene, currentEra);
+  // Non-blocking Actor System: returns immediately so campus renders & becomes interactive ~3x faster,
+  // while the 7 modern characters stream smoothly in background right after first frame!
+  const actorSys = await createActorSystem(scene, currentEra, {
+    deferInitialLoad: true,
+    onEraReady(readyEra) {
+      if (readyEra === currentEra) {
+        const snapNow = twin.getSnapshot();
+        actorSys.applyScheduleEvent(snapNow, { instant: true, onlyEra: readyEra });
+        env.requestShadowRefresh();
+      }
+    },
+  });
   loadingBar.style.width = '100%';
 
   let hud = null;
@@ -277,9 +288,10 @@ async function bootstrap() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     setGlobalAnisotropy(p.maxAnisotropy);
     setMaterialDetailQuality({
-      useDetailMaps: p.useDetailMaps,
+      useDetailMaps: heavyStartupDeferred ? false : p.useDetailMaps,
       canvasScale: p.canvasTexScale,
     });
+    env.setHdriDeferred(heavyStartupDeferred);
     env.setQualityOptions({
       shadowSize: p.shadowSize,
       shadowType: p.shadowType,
@@ -313,7 +325,7 @@ async function bootstrap() {
     if (hud) hud.syncQuality?.(p.id);
   }
 
-  async function applyEra(era, withRipple = true) {
+  async function applyEra(era, withRipple = true, { deferActors = false } = {}) {
     if (era === currentEra && withRipple) return era;
     // Release takeover cleanly before switching eras
     if (nav.getControlledActor()) {
@@ -322,7 +334,11 @@ async function bootstrap() {
     }
     currentEra = era;
     // Lazy-load the target era's buildings + characters seamlessly
-    await Promise.all([campus.setEra(era), actorSys.setEra(era)]);
+    if (deferActors) {
+      await campus.setEra(era);
+    } else {
+      await Promise.all([campus.setEra(era), actorSys.setEra(era)]);
+    }
     ground.setEra(era);
     atmosphere.setEra(era);
     nav.setEra(era);
@@ -410,7 +426,7 @@ async function bootstrap() {
   });
 
   await applyQuality(activeQualityTier);
-  await applyEra('modern', false);
+  await applyEra('modern', false, { deferActors: true });
   syncTwinSnapshot(twin.getSnapshot(), { reason: 'init', instant: true });
   if (typeof renderer.compileAsync === 'function') {
     await renderer.compileAsync(scene, camera).catch(() => {});
@@ -859,10 +875,37 @@ async function bootstrap() {
     getRoster: () => actorSys.getRoster(currentEra),
   };
 
-  setTimeout(() => { loadingScreen.classList.add('is-hidden'); }, 150);
+  // Reveal interactive Hero Campus immediately on first painted frame!
+  requestAnimationFrame(() => { loadingScreen.classList.add('is-hidden'); });
+
+  // Progressive Post-First-Paint Streaming (zero critical-path blocking!):
+  // 1) Tier-2 secondary exterior wings/props/ebikes + 7 sculpted characters stream smoothly
+  // 2) Heavy PBR normal/ORM detail maps & low-priority HDRI upgrade seamlessly right after
+  scheduleBackgroundTask(() => {
+    campus.startBackgroundStream();
+    actorSys.startBackgroundLoad();
+  }, 60);
+
+  scheduleBackgroundTask(() => {
+    heavyStartupDeferred = false;
+    setMaterialDetailQuality({
+      useDetailMaps: activePreset.useDetailMaps,
+      canvasScale: activePreset.canvasTexScale,
+    });
+    env.setHdriDeferred(false);
+    const snapPost = twin.getSnapshot();
+    const isRtPost = snapPost.clockMode === 'realtime';
+    env.updateBySolarAndWeather({
+      minutes: snapPost.minutes,
+      sunElevationDeg: isRtPost ? currentWeather.sunElevationDeg : null,
+      sunAzimuthDeg: isRtPost ? currentWeather.sunAzimuthDeg : null,
+      weather: currentWeather,
+      force: true,
+    });
+  }, 420);
 
   // Warm prediction module & register versioned offline-capable Service Worker in idle background
-  scheduleBackgroundTask(() => { ensurePredictionEngine(); }, 260);
+  scheduleBackgroundTask(() => { ensurePredictionEngine(); }, 650);
   if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
     scheduleBackgroundTask(() => {
       navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});

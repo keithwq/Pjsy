@@ -37,17 +37,17 @@ export const CAMPUS_SPACES = {
     },
     {
       id: 'mod_south_gate',
-      name: '南校门与护学岗',
-      shortName: '南校门',
+      name: '南校门 · 白墙照壁与大铁门/便门',
+      shortName: '南校门/铁门',
       era: 'modern',
       indoor: false,
       color: '#6e7c8c',
-      rect: { xMin: -14, xMax: 29, zMin: 45.2, zMax: 49.0 },
-      camPos: [12, 8.2, 60],
-      camTarget: [0, 3.0, 48.0],
-      walkTarget: [0, 45.8],
-      subtitle: '干将东路正南门 · 梯形石照壁与电动伸缩门 · 东侧2号门',
-      description: '南校门与东西白墙黛瓦透景围墙闭环衔接，透过栅栏可直望大成殿，门内风雨连廊直通长元学斋与平江书院。',
+      rect: { xMin: -15, xMax: 47, zMin: 45.2, zMax: 49.0 },
+      camPos: [25, 16.5, 84],
+      camTarget: [18, 2.2, 48.0],
+      walkTarget: [38.2, 45.2],
+      subtitle: '干将东路白墙黛瓦实心围墙 · 长洲县学照壁 · 银杏大道南口大铁门与独立人行便门',
+      description: '干将东路全线为苏式粉墙黛瓦实心围墙，中轴设「苏州市平江实验学校 / 长洲县学」石照壁，东侧银杏大道南口与图书馆正南矗立双开大铁门与独立人行便门。',
     },
     {
       id: 'mod_guardhouse',
@@ -723,14 +723,16 @@ const WAYPOINT_NODES = {
   st_c:     { x: 0.0,   z: 54.8 },
   st_e2:    { x: 12.0,  z: 54.8 },
   st_e:     { x: 24.0,  z: 54.8 },
-  st_se_g:  { x: 53.0,  z: 54.8 },
-  st_sw:    { x: -14.0, z: 61.5 },
-  st_sc:    { x: 0.0,   z: 61.5 },
-  st_se:    { x: 14.0,  z: 61.5 },
-  gate_out: { x: 8.0,   z: 51.2 },
-  gate_in:  { x: 8.0,   z: 45.2 },
-  egate_out:{ x: 53.0,  z: 51.2 },
-  egate_in: { x: 53.0,  z: 45.2 },
+  st_se_g:   { x: 38.2,  z: 54.8 },
+  st_sw:     { x: -14.0, z: 61.5 },
+  st_sc:     { x: 0.0,   z: 61.5 },
+  st_se:     { x: 14.0,  z: 61.5 },
+  gate_out:  { x: 8.0,   z: 51.2 },
+  gate_in:   { x: 8.0,   z: 45.2 },
+  egate_out: { x: 38.2,  z: 51.2 },
+  egate_in:  { x: 38.2,  z: 45.2 },
+  wicket_out:{ x: 44.7,  z: 51.2 },
+  wicket_in: { x: 44.7,  z: 45.2 },
   anc_w_out:{ x: -11.5, z: 51.5 },
   anc_e_out:{ x: 11.5,  z: 51.5 },
 
@@ -815,7 +817,7 @@ const WAYPOINT_NODES = {
   e_cls_n:       { x: 50.9, z: -23.5 },
   e_lib_s:       { x: 50.9, z: -7.0 },
   e_lib_s2:      { x: 50.9, z: -2.5 },
-  e_yard_s:      { x: 53.0, z: 36.0 },
+  e_yard_s:      { x: 38.2, z: 36.0 },
   e_yard_m:      { x: 43.0, z: -34.6 },
   e_yard_n:      { x: 43.0, z: -51.5 },
   e_yard_nw:     { x: 43.0, z: -71.0 },
@@ -897,6 +899,9 @@ const WAYPOINT_EDGES = [
   ['st_se_g', 'egate_out', { era: 'modern' }],
   ['egate_out', 'egate_in', { era: 'modern', gate: true }],
   ['egate_in', 'e_yard_s', { era: 'modern' }],
+  ['st_se_g', 'wicket_out', { era: 'modern' }],
+  ['wicket_out', 'wicket_in', { era: 'modern', gate: true }],
+  ['wicket_in', 'e_yard_s', { era: 'modern' }],
   ['st_w2', 'anc_w_out', { era: 'ancient' }],
   ['st_e2', 'anc_e_out', { era: 'ancient' }],
   ['anc_w_out', 'plaza_s', { era: 'ancient' }],
@@ -1458,16 +1463,19 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, -98.0, -75.4, -78.0, 16.4));
     ({ x, z } = clampWallSegment(x, z, -98.0, -83.5, -106.0, -77.6));
 
-    // Modern South Perimeter Fence & Gateways along z = 48.0 ([-94..-10.2], Stele [-4.8..4.8], [10.2..48.0], SE 大铁门 [48..58], [58..92])
+    // Modern South Solid Suzhou Perimeter Wall & Gateways along z = 48.0:
+    // Solid walls [-94..-10.2], Stele [-4.8..4.8], [10.2..33.6], Middle Pier [42.6..43.5], [46.0..92.0]
+    // Grand Double-Leaf Iron Gate [33.6..42.6] + Independent Side Pedestrian Wicket Gate 便门 [43.5..46.0] (open daytime!)
     ({ x, z } = clampWallSegment(x, z, -94.0, -10.2, 47.2, 48.8));
     ({ x, z } = clampWallSegment(x, z, -4.8, 4.8, 47.2, 48.8));
-    ({ x, z } = clampWallSegment(x, z, 10.2, 48.0, 47.2, 48.8));
-    ({ x, z } = clampWallSegment(x, z, 58.0, 92.0, 47.2, 48.8));
+    ({ x, z } = clampWallSegment(x, z, 10.2, 33.6, 47.2, 48.8));
+    ({ x, z } = clampWallSegment(x, z, 42.6, 43.5, 47.2, 48.8));
+    ({ x, z } = clampWallSegment(x, z, 46.0, 92.0, 47.2, 48.8));
 
     if (!southGateOpen && !ignoreGateLock) {
       ({ x, z } = clampWallSegment(x, z, -10.2, -4.8, 47.3, 48.7));
       ({ x, z } = clampWallSegment(x, z, 4.8, 10.2, 47.3, 48.7));
-      ({ x, z } = clampWallSegment(x, z, 48.0, 58.0, 47.3, 48.7));
+      ({ x, z } = clampWallSegment(x, z, 33.6, 42.6, 47.3, 48.7));
     }
   } else {
     // Ancient Era outer campus bounds & Ming Gongqiang enclosure at z = 51.5 (open 「义路」[-13.6..-9.2] & 「礼门」[+9.2..+13.6])

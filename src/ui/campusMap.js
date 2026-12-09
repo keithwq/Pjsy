@@ -267,12 +267,21 @@ export function createCampusMap({
         ctx.stroke();
       }
 
-      const egL = toPt(48.0, 48.0);
-      const egR = toPt(58.0, 48.0);
+      // Grand Double-Leaf Iron Gate 大铁门 [33.8..42.6] & Side Pedestrian Wicket Gate 便门 [43.5..46.0]
+      const egL = toPt(33.8, 48.0);
+      const egR = toPt(42.6, 48.0);
       ctx.strokeStyle = gateColor;
       ctx.beginPath();
       ctx.moveTo(egL.x, egL.y);
       ctx.lineTo(egR.x, egR.y);
+      ctx.stroke();
+
+      const wkL = toPt(43.5, 48.0);
+      const wkR = toPt(46.0, 48.0);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.moveTo(wkL.x, wkL.y);
+      ctx.lineTo(wkR.x, wkR.y);
       ctx.stroke();
 
       // Parked E-Bikes (orange squares) along Ganjiang East Road

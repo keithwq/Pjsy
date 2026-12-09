@@ -313,7 +313,7 @@ const ANCIENT_STUDENT_NAMES = [
 const PARENT_COAT_COLORS = [0x9e886c, 0x3b526b, 0x6e4742, 0x455a4a, 0x7c6f64, 0x2f3542, 0x8a6d52, 0x4e5c70];
 const MING_ROBE_COLORS = [0x8fb0a8, 0x9ebbb4, 0x829fae, 0x739087, 0x90a890, 0x6a879a];
 
-export async function createActorSystem(scene, initialEra = 'modern') {
+export async function createActorSystem(scene, initialEra = 'modern', { deferInitialLoad = false, onEraReady = null } = {}) {
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const protos = {};
@@ -459,7 +459,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           ['modern_parent_m', 'char_modern_parent_m.glb'],
           ['modern_parent_f', 'char_modern_parent_f.glb'],
           ['modern_guard', 'char_modern_guard.glb'],
-        ], 3, ([k, f]) => loadProto(k, f));
+        ], 4, ([k, f]) => loadProto(k, f));
         if (allowYield) await yieldToMain();
         await spawnModernRoster(allowYield);
       } else {
@@ -476,6 +476,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       if (lastEventSnap) {
         applyScheduleEvent(lastEventSnap, { instant: true, onlyEra: era });
       }
+      if (typeof onEraReady === 'function') onEraReady(era);
     })();
     return eraSpawning[era];
   }
@@ -1492,14 +1493,19 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     }
   }
 
-  // Load initial era immediately!
-  await ensureEraLoaded(initialEra);
+  // Load initial era immediately unless caller defers character streaming until after first paint!
+  if (!deferInitialLoad) {
+    await ensureEraLoaded(initialEra);
+  }
   eraGroups.modern.visible = initialEra === 'modern';
   eraGroups.ancient.visible = initialEra === 'ancient';
 
   return {
     interactableMeshes,
     ensureEraLoaded,
+    startBackgroundLoad() {
+      return ensureEraLoaded(currentEra, true);
+    },
     async setEra(era) {
       currentEra = era;
       if (inactiveDisposeTimer) {

@@ -110,7 +110,9 @@ export function createCampusMap({
       const pts = [
         toPt(-84, -104),
         toPt(92, -104),
-        toPt(92, 48),
+        toPt(92, 14),
+        toPt(47, 14),
+        toPt(47, 48),
         toPt(-94, 48),
         toPt(-94, 16),
         toPt(-76, 16),
@@ -276,8 +278,8 @@ export function createCampusMap({
       ctx.lineTo(egR.x, egR.y);
       ctx.stroke();
 
-      const wkL = toPt(43.5, 48.0);
-      const wkR = toPt(46.0, 48.0);
+      const wkL = toPt(43.6, 48.0);
+      const wkR = toPt(46.6, 48.0);
       ctx.strokeStyle = '#38bdf8';
       ctx.beginPath();
       ctx.moveTo(wkL.x, wkL.y);

@@ -1101,11 +1101,11 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     const egDummy = new THREE.Object3D();
 
     // 3 Monumental Suzhou White-Plaster & Dark-Tile Gate Piers:
-    // West Main Pier (-4.90 -> world 33.30), Middle Divider Pier (+4.90 -> world 43.10), East Wicket Pier (+8.16 -> world 46.36)
+    // West Main Pier (-4.90 -> world 33.30), Middle Divider Pier (+4.90 -> world 43.10), East Wicket Pier (+8.80 -> world 47.00, meets SE stepped wall!)
     const pierSpecs = [
       { x: -4.90, w: 1.18, h: 3.35, baseW: 1.40, capW: 1.56, lantern: true },
       { x:  4.90, w: 1.16, h: 3.35, baseW: 1.38, capW: 1.54, lantern: true },
-      { x:  8.16, w: 0.96, h: 2.72, baseW: 1.14, capW: 1.28, lantern: false },
+      { x:  8.80, w: 0.98, h: 2.82, baseW: 1.16, capW: 1.32, lantern: false },
     ];
     for (const ps of pierSpecs) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(ps.baseW, 0.50, ps.baseW), egBaseMat);
@@ -1132,30 +1132,77 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       }
     }
 
-    // Side Pedestrian Wicket Gate Overhead Suzhou Lintel & Pitched Dark-Tile Eave Canopy (x_local in [+4.90..+8.16])
-    const wicketLintel = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.44, 0.52), egPierMat);
-    wicketLintel.position.set(6.53, 2.86, 0);
+    // 图1: East Gate Security Guardhouse (东门门卫室) tucked directly inside/West of Grand Iron Gate Pier (world x in [28.6..32.8], z in [44.7..47.9])!
+    const egGuardGroup = new THREE.Group();
+    egGuardGroup.position.set(-7.5, 0, -1.75); // World center (30.7, 0, 46.25), flush against South perimeter wall!
+    const egGuardPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.22, 3.2), egBaseMat);
+    egGuardPlinth.position.set(0, 0.11, 0);
+    egGuardPlinth.receiveShadow = true;
+    const egGuardBody = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.66, 2.95), egPierMat);
+    egGuardBody.position.set(0, 1.55, 0);
+    egGuardBody.castShadow = true;
+    egGuardBody.receiveShadow = true;
+    const egGuardWinMat = new THREE.MeshStandardMaterial({
+      color: 0x3b586e,
+      metalness: 0.25,
+      roughness: 0.12,
+      emissive: new THREE.Color(0xffe1a8),
+      emissiveIntensity: 0.34,
+    });
+    // Panoramic guard windows facing East (toward Big Iron Gate), North (toward campus) & South street-side wall window!
+    const egGuardWinE = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.25, 1.95), egGuardWinMat);
+    egGuardWinE.position.set(2.01, 1.72, 0);
+    const egGuardWinN = new THREE.Mesh(new THREE.BoxGeometry(2.60, 1.25, 0.10), egGuardWinMat);
+    egGuardWinN.position.set(0.1, 1.72, -1.49);
+    const egGuardWinSFrame = new THREE.Mesh(new THREE.BoxGeometry(2.16, 1.26, 0.46), egMetalMat);
+    egGuardWinSFrame.position.set(0, 1.62, 1.75); // Pierces South wall at world z=48.0 cleanly!
+    const egGuardWinS = new THREE.Mesh(new THREE.BoxGeometry(1.96, 1.06, 0.50), egGuardWinMat);
+    egGuardWinS.position.set(0, 1.62, 1.75);
+    const egGuardSillE = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 2.15), egMetalMat);
+    egGuardSillE.position.set(2.04, 1.08, 0);
+    const egGuardSillS = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.08, 0.58), egMetalMat);
+    egGuardSillS.position.set(0, 0.98, 1.75);
+    // Suzhou pitched dark-tile roof rising cleanly above perimeter wall so it reads clearly from both street & campus!
+    const egGuardRoofEave = new THREE.Mesh(new THREE.BoxGeometry(4.70, 0.18, 3.80), egCapMat);
+    egGuardRoofEave.position.set(0, 2.96, 0.05);
+    egGuardRoofEave.castShadow = true;
+    const egGuardRoofTop = new THREE.Mesh(new THREE.BoxGeometry(3.90, 0.48, 2.65), egCapMat);
+    egGuardRoofTop.position.set(0, 3.28, 0.05);
+    egGuardRoofTop.castShadow = true;
+    const egGuardRidge = new THREE.Mesh(new THREE.BoxGeometry(4.00, 0.15, 0.30), egCapMat);
+    egGuardRidge.position.set(0, 3.58, 0.05);
+    egGuardGroup.add(
+      egGuardPlinth, egGuardBody,
+      egGuardWinE, egGuardWinN, egGuardWinSFrame, egGuardWinS,
+      egGuardSillE, egGuardSillS,
+      egGuardRoofEave, egGuardRoofTop, egGuardRidge
+    );
+    eastGateGroup.add(egGuardGroup);
+
+    // 图3: Wide Side Pedestrian & E-Bike Wicket Gate (宽2.85m 电动车可直入便门, x_local in [+5.48..+8.32] -> world x in [43.68..46.52])
+    const wicketLintel = new THREE.Mesh(new THREE.BoxGeometry(3.90, 0.44, 0.54), egPierMat);
+    wicketLintel.position.set(6.85, 2.94, 0);
     wicketLintel.castShadow = true;
     wicketLintel.receiveShadow = true;
-    const wicketEave = new THREE.Mesh(new THREE.BoxGeometry(3.64, 0.22, 1.06), egCapMat);
-    wicketEave.position.set(6.53, 3.16, 0);
+    const wicketEave = new THREE.Mesh(new THREE.BoxGeometry(4.28, 0.22, 1.12), egCapMat);
+    wicketEave.position.set(6.85, 3.24, 0);
     wicketEave.castShadow = true;
-    const wicketRidge = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.14, 0.32), egCapMat);
-    wicketRidge.position.set(6.53, 3.33, 0);
+    const wicketRidge = new THREE.Mesh(new THREE.BoxGeometry(4.16, 0.14, 0.32), egCapMat);
+    wicketRidge.position.set(6.85, 3.41, 0);
     eastGateGroup.add(wicketLintel, wicketEave, wicketRidge);
 
-    // Steel Ground Thresholds under both Grand Iron Gate & Side Wicket Gate
+    // Steel Ground Thresholds + Smooth Flat E-Bike Ramp Apron through the Side Wicket Gate!
     const egTrack = new THREE.Mesh(
       new THREE.BoxGeometry(8.8, 0.045, 0.32),
       new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.78, roughness: 0.32 })
     );
     egTrack.position.set(0, 0.022, 0);
-    const wkTrack = new THREE.Mesh(
-      new THREE.BoxGeometry(2.3, 0.045, 0.26),
-      new THREE.MeshStandardMaterial({ color: 0x8e959e, metalness: 0.78, roughness: 0.32 })
+    const wkRamp = new THREE.Mesh(
+      new THREE.BoxGeometry(2.85, 0.035, 1.90),
+      new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.72 })
     );
-    wkTrack.position.set(6.53, 0.022, 0);
-    eastGateGroup.add(egTrack, wkTrack);
+    wkRamp.position.set(6.88, 0.018, 0);
+    eastGateGroup.add(egTrack, wkRamp);
 
     // Monumental Double-Leaf Heavy Iron Gate (高3.32m厚重双开大铁门: 实心铁板裙座 + 粗方钢栅栏 + 枪头装饰 + 镀金校徽拉手)
     function createGrandIronGateLeaf(dir) {
@@ -1220,32 +1267,32 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       return leaf;
     }
 
-    // Independent Single-Leaf Pedestrian Wicket Gate (大铁门边上的独立人行便门, 宽2.05m × 高2.54m)
+    // Independent Single-Leaf E-Bike & Pedestrian Wicket Gate (宽2.68m 电动车可直接驶入的便门)
     function createSideWicketLeaf() {
       const leaf = new THREE.Group();
-      const leafW = 2.06;
+      const leafW = 2.68;
       const midX = -leafW * 0.5; // Hinged on East wicket pier, swings inward (-Z)
 
       const kickPlate = new THREE.Mesh(new THREE.BoxGeometry(leafW - 0.12, 0.94, 0.055), egPanelMat);
       kickPlate.position.set(midX, 0.62, 0);
       kickPlate.castShadow = true;
       const topRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.10, 0.10), egMetalMat);
-      topRail.position.set(midX, 2.48, 0);
+      topRail.position.set(midX, 2.54, 0);
       const midRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.09, 0.10), egMetalMat);
       midRail.position.set(midX, 1.12, 0);
       const botRail = new THREE.Mesh(new THREE.BoxGeometry(leafW, 0.10, 0.10), egMetalMat);
       botRail.position.set(midX, 0.14, 0);
-      const stileE = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 0.10), egMetalMat);
-      stileE.position.set(-0.05, 1.32, 0);
-      const stileW = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.44, 0.10), egMetalMat);
-      stileW.position.set(-(leafW - 0.05), 1.32, 0);
+      const stileE = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.50, 0.10), egMetalMat);
+      stileE.position.set(-0.05, 1.35, 0);
+      const stileW = new THREE.Mesh(new THREE.BoxGeometry(0.10, 2.50, 0.10), egMetalMat);
+      stileW.position.set(-(leafW - 0.05), 1.35, 0);
       const lockPlate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.15), egGoldMat);
       lockPlate.position.set(-(leafW - 0.18), 1.14, 0);
 
-      const wkPickets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.048, 1.36, 0.048), egMetalMat, 9);
-      for (let i = 0; i < 9; i++) {
-        const px = -(0.22 + (i / 8) * (leafW - 0.44));
-        egDummy.position.set(px, 1.80, 0);
+      const wkPickets = new THREE.InstancedMesh(new THREE.BoxGeometry(0.048, 1.42, 0.048), egMetalMat, 12);
+      for (let i = 0; i < 12; i++) {
+        const px = -(0.22 + (i / 11) * (leafW - 0.44));
+        egDummy.position.set(px, 1.83, 0);
         egDummy.scale.set(1, 1, 1);
         egDummy.rotation.set(0, 0, 0);
         egDummy.updateMatrix();
@@ -1265,15 +1312,30 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     eastGateLeafR.rotation.y = -gateOpenRatio * 0.68;
 
     eastWicketLeaf = createSideWicketLeaf();
-    eastWicketLeaf.position.set(7.60, 0, 0);
-    eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.08; // Swung visibly open ~62° inward during daytime!
+    eastWicketLeaf.position.set(8.26, 0, 0);
+    eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.16; // Swung wide open (~66° inward) so e-bikes ride straight in!
 
     eastGateGroup.add(eastGateLeafL, eastGateLeafR, eastWicketLeaf);
     modernGroup.add(eastGateGroup);
 
-    // Clear Signage & Clickable POIs for both Grand Iron Gate (大铁门) & Side Pedestrian Wicket Gate (便门)
+    // Clear Signage & Clickable POIs for East Gate Guardhouse (门卫), Grand Iron Gate (大铁门) & Wide E-Bike Wicket Gate (便门)
+    modernExtPlaques.add('门卫室', 1.25, 0.36, 'guard_blue', { pos: [32.74, 2.58, 46.25], rotY: Math.PI / 2 });
+    modernExtPlaques.add('门卫室', 1.45, 0.34, 'guard_blue', { pos: [30.7, 2.50, 48.24] });
     modernExtPlaques.add('平江实验 · 大铁门', 1.12, 0.44, 'school_stele_front', { pos: [33.30, 2.15, 48.62] });
-    modernExtPlaques.add('人行便门 · 师生通道', 2.40, 0.36, 'guard_blue', { pos: [44.73, 2.86, 48.28] });
+    modernExtPlaques.add('便门 · 电动车/人行通道', 2.85, 0.36, 'guard_blue', { pos: [45.05, 2.94, 48.30] });
+
+    const eastGuardHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.2), hiddenProxyMat);
+    eastGuardHit.position.set(30.7, 1.6, 46.0);
+    modernGroup.add(eastGuardHit);
+    tagInteractable(eastGuardHit, {
+      name: '大铁门 · 东门门卫室',
+      role: '东大铁门与便门值守岗亭',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [30.7, 1.6, 46.0],
+      subtitle: '紧邻大铁门西侧内侧 · 值守大铁门开关与便门电动车进出',
+      description: '白墙黛瓦苏式门卫值班室，面向大铁门设宽幅值班窗口，负责大铁门启闭管控、访客登记以及师生电动车经东侧便门有序进出校园。',
+    });
 
     const ironGateHit = new THREE.Mesh(new THREE.BoxGeometry(8.8, 3.6, 1.6), hiddenProxyMat);
     ironGateHit.position.set(38.2, 1.8, 48.0);
@@ -1284,21 +1346,21 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       era: 'modern',
       isSmallPoi: true,
       position: [38.2, 1.8, 48.0],
-      subtitle: '干将东路白墙黛瓦围墙东段 · 直通银杏大道与图书馆',
-      description: '矗立于银杏大道南口、图书馆正南的高大双开厚重实底锻铁大门，上下学高峰敞开通行，平时闭合，旁侧紧邻日常通行的独立人行便门。',
+      subtitle: '干将东路白墙黛瓦围墙东段 · 西临门卫室、东接电动车便门',
+      description: '矗立于银杏大道南口、图书馆正南的高大双开厚重实底锻铁大门，西侧配门卫室，东侧紧邻可供电动车直接驶入的宽敞便门。',
     });
 
-    const wicketGateHit = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.2, 1.4), hiddenProxyMat);
-    wicketGateHit.position.set(44.73, 1.6, 48.0);
+    const wicketGateHit = new THREE.Mesh(new THREE.BoxGeometry(3.0, 3.3, 1.6), hiddenProxyMat);
+    wicketGateHit.position.set(45.08, 1.6, 48.0);
     modernGroup.add(wicketGateHit);
     tagInteractable(wicketGateHit, {
-      name: '大铁门旁 · 人行便门（师生日常通道）',
-      role: '独立苏式小檐单扇人行便门',
+      name: '大铁门旁 · 宽敞便门（电动车可直入）',
+      role: '独立苏式小檐单扇人行/非机动车便门',
       era: 'modern',
       isSmallPoi: true,
-      position: [44.73, 1.6, 48.0],
-      subtitle: '紧邻大铁门东侧 · 日间敞开供师生步行进出',
-      description: '大铁门东侧配建的独立单扇人行便门，带苏式黛瓦小门檐与实底铁艺门扇；即便课间大铁门关闭时，师生仍可经便门直达银杏大道与图书馆。',
+      position: [45.08, 1.6, 48.0],
+      subtitle: '紧邻大铁门东侧 · 2.85米宽平顺坡道，电动车可直接开进校园',
+      description: '大铁门东侧独立宽幅便门，带苏式黛瓦小门檐与无高差平顺坡道，日间常开，教职工电动车与步行师生可直接驶入银杏大道与图书馆片区；便门再向东即校外临街商铺。',
     });
 
   // 1. Single Unified Library (平江书院 · 图书馆 at 60.5, -13.0, scaleZ=1.38 — ONE wide single-roof building set back East behind Runde Hall & Bldg 11!)
@@ -1553,12 +1615,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       objects: [rundeIn, cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit].filter(Boolean),
     });
 
-    // Wind-and-Rain Corridors (雨棚 along West edge of East Wing at x=43.0 — 3 clean non-overlapping segments, zero stray plaza canopy!)
+    // Wind-and-Rain Corridors (雨棚 along West edge of East Wing at x=43.0 — 3 seamless Suzhou white-wall rectangular archway segments!)
     if (rcProto) {
       addInstancedPropBucket(modernGroup, rcProto, [
-        [43.0, 0, -29.0, Math.PI / 2, 0.96, 1.0, 1.0],
-        [43.0, 0, -47.0, Math.PI / 2, 0.96, 1.0, 1.0],
-        [43.0, 0, -65.0, Math.PI / 2, 0.96, 1.0, 1.0],
+        [43.0, 0, -29.0, Math.PI / 2, 0.978, 1.0, 1.0],
+        [43.0, 0, -47.0, Math.PI / 2, 0.978, 1.0, 1.0],
+        [43.0, 0, -65.0, Math.PI / 2, 0.978, 1.0, 1.0],
       ], { castShadow: true });
     }
 
@@ -2317,7 +2379,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       }
       if (eastWicketLeaf && Math.abs(wicketOpenRatio - wicketTargetOpen) > 0.0005) {
         wicketOpenRatio = THREE.MathUtils.lerp(wicketOpenRatio, wicketTargetOpen, Math.min(1, dt * 4.2));
-        eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.08;
+        eastWicketLeaf.rotation.y = -wicketOpenRatio * 1.16;
       }
       for (let i = 0; i < seatMarkers.length; i++) {
         if (seatMarkers[i].visible) {

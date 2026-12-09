@@ -66,17 +66,36 @@ gym_roof_n = sheet([[(-17.4 + ix*(34.8/8.0), (iy/3.0)*8.8, 10.4 - 2.75*(iy/3.0))
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/gymnasium")
 gym_ridge = box(34.6, 0.42, 0.36, at=(0, 0, 10.52)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/gymnasium")
 
-# ==================== 3. WIND-AND-RAIN CORRIDOR MODULE (bldg/rain_corridor, 18m x 3.0m) ====================
+# ==================== 3. SUZHOU WHITE-WALL RECTANGULAR ARCHWAY RAIN CORRIDOR (bldg/rain_corridor, 18m x 3.0m) ====================
+# Authentic white-plaster side walls pierced by crisp rectangular portal archways (长方形拱门 + 白墙) under dark-tile pitched roof!
 rc_deck = box(18.0, 2.8, 0.14, at=(0, 0, 0.07))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("bldg/rain_corridor")
-_rc_post = box(0.20, 0.20, 3.05, z0=0.14) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.68, roughness=0.38)
-rc_posts_s = inst(_rc_post, at=[(-8.0 + i*4.0, -1.15, 0) for i in range(5)], group="bldg/rain_corridor", name="rcps")
-rc_posts_n = inst(_rc_post, at=[(-8.0 + i*4.0, 1.15, 0) for i in range(5)], group="bldg/rain_corridor", name="rcpn")
-rc_roof_s = sheet([[(-9.2 + ix*(18.4/4.0), -(iy/2.0)*1.7, 3.85 - 0.62*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+
+# Granite base plinths & wide Suzhou white-plaster wall piers flanking 4 crisp rectangular archways on BOTH sides (-Y & +Y)
+_rc_plinth = box(1.58, 0.40, 0.34, z0=0.14) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
+_rc_pier = box(1.56, 0.32, 2.16, z0=0.48) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+rc_plinth_s = inst(_rc_plinth, at=[(-8.22, -1.22, 0), (-4.11, -1.22, 0), (0.0, -1.22, 0), (4.11, -1.22, 0), (8.22, -1.22, 0)], group="bldg/rain_corridor", name="rcpls")
+rc_plinth_n = inst(_rc_plinth, at=[(-8.22,  1.22, 0), (-4.11,  1.22, 0), (0.0,  1.22, 0), (4.11,  1.22, 0), (8.22,  1.22, 0)], group="bldg/rain_corridor", name="rcpln")
+rc_piers_s = inst(_rc_pier, at=[(-8.22, -1.22, 0), (-4.11, -1.22, 0), (0.0, -1.22, 0), (4.11, -1.22, 0), (8.22, -1.22, 0)], group="bldg/rain_corridor", name="rcps")
+rc_piers_n = inst(_rc_pier, at=[(-8.22,  1.22, 0), (-4.11,  1.22, 0), (0.0,  1.22, 0), (4.11,  1.22, 0), (8.22,  1.22, 0)], group="bldg/rain_corridor", name="rcpn")
+
+# Continuous upper white-plaster spandrel beam forming clean rectangular portal headers (z=2.64..3.42m, zero coplanar overlap with piers!)
+rc_header_s = box(18.0, 0.32, 0.78, z0=2.64, at=(0, -1.22, 0))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/rain_corridor")
+rc_header_n = box(18.0, 0.32, 0.78, z0=2.64, at=(0,  1.22, 0))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/rain_corridor")
+
+# Subtle dark stone inner rectangular portal lintel trim framing each 2.55m x 2.44m rectangular archway
+_rc_lintel_trim = box(2.60, 0.36, 0.07, z0=2.58) | mat("granite_stone", color=(0.44, 0.45, 0.46), roughness=0.72)
+rc_trim_s = inst(_rc_lintel_trim, at=[(-6.165, -1.22, 0), (-2.055, -1.22, 0), (2.055, -1.22, 0), (6.165, -1.22, 0)], group="bldg/rain_corridor", name="rcts")
+rc_trim_n = inst(_rc_lintel_trim, at=[(-6.165,  1.22, 0), (-2.055,  1.22, 0), (2.055,  1.22, 0), (6.165,  1.22, 0)], group="bldg/rain_corridor", name="rctn")
+
+# Pitched Suzhou dark-tile roof & ridge cap
+rc_roof_s = sheet([[(-9.2 + ix*(18.4/4.0), -(iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
   | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
-rc_roof_n = sheet([[(-9.2 + ix*(18.4/4.0), (iy/2.0)*1.7, 3.85 - 0.62*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+rc_roof_n = sheet([[(-9.2 + ix*(18.4/4.0), (iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
   | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
-rc_ridge = box(18.2, 0.24, 0.22, at=(0, 0, 3.92)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/rain_corridor")
+rc_ridge = box(18.2, 0.24, 0.22, at=(0, 0, 3.99)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/rain_corridor")
 
 # ==================== 4. 4-BAY 3-STORY SUZHOU TEACHING HALL (bldg/teaching_4bay, 28.8m x 11m x 13.8m) ====================
 t4_plinth = box(29.4, 11.6, 0.50, at=(0, 0, 0.25))

@@ -220,17 +220,18 @@ export const CAMPUS_SPACES = {
     },
     {
       id: 'mod_east_courts',
-      name: '东翼 · 银杏大道、雨棚、图书馆与东南大铁门',
+      name: '东翼 · 银杏大道、白墙拱门雨棚、图书馆与大铁门/便门',
       shortName: '东区院落/铁门',
       era: 'modern',
       indoor: false,
       color: '#366f8c',
-      rect: { xMin: 31.0, xMax: 90.0, zMin: -69.5, zMax: 47.0 },
+      rect: { xMin: 31.0, xMax: 90.0, zMin: -69.5, zMax: 13.5 },
+      extraRect: { xMin: 31.0, xMax: 46.8, zMin: 13.5, zMax: 47.0 },
       camPos: [28, 28.0, 32],
-      camTarget: [58, 4.0, -24],
-      walkTarget: [53.0, 20.0],
-      subtitle: '东南大铁门 · 银杏大道 · 西侧雨棚与楼梯(上) · 两进小园与两排3层楼',
-      description: '东南临干将路为开阔大铁门前院，北接图书馆与西侧楼梯(上)、南北雨棚，串起两进小园与两排缩窄对齐的3层教学楼。',
+      camTarget: [52, 4.0, -20],
+      walkTarget: [38.2, 24.0],
+      subtitle: '大铁门/门卫室/电动车便门 · 银杏大道 · 白墙长方形拱门雨棚 · 单体图书馆与教学楼',
+      description: '东大铁门西侧设门卫室、东侧设可供电动车驶入的宽敞便门（便门以东为校外临街建筑）；入门沿银杏大道与白墙长方形拱门雨棚直通单体图书馆与两排3层教学楼。',
     },
     {
       id: 'mod_north_plaza',
@@ -731,8 +732,8 @@ const WAYPOINT_NODES = {
   gate_in:   { x: 8.0,   z: 45.2 },
   egate_out: { x: 38.2,  z: 51.2 },
   egate_in:  { x: 38.2,  z: 45.2 },
-  wicket_out:{ x: 44.7,  z: 51.2 },
-  wicket_in: { x: 44.7,  z: 45.2 },
+  wicket_out:{ x: 45.1,  z: 51.2 },
+  wicket_in: { x: 45.1,  z: 45.2 },
   anc_w_out:{ x: -11.5, z: 51.5 },
   anc_e_out:{ x: 11.5,  z: 51.5 },
 
@@ -1129,6 +1130,8 @@ const MODERN_OBSTACLES = [
   ...([[-9.5, -47.5], [9.5, -47.5], [76.0, -78.0], [56.0, -94.5], [79.0, -94.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 1.25 }))),
   ...([[-8.5, -43.0], [8.5, -52.0], [52.5, -31.8], [67.0, -51.5], [82.0, -77.5], [62.0, -94.5], [82.0, -94.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.88 }))),
   ...([[-12.5, -52.5], [12.5, -42.5], [84.5, -82.0], [50.0, -96.5], [85.0, -96.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.72 }))),
+  // East Gate Security Guardhouse (东门门卫室 at x in [28.6..32.8], z in [44.4..47.6])
+  { type: 'aabb', xMin: 28.5, xMax: 32.9, zMin: 44.3, zMax: 47.7 },
   // Guardhouse interior console desk (-13.3, 46.55)
   { type: 'aabb', xMin: -14.45, xMax: -12.15, zMin: 46.15, zMax: 46.95 },
   { type: 'circle', x: 7.2, z: 50.2, r: 0.25 },
@@ -1458,18 +1461,18 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, -45.2, -35.1, 34.5, 35.3));
     ({ x, z } = clampWallSegment(x, z, -30.9, -20.8, 34.5, 35.3));
 
-    // Authentic Stepped Polygon Exterior Notches (West-Mid Pingjiang Rd & NW step; SE yard is OPEN inside campus!)
+    // Authentic Stepped Polygon Exterior Notches (West-Mid Pingjiang Rd, NW step & SE leased-out street-front block x>47, z>14!)
     ({ x, z } = clampWallSegment(x, z, -98.0, -75.4, -78.0, 16.4));
     ({ x, z } = clampWallSegment(x, z, -98.0, -83.5, -106.0, -77.6));
+    ({ x, z } = clampWallSegment(x, z, 46.6, 94.0, 13.5, 48.8));
 
     // Modern South Solid Suzhou Perimeter Wall & Gateways along z = 48.0:
-    // Solid walls [-94..-10.2], Stele [-4.8..4.8], [10.2..33.6], Middle Pier [42.6..43.5], [46.0..92.0]
-    // Grand Double-Leaf Iron Gate [33.6..42.6] + Independent Side Pedestrian Wicket Gate 便门 [43.5..46.0] (open daytime!)
+    // Solid walls [-94..-10.2], Stele [-4.8..4.8], [10.2..33.6], Middle Pier [42.6..43.5]
+    // Grand Double-Leaf Iron Gate [33.6..42.6] + Wide E-Bike/Pedestrian Wicket Gate 便门 [43.5..46.6] (open daytime!)
     ({ x, z } = clampWallSegment(x, z, -94.0, -10.2, 47.2, 48.8));
     ({ x, z } = clampWallSegment(x, z, -4.8, 4.8, 47.2, 48.8));
     ({ x, z } = clampWallSegment(x, z, 10.2, 33.6, 47.2, 48.8));
     ({ x, z } = clampWallSegment(x, z, 42.6, 43.5, 47.2, 48.8));
-    ({ x, z } = clampWallSegment(x, z, 46.0, 92.0, 47.2, 48.8));
 
     if (!southGateOpen && !ignoreGateLock) {
       ({ x, z } = clampWallSegment(x, z, -10.2, -4.8, 47.3, 48.7));

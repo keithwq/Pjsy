@@ -342,9 +342,12 @@ function createPickupApronTexture() {
   for (let i = 0; i < 8; i++) {
     ctx.fillRect(466 + i * 12, 152, 6, 92);
   }
-  // Open curb apron & crosswalk in front of Grand Iron Gate & Wicket Gate (x in [33.5..46.0] -> px in [677..738])
-  ctx.fillStyle = 'rgba(220, 218, 212, 0.55)';
-  ctx.fillRect(676, 12, 66, 122);
+  // Open curb apron & crosswalk in front of Grand Iron Gate & E-Bike Side Wicket Gate (x in [33.5..47.0] -> px in [677..743])
+  ctx.fillStyle = 'rgba(220, 218, 212, 0.58)';
+  ctx.fillRect(676, 10, 68, 124);
+  // Subtle green-teal non-motorized entry strip directly into the Side Wicket Gate (便门 x ~ 45.1 -> px ~ 734)
+  ctx.fillStyle = 'rgba(42, 138, 118, 0.34)';
+  ctx.fillRect(726, 6, 16, 128);
   ctx.fillStyle = 'rgba(244, 243, 238, 0.82)';
   for (let i = 0; i < 5; i++) {
     ctx.fillRect(682 + i * 12, 152, 6, 92);
@@ -547,13 +550,18 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
   }
 
   // === MODERN ERA AUTHENTIC SUZHOU SOLID WHITE-PLASTER DARK-TILE PERIMETER WALLS (全线纯白墙黛瓦实心围墙) ===
-  // South frontage along Ganjiang East Rd (z=48.0) is now 100% solid white wall + dark-tile gable coping (NO iron fence!),
-  // opening ONLY at Central Stele Gateways [-10.8..+10.8] and East Grand Iron Gate + Side Wicket Gate [+33.0..+46.4]!
+  // Matches Esri aerial & user sketch 1:1:
+  // - South frontage along Ganjiang East Rd (z=48.0): solid white wall [-94..-10.84], stele gateways [-10.8..+10.8],
+  //   solid white wall [+10.84..+32.84], Grand Iron Gate + E-Bike Side Wicket Gate [+33.0..+47.0]!
+  // - SE Corner East of Side Wicket Gate (x in [47..92], z in [14..48]) is OUTSIDE school (leased-out Ganjiang street shops!),
+  //   so the school's solid white perimeter wall steps North from (47.0, 48.0) -> (47.0, 14.0) -> (92.0, 14.0)!
   addCraftedSolidWalls(
     modernParent,
     [
       [4.0, -104.0, 176.0, 0],           // North wall x in [-84, +92]
-      [92.0, -28.0, 152.0, Math.PI / 2], // Full East wall z in [-104, +48]
+      [92.0, -45.0, 118.0, Math.PI / 2], // East wall z in [-104, +14] (stops at SE leased-out setback!)
+      [69.5, 14.0, 45.0, 0],             // SE setback North wall x in [+47, +92], z = +14 (south of Library)
+      [47.0, 31.0, 34.0, Math.PI / 2],   // SE setback West wall x = +47, z in [+14, +48] (meets East pier of 便门!)
       [-94.0, 32.0, 32.0, Math.PI / 2],  // SW wall along Pingjiang Rd
       [-85.0, 16.0, 18.0, 0],            // West-Mid setback south edge
       [-76.0, -31.0, 94.0, Math.PI / 2], // West-Mid wall behind Pingjiang houses
@@ -562,16 +570,16 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
       // South Ganjiang East Rd Solid Suzhou White-Plaster Dark-Tile Perimeter Walls (z = 48.0)
       [-52.42, 48.0, 83.16, 0],          // South-West solid wall x in [-94.0, -10.84]
       [21.84, 48.0, 22.00, 0],           // South-Mid solid wall x in [+10.84, +32.84] (between Stele & Grand Iron Gate)
-      [69.28, 48.0, 45.44, 0],           // South-East solid wall x in [+46.56, +92.0] (East of Side Wicket Gate)
       // L-shaped Interior Courtyard Wall (墙) separating North 4F Hall forecourt from Central Garden & East Canopy
-      [9.5, -69.5, 10.0, 0],             // L-wall E-W West wing (x in [4.5..14.5], archway at [14.5..18.5]!)
+      [9.5, -69.5, 10.0, 0],             // L-wall E-W West wing (x in [4.5..14.5], rectangular portal archway at [14.5..18.5]!)
       [30.0, -69.5, 23.0, 0],            // L-wall E-W East wing (x in [18.5..41.5] meeting East rain canopy!)
       [4.5, -74.5, 10.0, Math.PI / 2],   // L-wall N-S North return leg (x=4.5, z in [-79.5..-69.5])
     ],
     [
       [-84.0, -104.0],
       [92.0, -104.0],
-      [92.0, 48.0],
+      [92.0, 14.0],
+      [47.0, 14.0],
       [-94.0, 48.0],
       [-94.0, 16.0],
       [-76.0, 16.0],
@@ -586,6 +594,17 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     wallMatModern,
     wallOccluders.modern
   );
+
+  // Rectangular White-Wall Portal Archway Lintel over the L-Wall Opening (x in [14.5..18.5], z = -69.5 -> 长方形白墙拱门!)
+  const lPortalLintel = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(4.4, 0.56, 0.40), 1.0, 0.35), wallMatModern);
+  lPortalLintel.position.set(16.5, 2.58, -69.5);
+  lPortalLintel.castShadow = true;
+  lPortalLintel.receiveShadow = true;
+  const lPortalRoof = new THREE.Mesh(makeTransformedRoof(4.6, 16.5, 2.86, -69.5, 0), tileMat);
+  lPortalRoof.castShadow = true;
+  const lPortalRidge = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(4.6, 0.09, 0.11), 1.3, 0.3), tileMat);
+  lPortalRidge.position.set(16.5, 3.17, -69.5);
+  modernParent.add(lPortalLintel, lPortalRoof, lPortalRidge);
 
   // === ANCIENT ERA (MING JIAJING 1541) AUTHENTIC CONFUCIAN ACADEMY ENCLOSURE (宫墙) ===
   // South Gongqiang aligns at z = 51.5 with 万仞宫墙 ([-9.2..+9.2]), leaving 4.6m 「义路」[-13.8..-9.2] & 「礼门」[+9.2..+13.8] gateways
@@ -754,8 +773,9 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   });
   sharedParent.add(oBodyInst, oRoofInst);
 
-  // 4. Modern-Era Embedded Historic District Buildings in the West-Mid Exterior Notch
-  //    (Pingjiang Rd East shops/houses beside the West track, x in [-93, -78], z in [-74, +12]; SE corner is open 大铁门 yard!)
+  // 4. Modern-Era Embedded Historic District Buildings in the West-Mid & SE Leased-Out Exterior Notches!
+  //    - West-Mid Pingjiang Rd houses (backing right up to West track wall x=-76)
+  //    - SE Corner leased-out Suzhou street-front shops/courtyard houses OUTSIDE the school wall (x in [49..92], z in [16..47], 1:1 matching Esri aerial!)
   const notchHouses = [
     // West-Mid Pingjiang Rd houses (backing right up to West track wall x=-76)
     [-85.5, -64, 14, 8.8, 5.8, Math.PI / 2],
@@ -763,7 +783,21 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
     [-85.5, -26, 15, 8.8, 5.8, Math.PI / 2],
     [-85.5, -7,  15, 8.8, 6.0, Math.PI / 2],
     [-85.5, 8,   11, 8.5, 5.6, 0],
+    // SE Corner leased-out street-front Suzhou blocks along Ganjiang East Rd (OUTSIDE stepped school wall x>47, z>14!)
+    [61.5, 40.2, 22.0, 9.6, 6.2, 0],
+    [83.5, 40.2, 16.0, 9.6, 6.0, 0],
+    [62.0, 24.5, 22.0, 9.2, 5.8, 0],
+    [83.5, 24.5, 16.0, 9.2, 5.8, 0],
   ];
+  const seNotchPaving = new THREE.Mesh(
+    withUv1(new THREE.PlaneGeometry(45.2, 34.2)),
+    streetStoneMat
+  );
+  seNotchPaving.rotation.x = -Math.PI / 2;
+  seNotchPaving.position.set(69.6, 0.008, 31.1);
+  seNotchPaving.receiveShadow = true;
+  seNotchPaving.renderOrder = 2;
+  modernParent.add(seNotchPaving);
   const nBodyInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 1, 1)), oldBodyMat, notchHouses.length);
   const nRoofInst = new THREE.InstancedMesh(gableRoofGeo, roofMat, notchHouses.length);
   notchHouses.forEach(([hx, hz, hw, hd, hh, hry], idx) => {
@@ -1105,16 +1139,16 @@ export function createGroundSystem(scene) {
     roughness: 0.82,
     normalScale: 0.60,
   });
-  // Merge all 3 Modern Granite Slabs into 1 single Draw Call (preserving exact UV layout!)
-  const mMainGeo = withUv1(new THREE.PlaneGeometry(168, 120));
+  // Merge all 3 Modern Granite Slabs into 1 single Draw Call (strictly inside stepped campus perimeter, excluding SE leased-out notch!)
+  const mMainGeo = withUv1(new THREE.PlaneGeometry(168, 118));
   mMainGeo.rotateX(-Math.PI / 2);
-  mMainGeo.translate(8.0, 0, -44.0);
+  mMainGeo.translate(8.0, 0, -45.0);
   const mNwGeo = withUv1(new THREE.PlaneGeometry(8, 26));
   mNwGeo.rotateX(-Math.PI / 2);
   mNwGeo.translate(-80.0, 0, -91.0);
-  const mSwGeo = withUv1(new THREE.PlaneGeometry(186, 32));
+  const mSwGeo = withUv1(new THREE.PlaneGeometry(141, 34));
   mSwGeo.rotateX(-Math.PI / 2);
-  mSwGeo.translate(-1.0, 0, 32.0);
+  mSwGeo.translate(-23.5, 0, 31.0);
   const modernBaseMerged = new THREE.Mesh(mergeGeometries([mMainGeo, mNwGeo, mSwGeo], false), modernGraniteMat);
   mMainGeo.dispose();
   mNwGeo.dispose();
@@ -1160,7 +1194,6 @@ export function createGroundSystem(scene) {
       [9.2, -47.5, 9.2, 13.5],
       [-34.0, 30.2, 20.0, 5.2],
       [-69.5, 31.5, 16.0, 4.2],
-      [76.0, 26.0, 18.0, 11.0],
       // Split East-Wing 小园 & 小花园 flanking Runde Hall & Bldg 11 entrance walks!
       [52.5, -31.8, 9.5, 5.2],
       [69.5, -31.8, 9.5, 5.2],
@@ -1197,9 +1230,9 @@ export function createGroundSystem(scene) {
   eastGatePath.renderOrder = 1;
   modernGround.add(eastGatePath);
 
-  const eastGateLink = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(22.0, 7.6)), axisMat);
+  const eastGateLink = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(20.0, 7.6)), axisMat);
   eastGateLink.rotation.x = -Math.PI / 2;
-  eastGateLink.position.set(47.0, 0.022, 12.0);
+  eastGateLink.position.set(47.0, 0.022, 8.0);
   eastGateLink.receiveShadow = true;
   eastGateLink.renderOrder = 1;
   modernGround.add(eastGateLink);

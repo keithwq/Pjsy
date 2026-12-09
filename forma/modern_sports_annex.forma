@@ -1,0 +1,30 @@
+# West Sports Track Auxiliary Pavilion (操场西侧体育器材与主席台辅助配房)
+# Matches Esri Zoom-19 aerial dark-roof rectangular building along the NW edge of the 200m track.
+# Z-up, meters. 8.0m (X) x 16.0m (Y) x 5.2m (Z).
+
+sa_plinth = box(8.6, 16.6, 0.38, at=(0, 0, 0.19))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("sannex/base")
+sa_body = box(7.8, 15.8, 3.65, at=(0, 0, 2.205))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("sannex/walls")
+sa_eave_band = box(8.2, 16.2, 0.18, at=(0, 0, 3.98))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36) | group("sannex/walls")
+
+# East-Facing Trackside Windows & Equipment Doors
+_sa_win = box(0.10, 2.6, 1.75) | mat("reflective_glass", color=(0.20, 0.30, 0.40), metallic=0.22, roughness=0.08)
+_sa_frm = box(0.16, 2.75, 1.90) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.68, roughness=0.35)
+sa_wins = inst(_sa_win, at=[(3.92, -5.2 + i*3.45, 2.15) for i in range(4)], group="sannex/windows", name="saw")
+sa_frms = inst(_sa_frm, at=[(3.89, -5.2 + i*3.45, 2.15) for i in range(4)], group="sannex/windows", name="saf")
+
+# Trackside Shade Canopy on East Side
+sa_canopy = box(1.8, 15.4, 0.16, at=(4.75, 0, 3.55))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36) | group("sannex/walls")
+_sa_post = box(0.18, 0.18, 3.20, z0=0.38) | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36)
+sa_posts = inst(_sa_post, at=[(5.45, -6.6 + i*4.4, 0) for i in range(4)], group="sannex/walls", name="sap")
+
+# Low-Pitch Dark Slate Suzhou Roof
+sa_roof_w = sheet([[(-((ix/3.0)*4.4), -8.3 + iy*(16.6/4.0), 5.35 - 1.35*(ix/3.0)) for ix in range(4)] for iy in range(5)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("sannex/roof")
+sa_roof_e = sheet([[( ((ix/3.0)*4.4), -8.3 + iy*(16.6/4.0), 5.35 - 1.35*(ix/3.0)) for ix in range(4)] for iy in range(5)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("sannex/roof")
+sa_ridge = box(0.28, 16.5, 0.22, at=(0, 0, 5.44))
+  | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("sannex/roof")

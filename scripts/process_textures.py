@@ -21,11 +21,6 @@ import numpy as np
 TARGET_SIZE = 512
 RUNTIME_CUSTOM_STEMS = {
     "ginkgo_frond",
-    "face_modern_teacher_m",
-    "face_modern_teacher_f",
-    "face_modern_girl",
-    "face_modern_parent_m",
-    "face_modern_parent_f",
 }
 
 

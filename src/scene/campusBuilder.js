@@ -108,25 +108,44 @@ function createChineseFlag() {
   };
 }
 
+// 26 Authentic Ginkgo Trees matching Esri Zoom-19 aerial canopy pattern:
+// - Dense 80m East Ginkgo Avenue separating Heritage Axis from the 5 East-Wing courtyard halls
+// - Clustered north grove immediately behind Dacheng Hall (clear of ancient Mingluntang!)
+// - West & South ceremonial framing ring (clear of West 200m track & ancient East/West Cloisters!)
 const GINKGO_LOCATIONS = [
-  [-20.5, -10.5, 1.08, 0.3],
-  [20.5, -10.5, 1.05, 1.9],
-  [-21.0, -21.5, 1.12, 2.7],
-  [21.0, -21.5, 1.10, 4.1],
-  [-20.5, -31.0, 0.98, 5.2],
-  [20.5, -31.0, 1.02, 0.8],
-  [-13.5, -35.5, 0.95, 2.1],
-  [13.5, -35.5, 0.96, 3.6],
-  [-14.5, 12.5, 1.04, 1.4],
-  [14.5, 12.5, 1.06, 4.5],
-  [-16.0, 23.5, 0.94, 0.7],
-  [18.8, 24.5, 0.98, 3.1],
-  [-24.0, 28.0, 1.00, 2.3],
-  [24.0, 28.0, 1.02, 5.0],
-  [-18.0, 41.5, 0.92, 1.1],
-  [18.0, 41.5, 0.95, 3.9],
-  [-26.0, 12.0, 0.96, 2.8],
-  [26.0, 12.0, 0.94, 0.4],
+  // East 80m Ginkgo Forest Belt (11 trees)
+  [20.4, -7.5, 1.08, 0.4],
+  [20.6, -15.5, 1.12, 2.1],
+  [20.4, -24.5, 1.06, 4.0],
+  [23.5, 4.0, 1.04, 1.3],
+  [22.0, 13.0, 1.02, 3.6],
+  [24.5, 22.0, 0.98, 5.1],
+  [19.5, 30.0, 0.96, 0.9],
+  [25.5, -31.5, 1.08, 2.8],
+  [27.0, -40.5, 1.10, 4.6],
+  [27.5, -50.5, 1.06, 1.7],
+  [27.5, -60.5, 1.04, 3.2],
+  [27.5, -70.5, 1.02, 5.4],
+  // North Grove immediately behind Dacheng Hall (clear of ancient Mingluntang |x|<=11, z in [-53.4,-44.6])
+  [-13.5, -36.5, 1.04, 1.9],
+  [-5.5, -37.2, 1.08, 3.5],
+  [5.5, -37.2, 1.06, 0.7],
+  [13.5, -36.5, 1.02, 4.4],
+  [-16.5, -45.5, 0.98, 2.6],
+  [16.5, -45.5, 1.00, 5.0],
+  // West Courtyard & Lingxing Plaza Framing Ginkgos (clear of West track x <= -24.5 & West Cloister)
+  [-20.4, -9.5, 1.10, 1.1],
+  [-20.6, -19.5, 1.12, 3.9],
+  [-20.4, -29.5, 1.02, 5.3],
+  [-16.5, 6.5, 1.02, 2.4],
+  [-16.5, 16.5, 0.98, 0.6],
+  [-16.5, 27.5, 0.96, 4.2],
+  [-15.5, 41.0, 0.94, 1.5],
+  [15.5, 41.0, 0.95, 3.8],
+  // North Passage & NE Courtyard Accent Trees
+  [-29.5, -83.5, 1.04, 2.0],
+  [54.0, -79.5, 0.96, 4.9],
+  [68.0, -79.5, 0.98, 1.2],
 ];
 
 const EBIKE_PAINT_PALETTE = [
@@ -173,35 +192,35 @@ export const LANDMARK_META = [
   },
   {
     id: 'modern_wings',
-    name: '平江书院 & 五(2)教学楼（可入内）',
+    name: '东翼 · 平江书院与五排合院教学区（可入内）',
     era: 'modern',
-    position: [36, 6.0, -11.0],
-    subtitle: '今 · 苏州市平江实验学校东翼书院与教学楼',
-    description: '一楼南厅为「平江书院」传统文化阅读大厅，北厅为「五(2)班」智慧教室，楼上及北区为常规教学空间。',
+    position: [52, 6.0, -28.0],
+    subtitle: '今 · 古银杏带以东五进苏式书院合院教学楼群',
+    description: '西侧临古银杏林带为一楼可步入的「平江书院」阅览大厅与「五(2)班」智慧教室，向东延展五排东西向黛瓦教学楼与四进江南绿化合院。',
   },
   {
     id: 'changyuan_pavilion',
-    name: '长元学斋 · 江南文化传习中心',
+    name: '西南区 · 长元学斋双合院综合体（可入内）',
     era: 'modern',
-    position: [-34, 4.0, -11.0],
-    subtitle: '今 · 校园西区低层苏式院落（2021年新建投用）',
-    description: '古银杏环绕的低层白墙黛瓦庭院，内设书画/美术/音乐/手工传习室及德润报告厅，可随时步入参观。',
+    position: [-50, 4.5, 33.0],
+    subtitle: '今 · 干将路与平江路口新建江南文化传习中心（地上3845/地下3040㎡）',
+    description: '2021年西区建筑整治改造新建的双进围合苏式院落综合体，含可步入的东院德润报告厅、书画非遗传习室以及紧贴平江路的西院综合楼群。',
   },
   {
     id: 'sports_field',
-    name: '西侧行健空间 · 操场与体育馆',
+    name: '西侧行健空间 · 200m跑道与四连片篮球场',
     era: 'modern',
-    position: [-67.5, 3.0, -39.0],
-    subtitle: '今 · 大成殿西侧现代运动场地',
-    description: '并校改造后操场西移以独立保护大成殿与古银杏，配南北向塑胶跑道、足球场、篮球场、升旗台与西北体育馆。',
+    position: [-46.5, 3.0, -34.0],
+    subtitle: '今 · 大成殿正西侧南北向塑胶操场 · 2×2标准篮球场 · 西北综合楼',
+    description: '紧邻大成殿西侧的200米环形红塑胶跑道，内场规整划设4片标准室外篮球场，配西侧体育辅助配房、升旗台与西北教学楼。',
   },
   {
     id: 'north_teaching',
-    name: '北区 · 启智与崇文教学楼群',
+    name: '殿后52m文保控建广场 & 正北主教学楼',
     era: 'modern',
-    position: [14.5, 6.0, -66.0],
-    subtitle: '今 · 围墙内多层日常教学楼群',
-    description: '全部教学大楼、科创综合楼与风雨连廊均坐落于校园围墙之内，保障一至九年级日常教学。',
+    position: [2.0, 6.0, -78.0],
+    subtitle: '今 · 文保北控50米开阔条石广场 · 正北54米一字型启智主楼',
+    description: '严格遵循苏州市文保单位“北至保护范围外50米”控建红线，大成殿后留出52米古树与条石礼仪广场，最北端矗立一字型主教学楼。',
   },
   {
     id: 'zunjingge',
@@ -221,9 +240,30 @@ export const LANDMARK_META = [
   },
 ];
 
+function bakeMatrixToFloatGeometry(srcGeo, matrixWorld) {
+  const geo = srcGeo.clone();
+  for (const attrName of ['position', 'normal']) {
+    const attr = geo.attributes[attrName];
+    if (!attr) continue;
+    if (attr.isInterleavedBufferAttribute || attr.normalized || !(attr.array instanceof Float32Array)) {
+      const arr = new Float32Array(attr.count * attr.itemSize);
+      for (let i = 0; i < attr.count; i++) {
+        arr[i * 3] = attr.getX(i);
+        arr[i * 3 + 1] = attr.getY(i);
+        arr[i * 3 + 2] = attr.getZ(i);
+      }
+      geo.setAttribute(attrName, new THREE.BufferAttribute(arr, attr.itemSize, false));
+    }
+  }
+  geo.applyMatrix4(matrixWorld);
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+  return geo;
+}
+
 /**
- * Instantiates all 18 Ancient Ginkgo Trees using ONLY 3 InstancedMeshes (trunk, canopy, tree_ring)
- * + 2 InstancedMeshes for contact shadows & fallen golden leaf carpet (5 Draw Calls for all 18 trees!).
+ * Instantiates all Ancient Ginkgo Trees using ONLY 3 InstancedMeshes (trunk, canopy, tree_ring)
+ * + 2 InstancedMeshes for contact shadows & fallen golden leaf carpet (5 Draw Calls for all trees!).
  */
 function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
   ginkgoRoot.updateMatrixWorld(true);
@@ -234,36 +274,36 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
   const count = GINKGO_LOCATIONS.length;
   const dummy = new THREE.Object3D();
 
-  function makeInstFromNode(node, { castShadow = true, receiveShadow = true, scaleMult = 1.0 } = {}) {
-    if (!node) return null;
-    let mesh = node.isMesh ? node : null;
-    if (!mesh) {
-      node.traverse((o) => { if (!mesh && o.isMesh) mesh = o; });
+  function makeInstsFromNode(node, { castShadow = true, receiveShadow = true, scaleMult = 1.0, cloneMat = false } = {}) {
+    if (!node) return [];
+    const meshes = [];
+    if (node.isMesh) meshes.push(node);
+    else node.traverse((o) => { if (o.isMesh) meshes.push(o); });
+    const out = [];
+    for (const mesh of meshes) {
+      const geo = bakeMatrixToFloatGeometry(mesh.geometry, mesh.matrixWorld);
+      const mat = cloneMat && mesh.material ? mesh.material.clone() : mesh.material;
+      const inst = new THREE.InstancedMesh(geo, mat, count);
+      inst.castShadow = castShadow;
+      inst.receiveShadow = receiveShadow;
+      inst.frustumCulled = false;
+      GINKGO_LOCATIONS.forEach(([gx, gz, sc, ry], i) => {
+        dummy.position.set(gx, 0, gz);
+        dummy.rotation.set(0, ry, 0);
+        dummy.scale.setScalar(sc * scaleMult);
+        dummy.updateMatrix();
+        inst.setMatrixAt(i, dummy.matrix);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      parent.add(inst);
+      out.push(inst);
     }
-    if (!mesh) return null;
-    const geo = mesh.geometry.clone();
-    geo.applyMatrix4(mesh.matrixWorld);
-    const inst = new THREE.InstancedMesh(geo, mesh.material, count);
-    inst.castShadow = castShadow;
-    inst.receiveShadow = receiveShadow;
-    GINKGO_LOCATIONS.forEach(([gx, gz, sc, ry], i) => {
-      dummy.position.set(gx, 0, gz);
-      dummy.rotation.set(0, ry, 0);
-      dummy.scale.setScalar(sc * scaleMult);
-      dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
-    });
-    inst.instanceMatrix.needsUpdate = true;
-    parent.add(inst);
-    return inst;
+    return out;
   }
 
-  const trunkInst = makeInstFromNode(trunkNode, { castShadow: true, receiveShadow: true });
-  const canopyInst = makeInstFromNode(canopyNode, { castShadow: true, receiveShadow: false });
-  if (canopyInst && canopyInst.material) {
-    canopyInst.material = canopyInst.material.clone();
-  }
-  const ringInst = makeInstFromNode(ringNode, { castShadow: false, receiveShadow: true });
+  const trunkInsts = makeInstsFromNode(trunkNode, { castShadow: true, receiveShadow: true });
+  const canopyInsts = makeInstsFromNode(canopyNode, { castShadow: true, receiveShadow: false, cloneMat: true });
+  const ringInsts = makeInstsFromNode(ringNode, { castShadow: false, receiveShadow: true });
 
   // Ground soft contact shadows (1 InstancedMesh)
   const shadowGeo = new THREE.PlaneGeometry(3.4, 3.4);
@@ -312,25 +352,29 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
   const SEASON_CANOPY_TINTS = {
     spring: 0x6ca848,
     summer: 0x3b7d34,
-    autumn: 0xffffff,
-    winter: 0x9b8248,
+    autumn: 0xeeb834,
+    winter: 0xd49a2a,
   };
 
   return {
-    trunkInst,
-    canopyInst,
-    ringInst,
+    trunkInst: trunkInsts[0] || null,
+    canopyInst: canopyInsts[0] || null,
+    ringInst: ringInsts[0] || null,
     setEra(era) {
-      if (ringInst) ringInst.visible = era === 'modern';
+      for (const r of ringInsts) r.visible = era === 'modern';
     },
     setSeason(season = 'autumn') {
-      if (canopyInst?.material?.color) {
-        canopyInst.material.color.setHex(SEASON_CANOPY_TINTS[season] ?? 0xffffff);
+      const hex = SEASON_CANOPY_TINTS[season] ?? 0xeeb834;
+      for (const c of canopyInsts) {
+        if (c?.material?.color) {
+          const isInner = (c.material.name || '').toLowerCase().includes('inner');
+          c.material.color.setHex(isInner && season === 'autumn' ? 0xb87618 : hex);
+        }
       }
       carpetInst.visible = season === 'autumn' || season === 'winter';
     },
     setCanopyShadow(enabled) {
-      if (canopyInst) canopyInst.castShadow = !!enabled;
+      for (const c of canopyInsts) c.castShadow = !!enabled;
     },
   };
 }
@@ -347,8 +391,7 @@ function buildInstancedEbikes(parent, ebikeRoot) {
 
   ebikeRoot.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
-    const geo = obj.geometry.clone();
-    geo.applyMatrix4(obj.matrixWorld);
+    const geo = bakeMatrixToFloatGeometry(obj.geometry, obj.matrixWorld);
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const isPaintBody = (mat?.name || '').toLowerCase().includes('ebike_body');
     const isHelmet = (mat?.name || '').toLowerCase().includes('ebike_helmet');
@@ -407,7 +450,8 @@ function buildInstancedEbikes(parent, ebikeRoot) {
 }
 
 /**
- * Helper to create multi-instance prop batches from a single Forma bucket node (cuts 10-20 clones to 2-3 Draw Calls!).
+ * Helper to create multi-instance prop/building batches from a single Forma bucket node (cuts 10-50 clones to 2-6 Draw Calls!).
+ * Supports both uniform scale [x, y, z, ry, s] and non-uniform scale [x, y, z, ry, sx, sy, sz].
  */
 function addInstancedPropBucket(parent, protoNode, transforms, { castShadow = false } = {}) {
   if (!protoNode || transforms.length === 0) return;
@@ -416,18 +460,21 @@ function addInstancedPropBucket(parent, protoNode, transforms, { castShadow = fa
 
   protoNode.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
-    const geo = obj.geometry.clone();
-    geo.applyMatrix4(obj.matrixWorld);
+    const geo = bakeMatrixToFloatGeometry(obj.geometry, obj.matrixWorld);
     const inst = new THREE.InstancedMesh(geo, obj.material, transforms.length);
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
-    transforms.forEach(([x, y, z, ry = 0, sc = 1], i) => {
+    transforms.forEach((tr, i) => {
+      const [x, y, z, ry = 0, sx = 1, sy = sx, sz = sx] = tr;
       dummy.position.set(x, y, z);
       dummy.rotation.set(0, ry, 0);
-      dummy.scale.setScalar(sc);
+      dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.frustumCulled = false;
     parent.add(inst);
   });
 }
@@ -509,7 +556,17 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   // 1. Critical First-Screen Exterior Shell ONLY (interiors stream in idle background -> ultra-fast first paint!)
   const SHARED_EXTERIOR_FILES = ['dacheng_hall', 'panchi_bridge', 'ginkgo_tree', 'courtyard_details'];
-  const MODERN_EXTERIOR_FILES = ['modern_south_gate', 'modern_academic_wing', 'modern_changyuan_pavilion', 'modern_campus_buildings', 'modern_campus_props', 'prop_ebike'];
+  const MODERN_EXTERIOR_FILES = [
+    'modern_south_gate',
+    'modern_academic_wing',
+    'modern_changyuan_pavilion',
+    'modern_changyuan_west',
+    'modern_east_connector',
+    'modern_sports_annex',
+    'modern_campus_buildings',
+    'modern_campus_props',
+    'prop_ebike',
+  ];
   const ANCIENT_EXTERIOR_FILES = ['ancient_lingxing_gate', 'ancient_screen_wall', 'ancient_dacheng_gate', 'ancient_cloister', 'ancient_mingluntang', 'ancient_zunjingge', 'ancient_props'];
 
   const firstBatch = [
@@ -557,11 +614,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   addInstancedPropBucket(sharedGroup, findGroupNode(detailRoot, 'detail/taihu_rock'), [
     [-19.2, 0, -6.5, 0.4, 1.05], [19.2, 0, -6.5, -0.5, 1.0],
     [-14.0, 0, 27.0, 1.2, 0.9], [14.0, 0, 27.0, -1.0, 0.9],
+    [60.0, 0, -79.5, 0.8, 1.15], [64.0, 0, -52.5, -0.6, 0.95],
   ]);
   addInstancedPropBucket(sharedGroup, findGroupNode(detailRoot, 'detail/bamboo_clump'), [
-    [-23.5, 0, -5.0, 0.2, 1.0], [23.5, 0, -5.0, 1.1, 1.0],
-    [-23.5, 0, -29.0, 2.0, 1.0], [23.5, 0, -29.0, 0.7, 1.0],
-    [-25.0, 0, 22.0, 1.5, 1.0], [25.0, 0, 22.0, 2.6, 1.0],
+    [-22.0, 0, -5.0, 0.2, 1.0], [22.0, 0, -5.0, 1.1, 1.0],
+    [-22.0, 0, -29.0, 2.0, 1.0], [22.0, 0, -29.0, 0.7, 1.0],
+    [-18.5, 0, 22.0, 1.5, 1.0], [18.5, 0, 22.0, 2.6, 1.0],
   ]);
   addInstancedPropBucket(sharedGroup, findGroupNode(detailRoot, 'detail/hanging_lantern'), [
     [-13.0, 5.25, -15.85], [-8.8, 5.25, -15.85], [-4.6, 5.25, -15.85],
@@ -756,17 +814,45 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     gateLeafR = findGroupNode(southGate, 'sgate/movable_gate_r');
 
     const modernExtPlaques = createPlaqueBatchBuilder();
-    modernExtPlaques.add('苏州市平江实验学校', 6.5, 0.98, 'modern_gold', { pos: [0, 4.72, 48.0 + 2.02] });
+    // 1:1 from real photo: Front face of central tapered cream-stone screen wall ("蘇州市平江實驗學校" 8-frame green calligraphy)
+    modernExtPlaques.add('蘇州市平江實驗學校', 8.3, 1.55, 'school_stele_front', { pos: [0, 1.48, 48.0 + 0.34] });
+    // Reverse face: Heritage fair-faced concrete inscription ("長洲縣學")
+    modernExtPlaques.add('長洲縣學', 8.3, 1.55, 'changzhou_concrete', { pos: [0, 1.48, 48.0 - 0.34], rotY: Math.PI });
 
-    ledScreen = createDynamicLedMesh(5.1, 0.46);
-    ledScreen.mesh.position.set(0, 3.82, 48.0 + 1.96);
+    // Dynamic LED display mounted on Changyuan Xuezhai's sculptural curved entrance wall (matches real photo!)
+    ledScreen = createDynamicLedMesh(2.85, 1.58);
+    ledScreen.mesh.position.set(-20.41, 1.25, 37.7);
+    ledScreen.mesh.rotation.y = Math.PI / 2;
     ledScreen.update('苏州市平江实验学校欢迎您', '博学 · 笃行 · 尚美 · 致远');
     modernGroup.add(ledScreen.mesh);
 
-    modernExtPlaques.add('护学通道', 1.08, 0.56, 'guard_blue', { pos: [7.2, 2.05, 48.0 + 2.26] });
+    modernExtPlaques.add('护学通道', 1.04, 0.52, 'guard_blue', { pos: [11.2, 1.95, 48.0 + 1.86] });
     modernExtPlaques.add('干将东路 · 姑苏区', 1.65, 0.46, 'guard_blue', { pos: [-24.0, 2.35, 60.2] });
 
-    // 1. East Wing: Pingjiang Academy & Teaching Building (36.0, 0, -11.0)
+    // East Gate (东侧门 / 东南2门) at x=24.0, z=48.0 — clean open roofless stone-pier gateway matching the main front!
+    const eastGateGroup = new THREE.Group();
+    eastGateGroup.position.set(24.0, 0, 48.0);
+    const egPierMat = new THREE.MeshStandardMaterial({ color: 0xdcd6c7, roughness: 0.78 });
+    const egCapMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.72 });
+    for (const px of [-3.6, 3.6]) {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.30, 0.82), egPierMat);
+      pier.position.set(px, 1.15, 0);
+      pier.castShadow = true;
+      pier.receiveShadow = true;
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.14, 0.98), egCapMat);
+      cap.position.set(px, 2.37, 0);
+      eastGateGroup.add(pier, cap);
+    }
+    const egTrack = new THREE.Mesh(
+      new THREE.BoxGeometry(6.6, 0.03, 0.14),
+      new THREE.MeshStandardMaterial({ color: 0xb0b4ba, metalness: 0.8, roughness: 0.3 })
+    );
+    egTrack.position.set(0, 0.015, 0);
+    eastGateGroup.add(egTrack);
+    modernGroup.add(eastGateGroup);
+    modernExtPlaques.add('平江实验学校 · 东门', 1.6, 0.42, 'school_stele_front', { pos: [27.6, 1.65, 48.44] });
+
+    // 1. East Wing: Pingjiang Academy & Teaching Building (36.0, 0, -11.0) — immediately on the right from East Gate!
     const wingProto = enhanceModelMaterials(glbCache.modern_academic_wing);
     const eastWing = wingProto.clone();
     eastWing.position.set(36.0, 0, -11.0);
@@ -776,138 +862,184 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     registerOccluders(eastWing, 'modern');
     addLandmarkHitBox(modernGroup, 36.0, 5.5, -11.0, 16, 11, 32, LANDMARK_META[4]);
 
-    modernExtPlaques.add('平江书院 · 教学楼', 3.6, 0.96, 'modern_gold', { pos: [26.9, 4.25, -11.0], rotY: -Math.PI / 2 });
-    modernExtPlaques.add('平江书院 · 阅览大厅', 1.35, 0.34, 'modern_gold', { pos: [31.1, 2.55, -7.8], rotY: -Math.PI / 2 });
-    modernExtPlaques.add('五(2)班 · 平江教学区', 1.35, 0.34, 'guard_blue', { pos: [31.1, 2.55, -14.2], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('平江书院（图书馆 · 音乐教室 · 教学区）', 4.6, 0.88, 'modern_gold', { pos: [26.9, 4.25, -11.0], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('平江书院 · 图书馆', 1.45, 0.36, 'modern_gold', { pos: [31.1, 2.55, -7.8], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('音乐教室 · 五(2)班教室', 1.55, 0.36, 'guard_blue', { pos: [31.1, 2.55, -14.2], rotY: -Math.PI / 2 });
+    // 1:1 from real photo: White balcony parapet mottos in navy-blue calligraphy facing the East courtyard
+    modernExtPlaques.add('教 风   —   怀 爱     务 实     精 进', 20.0, 1.05, 'balcony_motto', { pos: [30.72, 4.85, -11.0], rotY: -Math.PI / 2 });
+    modernExtPlaques.add('文 明     奋 进     学 风 · 乐 学     勤 学 · 善 学', 20.0, 1.05, 'balcony_motto', { pos: [30.72, 7.65, -11.0], rotY: -Math.PI / 2 });
 
-    // 2. West Wing: Authentic Low-Rise Changyuan Xuezhai Pavilion (-34.0, 0, -11.0)
+    // 2. SW Corner: Authentic Double-Courtyard Changyuan Xuezhai Complex (x in [-89, -20], z in [15.5, 44.8])
+    //    a) Walkable East-South Pavilion (-33.0, 0, 39.5) with Derun Lecture Hall & LED wall
     const changyuanRoot = enhanceModelMaterials(glbCache.modern_changyuan_pavilion);
-    changyuanRoot.position.set(-34.0, 0, -11.0);
-    changyuanRoot.rotation.y = Math.PI / 2;
+    changyuanRoot.position.set(-33.0, 0, 39.5);
+    changyuanRoot.rotation.y = Math.PI;
     modernGroup.add(changyuanRoot);
     tagInteractable(changyuanRoot, LANDMARK_META[5]);
     registerOccluders(changyuanRoot, 'modern');
-    addLandmarkHitBox(modernGroup, -34.0, 4.0, -11.0, 14, 8, 28, LANDMARK_META[5]);
+    addLandmarkHitBox(modernGroup, -33.0, 4.0, 39.5, 26, 8, 12, LANDMARK_META[5]);
 
-    modernExtPlaques.add('长元学斋', 2.8, 0.84, 'modern_gold', { pos: [-26.5, 3.92, -11.0], rotY: Math.PI / 2 });
+    modernExtPlaques.add('长元学斋', 5.2, 1.25, 'changyuan_sign', { pos: [-20.76, 5.85, 39.5], rotY: Math.PI / 2 });
+    modernExtPlaques.add('长元学斋', 4.6, 1.10, 'changyuan_sign', { pos: [-33.0, 5.95, 44.36], rotY: 0 });
+
+    //    b) East-North Wing enclosing Changyuan central garden patio (-35.5, 0, 21.0)
+    const changyuanNorthWing = wingProto.clone();
+    changyuanNorthWing.position.set(-35.5, 0, 21.0);
+    changyuanNorthWing.rotation.y = 0;
+    modernGroup.add(changyuanNorthWing);
+    tagInteractable(changyuanNorthWing, LANDMARK_META[5]);
+    registerOccluders(changyuanNorthWing, 'modern');
+    addLandmarkHitBox(modernGroup, -35.5, 5.5, 21.0, 29, 11, 11, LANDMARK_META[5]);
+    modernExtPlaques.add('长元北楼 · 艺术与综合教学楼', 3.8, 0.84, 'modern_gold', { pos: [-35.5, 4.15, 26.8], rotY: 0 });
+    modernExtPlaques.add('长元北楼', 2.4, 0.72, 'modern_gold', { pos: [-35.5, 4.15, 15.2], rotY: Math.PI });
+
+    //    c) Newly Modeled West Courtyard Complex (-70.0, 0, 31.5) abutting Pingjiang Rd & Ganjiang Rd junction!
+    const changyuanWest = enhanceModelMaterials(glbCache.modern_changyuan_west);
+    changyuanWest.position.set(-70.0, 0, 31.5);
+    modernGroup.add(changyuanWest);
+    tagInteractable(changyuanWest, LANDMARK_META[5]);
+    registerOccluders(changyuanWest, 'modern');
+    addLandmarkHitBox(modernGroup, -70.0, 5.0, 31.5, 38, 10, 26, LANDMARK_META[5]);
+    modernExtPlaques.add('长元学斋 · 江南文化传习中心', 4.8, 0.96, 'changyuan_sign', { pos: [-79.4, 4.35, 44.3], rotY: 0 });
+    modernExtPlaques.add('长元西院 · 地下入口', 2.6, 0.64, 'guard_blue', { pos: [-82.5, 3.65, 17.8], rotY: Math.PI });
 
     const changyuanIn = findGroupNode(changyuanRoot, 'changyuan_in');
     const derunTitle = createExhibitionBoardMesh('长元学斋 · 德润报告厅', ['江南文化传习中心   美育与科创报告厅'], 4.8, 1.85, 'scroll_screen');
-    derunTitle.position.set(-34.2, 2.05, -0.18);
-    derunTitle.rotation.y = Math.PI;
+    derunTitle.position.set(-22.2, 2.05, 39.5);
+    derunTitle.rotation.y = -Math.PI / 2;
     const cyArtBoard = createExhibitionBoardMesh(
       '江南文化传习室 · 书画音乐非遗',
       ['• 书法与吴门山水研习长案', '• 民乐/古琴/苏绣非遗手工社团', '• 2021年苏州市平江实验学校西区新建投用'],
       4.4, 1.72, 'museum'
     );
-    cyArtBoard.position.set(-34.2, 2.05, -22.58);
-    const cyMural = createCulturalArtworkMesh('ink_plum_bamboo', 3.0, 1.75);
-    cyMural.position.set(-38.38, 2.05, -16.8);
-    cyMural.rotation.y = Math.PI / 2;
-    modernGroup.add(derunTitle, cyArtBoard, cyMural);
+    cyArtBoard.position.set(-43.8, 2.05, 39.5);
+    cyArtBoard.rotation.y = Math.PI / 2;
+    modernGroup.add(derunTitle, cyArtBoard);
 
     interiorZones.push({
       era: 'modern',
-      x: -34.0,
-      z: -11.0,
+      x: -33.0,
+      z: 39.5,
       radius: 34,
-      objects: [changyuanIn, derunTitle, cyArtBoard, cyMural].filter(Boolean),
+      objects: [changyuanIn, derunTitle, cyArtBoard].filter(Boolean),
     });
 
-    // 3. Multi-Story Teaching Complex (Instanced!), NW Gymnasium & Wind-and-Rain Corridors (Instanced!)
+    // 3. Real-World Teaching Halls:
+    //    - 5 Parallel East-West Suzhou Courtyard Rows in East Wing (x ~ 60..64, z from +7.5 to -93.5)
+    //    - North Main 54m Linear Teaching Hall (x ~ 2, z = -94, clearing the 52m heritage north buffer!)
+    //    - NW Teaching / Gym Wing North of the 200m Track (x = -56, z = -93)
     const campusBldgRoot = enhanceModelMaterials(glbCache.modern_campus_buildings);
     const thProto = findGroupNode(campusBldgRoot, 'bldg/teaching_hall');
-    const gymProto = findGroupNode(campusBldgRoot, 'bldg/gymnasium');
     const rcProto = findGroupNode(campusBldgRoot, 'bldg/rain_corridor');
 
     if (thProto) {
+      // [x, z, rotY, scaleX, scaleY, scaleZ, plaqueLabel, metaIdx]
       const teachingPlacements = [
-        [-14.0, -66.0, 0, '启智教学楼'],
-        [28.5, -66.0, 0, '崇文教学楼'],
-        [14.5, -89.0, 0, '科创综合楼'],
-        [56.5, -19.5, -Math.PI / 2, '润德教学楼'],
+        // East Wing: 5 parallel Suzhou Daiwa rows enclosing 4 green courtyards
+        [64.0,   7.5, 0, 1.12, 0.88, 0.96, '8号楼 · 东区南院', 4],
+        [64.5, -15.5, 0, 1.10, 0.94, 0.96, '润德教学楼', 4],
+        [60.5, -39.5, 0, 1.34, 0.96, 1.00, '10号楼 · 信息科创楼', 4],
+        [60.5, -65.5, 0, 1.34, 0.96, 1.00, '11号楼 · 云教室教研楼', 4],
+        [60.5, -93.5, 0, 1.36, 0.96, 1.04, '崇文书院 · 东北合院', 4],
+        // North Main 54m Teaching Hall (two cleanly joined 26.8m bays at z = -94 behind the 52m north plaza!)
+        [-11.4, -94.0, 0, 0.84, 0.98, 1.02, '启智主教学楼（西）', 7],
+        [15.4,  -94.0, 0, 0.84, 0.98, 1.02, '启智主教学楼（东）', 7],
+        // NW Wing immediately North of the 200m track
+        [-56.0, -93.0, 0, 1.18, 0.92, 0.98, '行健体育馆 · 西北教学楼', 6],
       ];
+      // Batch ALL 8 teaching halls into InstancedMeshes (~42 Draw Calls saved for office iGPUs!)
       addInstancedPropBucket(
         modernGroup,
         thProto,
-        teachingPlacements.map(([bx, bz, bry]) => [bx, 0, bz, bry, 1]),
+        teachingPlacements.map(([bx, bz, bry, sx, sy, sz]) => [bx, 0, bz, bry, sx, sy, sz]),
         { castShadow: true }
       );
-      for (const [bx, bz, bry, label] of teachingPlacements) {
-        const isRotated = Math.abs(bry) > 0.5;
+      for (const [bx, bz, bry, sx, sy, sz, label, metaIdx] of teachingPlacements) {
+        const bw = 32.2 * sx;
+        const bd = 11.4 * sz;
         addLandmarkHitBox(
           modernGroup,
           bx,
-          6.0,
+          6.0 * sy,
           bz,
-          isRotated ? 12.5 : 32.5,
-          12.0,
-          isRotated ? 32.5 : 12.5,
-          LANDMARK_META[7],
+          bw,
+          12.0 * sy,
+          bd,
+          LANDMARK_META[metaIdx],
           'modern'
         );
-        modernExtPlaques.add(label, 2.8, 0.72, 'modern_gold', {
-          pos: [bx + Math.sin(bry) * 5.65, 3.65, bz + Math.cos(bry) * 5.65],
+        modernExtPlaques.add(label, 3.1, 0.72, 'modern_gold', {
+          pos: [bx, 3.65 * sy, bz + 5.55 * sz],
           rotY: bry,
         });
       }
     }
-    if (gymProto) {
-      const gym = gymProto.clone();
-      gym.position.set(-69.0, 0, -88.0);
-      modernGroup.add(gym);
-      tagInteractable(gym, LANDMARK_META[6]);
-      registerOccluders(gym, 'modern');
-      addLandmarkHitBox(modernGroup, -69.0, 6.0, -88.0, 35, 12, 18, LANDMARK_META[6]);
-      modernExtPlaques.add('行健体育馆', 3.4, 0.86, 'modern_gold', { pos: [-69.0, 4.4, -79.8] });
-    }
+
+    // East Wing Two-Story Continuous Corridor Spine (x = 84.8, 4 instanced bays linking all 5 East rows!)
+    const eastConnProto = enhanceModelMaterials(glbCache.modern_east_connector);
+    addInstancedPropBucket(modernGroup, eastConnProto, [
+      [84.8, 0, -4.0, 0, 1.0],
+      [84.8, 0, -28.0, 0, 1.0],
+      [84.8, 0, -52.0, 0, 1.0],
+      [84.8, 0, -78.0, 0, 1.0],
+    ], { castShadow: true });
+
+    // West Trackside Auxiliary Sports Equipment Pavilion (-72.4, 0, -56.0)
+    const sportsAnnex = enhanceModelMaterials(glbCache.modern_sports_annex);
+    sportsAnnex.position.set(-72.4, 0, -56.0);
+    sportsAnnex.scale.set(0.84, 1.0, 1.0);
+    modernGroup.add(sportsAnnex);
+    tagInteractable(sportsAnnex, LANDMARK_META[6]);
+    registerOccluders(sportsAnnex, 'modern');
+    addLandmarkHitBox(modernGroup, -72.4, 2.8, -56.0, 7.2, 5.6, 16.4, LANDMARK_META[6], 'modern');
+    modernExtPlaques.add('行健体育器材室', 2.4, 0.56, 'guard_blue', { pos: [-68.9, 3.1, -56.0], rotY: Math.PI / 2 });
+
+    // Wind-and-Rain Corridors (新建380㎡风雨连廊 — Instanced!)
     if (rcProto) {
-      addInstancedPropBucket(
-        modernGroup,
-        rcProto,
-        [
-          [-17.5, 0, 34.5, 0, 1],
-          [17.5, 0, 34.5, 0, 1],
-          [24.0, 0, -45.5, Math.PI / 2, 1],
-        ],
-        { castShadow: true }
-      );
+      addInstancedPropBucket(modernGroup, rcProto, [
+        [-15.5, 0, 34.5, 0, 1.0],
+        [15.5, 0, 34.5, 0, 1.0],
+        [24.5, 0, 11.5, Math.PI / 2, 1.0],
+      ], { castShadow: true });
     }
 
-    // Modern Props & West Sports Field Equipment
+    // Modern Props & Authentic West Track 4-Court Basketball Equipment
     const modernPropsRoot = enhanceModelMaterials(glbCache.modern_campus_props);
     const podiumProto = findGroupNode(modernPropsRoot, 'modern/flag_podium');
     if (podiumProto) {
       const podium = podiumProto.clone();
-      podium.position.set(-89.5, 0, -44.0);
+      podium.position.set(-71.2, 0, -34.0);
       podium.rotation.y = Math.PI / 2;
       modernGroup.add(podium);
       flagAnim = createChineseFlag();
-      flagAnim.mesh.position.set(-89.5, 11.75, -44.0);
+      flagAnim.mesh.position.set(-71.2, 11.75, -34.0);
       modernGroup.add(flagAnim.mesh);
     }
 
+    // 8 Regulation Basketball Hoops aligned 1:1 with the 2x2 basketball courts inside the 200m track!
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/basketball_hoop'), [
-      [-66.0, 0, -20.5, 0], [-66.0, 0, -3.5, Math.PI],
+      [-52.6, 0, -59.0, 0],       [-40.4, 0, -59.0, 0],
+      [-52.6, 0, -34.8, Math.PI], [-40.4, 0, -34.8, Math.PI],
+      [-52.6, 0, -33.2, 0],       [-40.4, 0, -33.2, 0],
+      [-52.6, 0,  -9.0, Math.PI], [-40.4, 0,  -9.0, Math.PI],
     ]);
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/campus_lamp'), [
       [-6.2, 0, 29.0], [6.2, 0, 29.0], [-6.2, 0, 41.0], [6.2, 0, 41.0],
-      [-23.5, 0, -2.0], [23.5, 0, -2.0], [-23.5, 0, -24.0], [23.5, 0, -24.0],
-      [-16.0, 0, -35.0], [16.0, 0, -35.0],
-      [-43.0, 0, -20.0], [-43.0, 0, -48.0],
-      [-26.0, 0, 59.8], [-10.0, 0, 59.8], [10.0, 0, 59.8], [26.0, 0, 59.8],
+      [-22.5, 0, -2.0], [22.5, 0, -2.0], [-22.5, 0, -24.0], [22.5, 0, -24.0],
+      [-18.0, 0, -48.0], [18.0, 0, -48.0], [-18.0, 0, -76.0], [18.0, 0, -76.0],
+      [-26.0, 0, 58.2], [-10.0, 0, 58.2], [10.0, 0, 58.2], [26.0, 0, 58.2],
     ]);
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/bench'), [
       [-14.5, 0, 31.5, 0.5], [14.5, 0, 31.5, -0.5],
-      [-22.5, 0, 14.5, Math.PI / 2], [22.5, 0, 14.5, -Math.PI / 2],
-      [-22.5, 0, -12.0, Math.PI / 2], [22.5, 0, -12.0, -Math.PI / 2],
+      [-21.5, 0, 14.5, Math.PI / 2], [21.5, 0, 14.5, -Math.PI / 2],
+      [-21.5, 0, -12.0, Math.PI / 2], [21.5, 0, -12.0, -Math.PI / 2],
     ]);
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/info_board'), [
       [-12.0, 0, 42.0, 0.15], [12.0, 0, 42.0, -0.15],
     ]);
     for (const [bx, bz, bry, noticeCfg] of [
-      [-12.0, 42.0, 0.15, { title: '苏州市平江实验学校 · 校园公告栏', lines: ['• 10:00 阳光大课间 · 西侧行健操场广播体操', '• 护学通道：17:00 南门开启，请有序接送', '• 古城研学：大成殿古城保护展示馆每日开放'] }],
-      [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼五空间导览', lines: ['• 东翼：平江书院（阅览大厅 · 五(2)教学区）', '• 西翼：长元学斋（江南文化传习中心 · 德润厅）', '• 西区：行健操场 · 北区：启智/崇文教学楼'] }],
+      [-12.0, 42.0, 0.15, { title: '苏州市平江实验学校 · 校园公告栏', lines: ['• 10:00 阳光大课间 · 西侧200m跑道与四连片篮球场', '• 护学通道：17:00 南门开启，请有序接送', '• 古城研学：大成殿文保红线52m控建广场每日开放'] }],
+      [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼五空间导览', lines: ['• 东翼：古银杏林带 · 平江书院与五排合院教学区', '• 西翼：长元学斋双合院（德润报告厅）与行健操场', '• 北区：殿后52m文保控建广场与启智主教学楼'] }],
     ]) {
       const nFront = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
       nFront.position.set(bx + Math.sin(bry) * 0.12, 1.55, bz + Math.cos(bry) * 0.12);
@@ -918,11 +1050,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       modernGroup.add(nFront, nBack);
     }
 
-    addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/soccer_goal'), [
-      [-67.5, 0, -56.0, 0], [-67.5, 0, -30.0, Math.PI],
-    ]);
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/trash_bin'), [
-      [-22.8, 0, 31.0], [22.8, 0, 31.0], [-22.8, 0, -34.0], [22.8, 0, -34.0],
+      [-22.0, 0, 31.0], [22.0, 0, 31.0], [-22.0, 0, -34.0], [22.0, 0, -34.0],
     ]);
     addInstancedPropBucket(modernGroup, findGroupNode(modernPropsRoot, 'modern/tree_sign'), [
       [-14.2, 0, -14.2, 0.3], [14.2, 0, -14.2, -0.3],
@@ -944,7 +1073,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     const modernPlaquesMesh = modernExtPlaques.build();
     if (modernPlaquesMesh) modernGroup.add(modernPlaquesMesh);
 
-    addLandmarkHitBox(modernGroup, -67.5, 0.75, -39.0, 44, 1.5, 74, LANDMARK_META[6]);
+    addLandmarkHitBox(modernGroup, -46.5, 0.75, -34.0, 44, 1.5, 90, LANDMARK_META[6]);
 
     const ebikeProto = enhanceModelMaterials(glbCache.prop_ebike);
     ebikeSystem = buildInstancedEbikes(modernGroup, ebikeProto);
@@ -1318,7 +1447,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     setEra,
     update(dt, elapsed, cameraPos) {
       if (flagAnim && modernGroup.visible) {
-        if (!cameraPos || (cameraPos.x < 10 && Math.hypot(cameraPos.x + 89.5, cameraPos.z + 44.0) < 155)) {
+        if (!cameraPos || (cameraPos.x < 20 && Math.hypot(cameraPos.x + 71.2, cameraPos.z + 34.0) < 165)) {
           flagAnim.update(elapsed);
         }
       }

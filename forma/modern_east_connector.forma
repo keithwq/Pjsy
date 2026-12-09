@@ -1,0 +1,35 @@
+# East Wing Two-Story Suzhou Connecting Corridor Spine (东区多进合院二层南北连廊)
+# Links the 5 parallel East-West Suzhou teaching halls along the East perimeter wall (x ~ +85).
+# Z-up, meters. 5.6m (X) x 24.0m (Y) x 8.4m (Z).
+
+ec_plinth = box(6.0, 24.4, 0.45, at=(0, 0, 0.225))
+  | mat("granite_stone", color=(0.60, 0.59, 0.57), roughness=0.78) | group("econn/base")
+
+# Solid East Back Wall (backing onto East perimeter) & Open West Courtyard Colonnade
+ec_east_wall = box(0.42, 23.8, 6.80, at=(2.58, 0, 3.85))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("econn/walls")
+ec_floor2 = box(5.4, 23.8, 0.30, at=(0.0, 0, 3.80))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("econn/walls")
+ec_beam_top = box(5.6, 24.0, 0.36, at=(0.0, 0, 7.15))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("econn/walls")
+ec_parapet2 = box(0.24, 23.6, 1.05, at=(-2.56, 0, 4.48))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("econn/walls")
+ec_rail2 = box(0.10, 23.6, 0.08, at=(-2.56, 0, 5.08))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.35) | group("econn/walls")
+
+# West Facing Colonnade Piers (ground & 2nd floor)
+_ec_col = box(0.36, 0.36, 6.65, z0=0.45) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+ec_cols = inst(_ec_col, at=[(-2.52, -10.5 + i*3.5, 0) for i in range(7)], group="econn/walls", name="ecc")
+
+# East-West Stepped Window Slits on Back Wall
+_ec_win = box(0.10, 2.2, 1.50) | mat("reflective_glass", color=(0.22, 0.32, 0.42), metallic=0.22, roughness=0.08)
+ec_wins1 = inst(_ec_win, at=[(2.80, -8.5 + i*4.25, 2.15) for i in range(5)], group="econn/windows", name="ecw1")
+ec_wins2 = inst(_ec_win, at=[(2.80, -8.5 + i*4.25, 5.55) for i in range(5)], group="econn/windows", name="ecw2")
+
+# Suzhou Dark-Tile Gable Roof Running N-S (Y axis)
+ec_roof_w = sheet([[(-((ix/3.0)*3.3), -12.1 + iy*(24.2/6.0), 8.65 - 1.45*(ix/3.0)) for ix in range(4)] for iy in range(7)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("econn/roof")
+ec_roof_e = sheet([[( ((ix/3.0)*3.3), -12.1 + iy*(24.2/6.0), 8.65 - 1.45*(ix/3.0)) for ix in range(4)] for iy in range(7)], t=0.14)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("econn/roof")
+ec_ridge = box(0.28, 24.2, 0.24, at=(0, 0, 8.74))
+  | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("econn/roof")

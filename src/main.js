@@ -764,13 +764,13 @@ async function bootstrap() {
       for (let i = 0; i < activeActors.length; i++) {
         const a = activeActors[i];
         const { x, z } = a.rig.root.position;
-        if (currentEra === 'modern' && x >= -96 && x <= -42 && z >= -98 && z <= -2) sportsCount++;
+        if (currentEra === 'modern' && x >= -75 && x <= -24 && z >= -81 && z <= 12.5) sportsCount++;
         if (currentEra === 'modern' && z > 48.0) outsideGateCount++;
         if (a.rig.getActionName() === 'Calisthenics') calisthenicsCount++;
         if (
           (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
           (currentEra === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
-          (currentEra === 'modern' && x >= -40.0 && x <= -28.0 && z <= 2.5 && z >= -24.5) ||
+          (currentEra === 'modern' && x >= -45.0 && x <= -21.0 && z <= 44.5 && z >= 34.6) ||
           (currentEra === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
           (currentEra === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
         ) {

@@ -87,15 +87,47 @@ export function createCampusMap({
 
     const toPt = (x, z) => worldToCanvas(x, z, W, H, pad);
 
-    // Campus perimeter wall frame
-    const pTL = toPt(-98, -104);
-    const pBR = toPt(72, era === 'modern' ? 48 : 62);
-    ctx.strokeStyle = 'rgba(224, 184, 92, 0.35)';
+    // Surrounding Suzhou Canals: Ganjiang Canal (South) & Pingjiang Canal (West)
+    if (era === 'modern') {
+      const gjA = toPt(-98, 65.5);
+      const gjB = toPt(94, 68.0);
+      ctx.fillStyle = 'rgba(34, 128, 122, 0.36)';
+      ctx.fillRect(gjA.x, gjA.y, gjB.x - gjA.x, Math.max(4, gjB.y - gjA.y));
+    }
+    const pjA = toPt(-98, -106);
+    const pjB = toPt(-95, 68);
+    ctx.fillStyle = 'rgba(34, 128, 122, 0.30)';
+    ctx.fillRect(pjA.x, pjA.y, Math.max(3, pjB.x - pjA.x), pjB.y - pjA.y);
+
+    // Campus perimeter wall frame (Authentic Esri/OSM stepped polygon in Modern era!)
+    ctx.strokeStyle = 'rgba(224, 184, 92, 0.46)';
     ctx.lineWidth = isFull ? 2 : 1.2;
-    ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+    if (era === 'modern') {
+      const pts = [
+        toPt(-84, -104),
+        toPt(92, -104),
+        toPt(92, 16),
+        toPt(34, 16),
+        toPt(34, 48),
+        toPt(-94, 48),
+        toPt(-94, 16),
+        toPt(-76, 16),
+        toPt(-76, -78),
+        toPt(-84, -78),
+      ];
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      ctx.stroke();
+    } else {
+      const pTL = toPt(-98, -104);
+      const pBR = toPt(94, 62);
+      ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
+    }
 
     // Central bluestone axis stripe
-    const axL = toPt(-3.6, -64);
+    const axL = toPt(-3.6, -86);
     const axR = toPt(3.6, 62);
     ctx.fillStyle = 'rgba(180, 192, 200, 0.14)';
     ctx.fillRect(axL.x, axL.y, axR.x - axL.x, axR.y - axL.y);
@@ -104,9 +136,9 @@ export function createCampusMap({
     const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
     const placedLabels = [];
     const miniPriority = new Set([
-      'dacheng', 'sports_north', 'classroom_w1', 'library_e1', 'changyuan_w',
-      'south_gate', 'ancient_minglun', 'ancient_zunjing', 'ancient_archery',
-      'ancient_west_wu', 'ancient_east_wu', 'ancient_square',
+      'mod_dacheng_inside', 'mod_sports_field', 'mod_east_courts', 'mod_changyuan_inside',
+      'mod_north_plaza', 'mod_north_teaching', 'mod_south_gate',
+      'anc_xianshimiao', 'anc_mingluntang', 'anc_zunjingge', 'anc_shepu', 'anc_cloisters', 'anc_lingxing',
     ]);
     for (const sp of spaces) {
       const drawRect = (r, showLabel) => {
@@ -123,7 +155,7 @@ export function createCampusMap({
           if (!isFull) {
             if (!miniPriority.has(sp.id) && (b.y - a.y) < 15) return;
             const collides = placedLabels.some(
-              (p) => Math.abs(p.x - cx) < 34 && Math.abs(p.y - cy) < 11
+              (p) => Math.abs(p.x - cx) < 42 && Math.abs(p.y - cy) < 13
             );
             if (collides) return;
           }
@@ -147,15 +179,56 @@ export function createCampusMap({
     ctx.closePath();
     ctx.fill();
 
-    // Modern z=48 Motorized South Gate status bar (Green = OPEN, Red = CLOSED)
+    // Modern Real-World Architectural Footprints on 2D Floorplan: 200m Track + 4 Courts + East 5 Rows
     if (era === 'modern') {
-      const gL = toPt(-4.8, 48.0);
-      const gR = toPt(4.8, 48.0);
-      ctx.strokeStyle = isSouthGateOpen() ? '#34d399' : '#f87171';
-      ctx.lineWidth = isFull ? 4 : 2.5;
+      // 200m Red Oval Track & 2x2 Green Basketball Courts
+      const trA = toPt(-68.0, -78.0);
+      const trB = toPt(-25.0, 10.0);
+      const trW = trB.x - trA.x;
+      const trH = trB.y - trA.y;
+      const trR = trW * 0.48;
+      ctx.fillStyle = 'rgba(176, 68, 50, 0.45)';
       ctx.beginPath();
-      ctx.moveTo(gL.x, gL.y);
-      ctx.lineTo(gR.x, gR.y);
+      ctx.roundRect(trA.x, trA.y, trW, trH, trR);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(56, 128, 86, 0.72)';
+      for (const [cx, cz] of [[-52.6, -46.9], [-40.4, -46.9], [-52.6, -21.1], [-40.4, -21.1]]) {
+        const c1 = toPt(cx - 5.2, cz - 11.2);
+        const c2 = toPt(cx + 5.2, cz + 11.2);
+        ctx.fillRect(c1.x, c1.y, c2.x - c1.x, c2.y - c1.y);
+      }
+      // East 5 Parallel Courtyard Rows + North Main Hall + Changyuan West Court silhouettes
+      ctx.fillStyle = 'rgba(220, 228, 236, 0.24)';
+      for (const [x1, z1, x2, z2] of [
+        [46, 2.2, 82, 12.8], [46.9, -20.8, 82.1, -10.2], [39, -45, 82, -34], [39, -71, 82, -60], [38.7, -99.2, 82.3, -87.8],
+        [82, -90, 87.6, 8], [-24.5, -99.6, 28.5, -88.4], [-74.9, -98.5, -37.1, -87.5], [-89, 18.5, -51, 44.5], [-50, 15.5, -21, 26.5],
+      ]) {
+        const b1 = toPt(x1, z1);
+        const b2 = toPt(x2, z2);
+        ctx.fillRect(b1.x, b1.y, b2.x - b1.x, b2.y - b1.y);
+      }
+    }
+
+    // Modern z=48 Flanking Main Gateways ([-10.2..-4.8] & [4.8..10.2]) & East Gate ([20.5..27.5])
+    if (era === 'modern') {
+      const gateColor = isSouthGateOpen() ? '#34d399' : '#f87171';
+      ctx.strokeStyle = gateColor;
+      ctx.lineWidth = isFull ? 4 : 2.5;
+      for (const [gx0, gx1] of [[-10.2, -4.8], [4.8, 10.2]]) {
+        const gL = toPt(gx0, 48.0);
+        const gR = toPt(gx1, 48.0);
+        ctx.beginPath();
+        ctx.moveTo(gL.x, gL.y);
+        ctx.lineTo(gR.x, gR.y);
+        ctx.stroke();
+      }
+
+      const egL = toPt(20.5, 48.0);
+      const egR = toPt(27.5, 48.0);
+      ctx.strokeStyle = '#34d399';
+      ctx.beginPath();
+      ctx.moveTo(egL.x, egL.y);
+      ctx.lineTo(egR.x, egR.y);
       ctx.stroke();
 
       // Parked E-Bikes (orange squares) along Ganjiang East Road
@@ -303,11 +376,11 @@ export function createCampusMap({
     for (const a of cachedActors) {
       const { x, z } = a.rig.root.position;
       if (era === 'modern' && z > 48.0) outsideGate += 1;
-      else if (era === 'modern' && x >= -96 && x <= -42 && z >= -98 && z <= -2) sports += 1;
+      else if (era === 'modern' && x >= -75 && x <= -24 && z >= -81 && z <= 12.5) sports += 1;
       else if (
         (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
         (era === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
-        (era === 'modern' && x >= -40.0 && x <= -28.0 && z <= 2.5 && z >= -24.5) ||
+        (era === 'modern' && x >= -45.0 && x <= -21.0 && z <= 44.5 && z >= 34.6) ||
         (era === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
         (era === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
       ) {

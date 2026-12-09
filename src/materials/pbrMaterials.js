@@ -279,9 +279,9 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
     for (const mat of mats) {
       const baseName = (mat.name || '').split('.')[0].toLowerCase();
 
-      // Preserve Cycles-baked UVMap_AO on UV channel 1 (keep white plaster walls clean without soot artifacts)
+      // Preserve Cycles-baked UVMap_AO on UV channel 1 (soft warm depth on characters, clean plaster walls)
       if (mat.aoMap) {
-        mat.aoMapIntensity = baseName === 'suzhou_white_plaster' ? 0.42 : 0.90;
+        mat.aoMapIntensity = isCharacter ? 0.72 : (baseName === 'suzhou_white_plaster' ? 0.42 : 0.90);
       }
 
       if (isTree && baseName.includes('ginkgo_frond')) {
@@ -347,6 +347,137 @@ function renderPlaqueCanvas(text, style = 'ancient_gold', width = 3.0, height = 
       ? Math.min(82, Math.floor((H - 64) / Math.max(1, text.length)))
       : Math.min(116, Math.floor((W - 80) / Math.max(1, text.length) * 0.92));
     ctx.font = `bold ${Math.max(36, fontSize)}px "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif`;
+  } else if (style === 'school_stele_front') {
+    // 1:1 from real photo: Cream-beige carved stone wall with 8 framed squares ("蘇州市平江實驗學校") in deep calligraphy green
+    ctx.fillStyle = '#ded7c6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c4bba5';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, W - 20, H - 20);
+    const chars = text.replace(/\s+/g, '').split('');
+    const n = Math.max(1, chars.length);
+    const padL = W * 0.05;
+    const padR = W * 0.11;
+    const usableW = W - padL - padR;
+    const cellW = usableW / n;
+    const boxSize = Math.min(cellW * 0.88, H * 0.68);
+    const topY = (H - boxSize) * 0.5;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const cx = padL + cellW * (i + 0.5);
+      const bx = cx - boxSize * 0.5;
+      ctx.fillStyle = '#e5dfd0';
+      ctx.fillRect(bx, topY, boxSize, boxSize);
+      ctx.strokeStyle = '#aba18c';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(bx, topY, boxSize, boxSize);
+      ctx.fillStyle = '#23593a';
+      ctx.font = `bold ${Math.floor(boxSize * 0.72)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+      ctx.fillText(chars[i], cx, H * 0.52);
+    }
+    // Small vertical seal/signature on far right
+    ctx.fillStyle = '#2f6545';
+    ctx.font = `bold ${Math.max(16, Math.floor(H * 0.11))}px "STKaiti", "KaiTi", serif`;
+    ['文', '徵', '明', '集', '字'].forEach((ch, idx) => {
+      ctx.fillText(ch, W - padR * 0.45, topY + boxSize * (0.18 + idx * 0.17));
+    });
+    return canvas;
+  } else if (style === 'changzhou_concrete') {
+    // 1:1 from real photo: Fair-faced architectural concrete with vertical panel seams, tie-rod holes & deep-green "長洲縣學"
+    ctx.fillStyle = '#bcbcb6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(70, 72, 68, 0.25)';
+    ctx.lineWidth = 2;
+    const cols = 8;
+    for (let c = 1; c < cols; c++) {
+      const lx = (W / cols) * c;
+      ctx.beginPath();
+      ctx.moveTo(lx, 0);
+      ctx.lineTo(lx, H);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(55, 58, 54, 0.48)';
+    for (let c = 0; c < cols; c++) {
+      for (const rx of [0.22, 0.78]) {
+        for (const ry of [0.22, 0.55, 0.85]) {
+          ctx.beginPath();
+          ctx.arc((c + rx) * (W / cols), H * ry, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+    const chars = text.replace(/\s+/g, '').split('');
+    ctx.fillStyle = '#1f4d35';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.floor(H * 0.48)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    chars.forEach((ch, idx) => {
+      const cx = W * (0.20 + idx * (0.60 / Math.max(1, chars.length - 1)));
+      ctx.fillText(ch, cx, H * 0.52);
+    });
+    return canvas;
+  } else if (style === 'changyuan_sign') {
+    // 1:1 from real photo: White horizontal stone plaque with Chinese fretwork end caps & "长元学斋 CHANGYUANXUEZHAI"
+    ctx.fillStyle = '#edece6';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c8c5bc';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, W - 8, H - 8);
+    // Left & right fretwork lattice end borders
+    const fw = W * 0.085;
+    for (const fx of [14, W - 14 - fw]) {
+      ctx.strokeStyle = '#3a3b3d';
+      ctx.lineWidth = 5;
+      ctx.strokeRect(fx, 18, fw, H - 36);
+      ctx.lineWidth = 3;
+      ctx.strokeRect(fx + 10, 30, fw - 20, (H - 72) * 0.45);
+      ctx.strokeRect(fx + 10, H * 0.52, fw - 20, (H - 72) * 0.45);
+    }
+    // Semi-circular cultural logo on left of title
+    const logoX = W * 0.27;
+    const logoY = H * 0.56;
+    const logoR = H * 0.28;
+    ctx.strokeStyle = '#2c2d30';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(logoX, logoY, logoR, Math.PI, 0);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(logoX, logoY, logoR * 0.55, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#252629';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.floor(H * 0.36)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    ctx.fillText(text, W * 0.36, H * 0.44);
+    ctx.font = `600 ${Math.floor(H * 0.13)}px "Segoe UI", "Microsoft YaHei", sans-serif`;
+    ctx.fillText('CHANGYUANXUEZHAI', W * 0.365, H * 0.72);
+    return canvas;
+  } else if (style === 'balcony_motto') {
+    // 1:1 from real photo: White teaching-building balcony parapet panels with deep navy-blue calligraphy ("教风 — 怀爱 务实", "学风 乐学 勤学 善学")
+    ctx.fillStyle = '#ece9e2';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#d4cfc4';
+    ctx.fillRect(0, 0, W, 10);
+    ctx.fillRect(0, H - 8, W, 8);
+    const segs = 6;
+    ctx.strokeStyle = 'rgba(130, 126, 118, 0.35)';
+    ctx.lineWidth = 3;
+    for (let s = 1; s < segs; s++) {
+      const lx = (W / segs) * s;
+      ctx.beginPath();
+      ctx.moveTo(lx, 10);
+      ctx.lineTo(lx, H - 8);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#1e3566';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = Math.min(82, Math.floor(H * 0.56));
+    ctx.font = `bold ${fontSize}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    ctx.fillText(text, W / 2, H * 0.54);
+    return canvas;
   } else if (style === 'stone_carved') {
     ctx.fillStyle = '#9e9b93';
     ctx.fillRect(0, 0, W, H);
@@ -413,8 +544,8 @@ export function createPlaqueMesh(text, width, height, style = 'ancient_gold') {
   const tex = createPlaqueTexture(text, style, width, height);
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
-    roughness: style === 'stone_carved' || style === 'heritage_red' ? 0.72 : 0.38,
-    metalness: style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.05,
+    roughness: style === 'stone_carved' || style === 'heritage_red' || style === 'school_stele_front' || style === 'changzhou_concrete' || style === 'changyuan_sign' || style === 'balcony_motto' ? 0.78 : 0.38,
+    metalness: style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.04,
   });
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
   mesh.castShadow = false;
@@ -435,8 +566,8 @@ export function createPlaqueBatchBuilder() {
   return {
     add(text, width, height, style = 'ancient_gold', { pos = [0, 0, 0], rotY = 0, rotX = 0 } = {}) {
       const srcCanvas = renderPlaqueCanvas(text, style, width, height);
-      const roughness = style === 'stone_carved' || style === 'heritage_red' ? 0.72 : 0.38;
-      const metalness = style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.05;
+      const roughness = style === 'stone_carved' || style === 'heritage_red' || style === 'school_stele_front' || style === 'changzhou_concrete' || style === 'changyuan_sign' || style === 'balcony_motto' ? 0.78 : 0.38;
+      const metalness = style === 'ancient_gold' || style === 'modern_gold' ? 0.42 : 0.04;
       items.push({
         srcCanvas,
         wPx: srcCanvas.width,

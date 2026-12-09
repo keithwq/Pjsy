@@ -1,0 +1,114 @@
+# Real-World Changyuan Xuezhai West Courtyard Complex (长元学斋 · 西合院组团)
+# Matches Esri Zoom-19 aerial footprint at SW corner (Ganjiang East Rd & Pingjiang Rd junction)
+# Two pitched Suzhou Daiwa pavilions (South & North) linked by contemporary white/grey flat-roof
+# gallery terrace wings and an intimate landscaped central courtyard.
+# Z-up, meters. Centered at (0,0,0); mounted at (-70.0, 0, 31.5).
+
+# 1. Unified Granite Plinth Framing Outer Massing (38m x 26m)
+plinth_s = box(37.6, 10.6, 0.45, at=(0.0, -7.7, 0.225))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
+plinth_n = box(37.6, 10.6, 0.45, at=(0.0, 7.7, 0.225))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
+plinth_w = box(10.0, 6.2, 0.45, at=(-13.8, 0.0, 0.225))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
+plinth_e = box(8.4, 6.2, 0.45, at=(14.6, 0.0, 0.225))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("cywest/base")
+
+# 2. West-South Suzhou Pitched Pavilion (facing Ganjiang Rd & Pingjiang Rd corner)
+ws_body = box(18.0, 9.6, 6.90, at=(-9.4, -7.7, 3.90))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("cywest/walls")
+ws_band = box(18.2, 9.8, 0.16, at=(-9.4, -7.7, 3.85))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.35) | group("cywest/walls")
+
+# Stepped Matouqiang Gables for West-South Pavilion
+def cyw_gable(xp, yp) = box(0.38, 10.0, 7.40, at=(xp, yp, 4.15))
+  | add(box(0.38, 6.6, 1.15, at=(xp, yp, 8.42)))
+  | add(box(0.38, 3.4, 1.00, at=(xp, yp, 9.50)))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82)
+
+ws_g_w = cyw_gable(-18.55, -7.7) | group("cywest/walls")
+ws_g_e = cyw_gable(-0.25, -7.7) | group("cywest/walls")
+def cyw_gcap(xp, yp) = box(0.56, 10.2, 0.16, at=(xp, yp, 7.93))
+  | add(box(0.56, 6.8, 0.16, at=(xp, yp, 9.08)))
+  | add(box(0.56, 3.6, 0.16, at=(xp, yp, 10.08)))
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74)
+ws_gc_w = cyw_gcap(-18.55, -7.7) | group("cywest/roof")
+ws_gc_e = cyw_gcap(-0.25, -7.7) | group("cywest/roof")
+
+ws_roof_s = sheet([[(-18.35 + ix*(17.9/6.0), -7.7 - (iy/3.0)*5.5, 9.85 - 2.45*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("cywest/roof")
+ws_roof_n = sheet([[(-18.35 + ix*(17.9/6.0), -7.7 + (iy/3.0)*5.5, 9.85 - 2.45*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("cywest/roof")
+ws_ridge = box(18.0, 0.30, 0.26, at=(-9.4, -7.7, 9.94))
+  | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("cywest/roof")
+
+# 3. West-North Suzhou Pitched Pavilion (facing Jianxin Alley / Sports Field South)
+wn_body = box(18.0, 9.6, 6.90, at=(-9.4, 7.7, 3.90))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("cywest/walls")
+wn_band = box(18.2, 9.8, 0.16, at=(-9.4, 7.7, 3.85))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.35) | group("cywest/walls")
+wn_g_w = cyw_gable(-18.55, 7.7) | group("cywest/walls")
+wn_g_e = cyw_gable(-0.25, 7.7) | group("cywest/walls")
+wn_gc_w = cyw_gcap(-18.55, 7.7) | group("cywest/roof")
+wn_gc_e = cyw_gcap(-0.25, 7.7) | group("cywest/roof")
+
+wn_roof_s = sheet([[(-18.35 + ix*(17.9/6.0), 7.7 - (iy/3.0)*5.5, 9.85 - 2.45*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("cywest/roof")
+wn_roof_n = sheet([[(-18.35 + ix*(17.9/6.0), 7.7 + (iy/3.0)*5.5, 9.85 - 2.45*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("cywest/roof")
+wn_ridge = box(18.0, 0.30, 0.26, at=(-9.4, 7.7, 9.94))
+  | mat("ridge_tile", color=(0.24, 0.26, 0.29), roughness=0.66) | group("cywest/roof")
+
+# North-Side Underground Service / Ramp Entry Canopy (matches OSM underground entrance on Jianxin Alley side)
+ug_canopy = box(6.8, 2.6, 0.22, at=(-12.5, 13.5, 3.45))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36) | group("cywest/walls")
+ug_cols = inst(box(0.24, 0.24, 3.34, z0=0.0) | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.36), at=[(-15.5, 14.5, 0), (-9.5, 14.5, 0)], group="cywest/walls", name="cywugc")
+
+# 4. Contemporary Neo-Suzhou Flat-Roof Linking Galleries (East Link + West Spine, enclosing green inner court)
+link_w = box(7.6, 5.8, 6.40, at=(-14.6, 0.0, 3.65))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
+link_w_trim = box(7.9, 6.0, 0.16, at=(-14.6, 0.0, 6.93))
+  | mat("dark_metal", color=(0.20, 0.22, 0.25), metallic=0.68, roughness=0.35) | group("cywest/roof")
+
+# East Two-Story Flat-Roof Terrace Gallery (joins West Pavilions smoothly to East Changyuan Pavilion!)
+gal_s = box(18.6, 8.8, 6.60, at=(9.1, -7.7, 3.75))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
+gal_n = box(18.6, 8.8, 6.60, at=(9.1, 7.7, 3.75))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
+gal_e = box(6.8, 6.8, 6.60, at=(15.0, 0.0, 3.75))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("cywest/walls")
+
+gal_s_cap = box(18.9, 9.1, 0.20, at=(9.1, -7.7, 7.15))
+  | mat("dark_metal", color=(0.21, 0.23, 0.26), metallic=0.65, roughness=0.36) | group("cywest/roof")
+gal_n_cap = box(18.9, 9.1, 0.20, at=(9.1, 7.7, 7.15))
+  | mat("dark_metal", color=(0.21, 0.23, 0.26), metallic=0.65, roughness=0.36) | group("cywest/roof")
+gal_e_cap = box(7.1, 7.1, 0.20, at=(15.0, 0.0, 7.15))
+  | mat("dark_metal", color=(0.21, 0.23, 0.26), metallic=0.65, roughness=0.36) | group("cywest/roof")
+
+# Rooftop subtle grey terrace pads (matching aerial light-grey flat roof decks)
+gal_s_deck = box(17.8, 8.0, 0.08, at=(9.1, -7.7, 7.26))
+  | mat("granite_stone", color=(0.74, 0.73, 0.70), roughness=0.82) | group("cywest/roof")
+gal_n_deck = box(17.8, 8.0, 0.08, at=(9.1, 7.7, 7.26))
+  | mat("granite_stone", color=(0.74, 0.73, 0.70), roughness=0.82) | group("cywest/roof")
+
+# 5. Architectural Dark-Frame Glass Windows & Vertical Timber/Metal Louvers
+_w_glass = box(3.0, 0.08, 2.00) | mat("reflective_glass", color=(0.18, 0.26, 0.34), metallic=0.24, roughness=0.07)
+_w_frame = box(3.2, 0.14, 2.15) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.68, roughness=0.34)
+
+win_s1 = inst(_w_glass, at=[(-15.0 + i*4.2, -12.54, 2.10) for i in range(4)], group="cywest/windows", name="cws1")
+win_s2 = inst(_w_glass, at=[(-15.0 + i*4.2, -12.54, 5.45) for i in range(4)], group="cywest/windows", name="cws2")
+frm_s1 = inst(_w_frame, at=[(-15.0 + i*4.2, -12.51, 2.10) for i in range(4)], group="cywest/windows", name="cfs1")
+frm_s2 = inst(_w_frame, at=[(-15.0 + i*4.2, -12.51, 5.45) for i in range(4)], group="cywest/windows", name="cfs2")
+
+win_n1 = inst(_w_glass, at=[(-15.0 + i*4.2, 12.54, 2.10) for i in range(4)], group="cywest/windows", name="cwn1")
+win_n2 = inst(_w_glass, at=[(-15.0 + i*4.2, 12.54, 5.45) for i in range(4)], group="cywest/windows", name="cwn2")
+frm_n1 = inst(_w_frame, at=[(-15.0 + i*4.2, 12.51, 2.10) for i in range(4)], group="cywest/windows", name="cfn1")
+frm_n2 = inst(_w_frame, at=[(-15.0 + i*4.2, 12.51, 5.45) for i in range(4)], group="cywest/windows", name="cfn2")
+
+# East Flat-Roof Gallery Full-Height Curtain Glass Panels
+curt_es = box(14.0, 0.10, 5.40, at=(9.1, -12.14, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
+curt_en = box(14.0, 0.10, 5.40, at=(9.1, 12.14, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
+curt_ee = box(0.10, 14.0, 5.40, at=(18.44, 0.0, 3.85)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.25, roughness=0.07) | group("cywest/windows")
+_mull = box(0.09, 0.20, 5.55) | mat("timber_louver", color=(0.60, 0.40, 0.23), roughness=0.50)
+mull_es = inst(_mull, at=[(2.8 + i*1.4, -12.18, 3.85) for i in range(10)], group="cywest/windows", name="cmes")
+mull_en = inst(_mull, at=[(2.8 + i*1.4, 12.18, 3.85) for i in range(10)], group="cywest/windows", name="cmen")

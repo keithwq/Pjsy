@@ -223,7 +223,7 @@ export function initHud({
     } else {
       eraBadge.textContent = '当代 · 2026';
       eraTitle.textContent = '苏州市平江实验学校';
-      eraSubtitle.textContent = '干将东路423号 · 长洲县学旧址 · 四万平米活态校园';
+      eraSubtitle.textContent = '干将东路518号 · 长洲县学旧址 · 一体两翼五空间';
       if (vpBtnCls) vpBtnCls.textContent = '五(2)班教室';
       if (vpBtnLib) vpBtnLib.textContent = '平江书院';
       if (vpBtnCy) vpBtnCy.textContent = '长元学斋';

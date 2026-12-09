@@ -11,7 +11,7 @@ import {
 } from '../world/campusRegistry.js';
 
 export const VIEWPOINTS = [
-  { id: 'overview', label: '全景鸟瞰', pos: [48, 52, 86], target: [-14, 2, -26] },
+  { id: 'overview', label: '全景鸟瞰', pos: [54, 62, 92], target: [2, 2, -24] },
   { id: 'dacheng', label: '大成殿', pos: [20, 14, 8], target: [0, 5.2, -18] },
   { id: 'dacheng_in', label: '大成殿室内', pos: [0, 3.1, -20.5], target: [0, 2.7, -28.2] },
   {
@@ -36,8 +36,8 @@ export const VIEWPOINTS = [
     id: 'changyuan_in',
     labelModern: '长元学斋内',
     labelAncient: '西庑廊下',
-    posModern: [-30.6, 2.15, -11.0],
-    targetModern: [-37.2, 1.85, -15.5],
+    posModern: [-33.0, 2.15, 36.2],
+    targetModern: [-37.0, 1.85, 40.5],
     posAncient: [-24.2, 2.2, -9.5],
     targetAncient: [-25.6, 1.9, -18.5],
   },
@@ -46,17 +46,17 @@ export const VIEWPOINTS = [
     id: 'gate',
     labelModern: '南门 · 接送区',
     labelAncient: '棂星门 · 宫墙',
-    posModern: [16, 10.5, 68],
+    posModern: [16, 11.0, 72],
     targetModern: [0, 2.4, 52],
     posAncient: [14, 9.5, 63],
     targetAncient: [0, 3.5, 42],
   },
   {
     id: 'north',
-    labelModern: '西侧操场 · 教学楼',
+    labelModern: '西操场 · 殿后广场',
     labelAncient: '尊经阁 · 射圃',
-    posModern: [-34, 22.0, 2],
-    targetModern: [-66, 2.0, -42],
+    posModern: [-12, 26.0, 14],
+    targetModern: [-46.5, 2.0, -34],
     posAncient: [18, 14.5, -52],
     targetAncient: [-8, 4.0, -70],
   },
@@ -111,9 +111,9 @@ export function createNavigation(
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
   controls.minDistance = 1.4;
-  controls.maxDistance = 210;
+  controls.maxDistance = 235;
   controls.maxPolarAngle = Math.PI * 0.488;
-  controls.target.set(-14, 2, -26);
+  controls.target.set(2, 2, -24);
 
   // Modes: 'orbit' | 'walk' | 'actor_tp' | 'actor_fp' | 'locked' | 'cruise'
   let mode = 'orbit';

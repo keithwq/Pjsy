@@ -274,14 +274,18 @@ if (!existsSync(blenderBin)) {
     }
   }
 
-  // 4. Unified 5-Class 19-Bone SkinnedMesh Character Pack (8 Animations)
+  // 4. Unified 9-Class 19-Bone A-Pose Sculpted SkinnedMesh Character Pack (12 Animations + Cycles AO)
   if (runAllExtras || filters.some((f) => f.startsWith('char_'))) {
     const charNames = [
+      'char_modern_student_m',
+      'char_modern_student_f',
+      'char_modern_teacher_m',
+      'char_modern_teacher_f',
+      'char_modern_parent_m',
+      'char_modern_parent_f',
+      'char_modern_guard',
       'char_ming_teacher',
       'char_ming_student',
-      'char_modern_teacher',
-      'char_modern_student',
-      'char_modern_parent',
     ];
     for (const cn of charNames) seedRawFromExistingIfUncompressed(cn);
     const charScript = join(rootDir, 'scripts', 'blender_characters.py');
@@ -289,7 +293,7 @@ if (!existsSync(blenderBin)) {
     const charRawOutputs = charNames.map((cn) => join(rawGlbCacheDir, `${cn}.glb`));
 
     if (hashCache.characters === charSig && charRawOutputs.every((p) => existsSync(p))) {
-      console.log('[CACHED Blender] 5 rigged SkinnedMesh characters (8 animations)');
+      console.log('[CACHED Blender] 9 sculpted SkinnedMesh characters (12 animations + Cycles AO)');
     } else {
       if (!runBlender(
         charScript,
@@ -312,7 +316,7 @@ if (!existsSync(blenderBin)) {
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
-const POSTOPT_VERSION = 'v5_face_lod_fix';
+const POSTOPT_VERSION = 'v7_char9_ao_webp';
 const LANDMARK_SIMPLIFY_SPECS = {
   dacheng_hall: { ratio: 0.56, error: 0.0035 },
   panchi_bridge: { ratio: 0.52, error: 0.004 },
@@ -395,10 +399,14 @@ if (existsSync(blenderBin)) {
 
     const docTmp = await gltfIo.readBinary(new Uint8Array(readFileSync(rawGlb)));
     const isChar = name.startsWith('char_');
+    const aoTexSet = new Set(
+      docTmp.getRoot().listMaterials().map((m) => m.getOcclusionTexture()).filter(Boolean)
+    );
     for (const tex of docTmp.getRoot().listTextures()) {
       const mime = tex.getMimeType();
       const img = tex.getImage();
       if (!img || mime === 'image/webp') continue;
+      const isAo = aoTexSet.has(tex) || (tex.getName() || '').toLowerCase().includes('_ao');
       const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
       const ext = mime === 'image/png' ? 'png' : 'jpg';
       const srcTmp = join(aoWebpCacheDir, `${imgHash}.${ext}`);
@@ -409,9 +417,9 @@ if (existsSync(blenderBin)) {
           transcodeJobs.push({
             src: srcTmp,
             dst: dstWebp,
-            srgb: isChar,
-            alpha: isChar,
-            quality: isChar ? 92 : 88,
+            srgb: isChar && !isAo,
+            alpha: false,
+            quality: isAo ? 84 : (isChar ? 90 : 88),
           });
         }
       }
@@ -475,7 +483,7 @@ for (const file of postTargets) {
 
   if (isCharacter) {
     pruneInvariantRestPoseChannels(doc);
-    await doc.transform(dedup(), prune(), weld());
+    await doc.transform(dedup(), prune({ keepAttributes: true }), weld());
     const bodyNode = doc.getRoot().listNodes().find((n) => n.getMesh() && n.getSkin());
     if (bodyNode && !doc.getRoot().listNodes().some((n) => n.getName() === 'BodyMesh_LOD1')) {
       const lod0Prim = bodyNode.getMesh().listPrimitives()[0];
@@ -487,8 +495,8 @@ for (const file of postTargets) {
         if (lod1Prim.getIndices()) {
           lod1Prim.setIndices(lod1Prim.getIndices().clone());
         }
-        simplifyPrimitive(lod0Prim, { simplifier: MeshoptSimplifier, ratio: 0.94, error: 0.001, lockBorder: true });
-        simplifyPrimitive(lod1Prim, { simplifier: MeshoptSimplifier, ratio: 0.42, error: 0.012, lockBorder: true });
+        // Keep 100% pristine hand-sculpted LOD0 face/finger/collar topology; simplify LOD1 cleanly!
+        simplifyPrimitive(lod1Prim, { simplifier: MeshoptSimplifier, ratio: 0.38, error: 0.015, lockBorder: true });
 
         const lod1Mesh = doc.createMesh('CharacterBody_LOD1').addPrimitive(lod1Prim);
         const lod1Node = doc.createNode('BodyMesh_LOD1').setMesh(lod1Mesh).setSkin(bodyNode.getSkin());
@@ -499,14 +507,14 @@ for (const file of postTargets) {
     }
     await doc.transform(
       resample(),
-      prune(),
+      prune({ keepAttributes: true }),
       dedup(),
       meshopt({ encoder: MeshoptEncoder, level: 'high' })
     );
   } else if (landmarkSpec) {
     await doc.transform(
       dedup(),
-      prune(),
+      prune({ keepAttributes: true }),
       weld(),
       simplify({
         simplifier: MeshoptSimplifier,
@@ -514,14 +522,14 @@ for (const file of postTargets) {
         error: landmarkSpec.error,
         lockBorder: true,
       }),
-      prune(),
+      prune({ keepAttributes: true }),
       dedup(),
       meshopt({ encoder: MeshoptEncoder, level: 'high' })
     );
   } else {
     await doc.transform(
       dedup(),
-      prune(),
+      prune({ keepAttributes: true }),
       meshopt({ encoder: MeshoptEncoder, level: 'high' })
     );
   }

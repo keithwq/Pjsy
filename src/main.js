@@ -25,6 +25,8 @@ async function bootstrap() {
     canvas,
     antialias: hwProfile.antialias,
     powerPreference: hwProfile.powerPreference,
+    stencil: false,
+    alpha: false,
   });
   const autoTier = detectDefaultQuality(renderer);
   let activeQualityTier = autoTier;
@@ -410,6 +412,9 @@ async function bootstrap() {
   await applyQuality(activeQualityTier);
   await applyEra('modern', false);
   syncTwinSnapshot(twin.getSnapshot(), { reason: 'init', instant: true });
+  if (typeof renderer.compileAsync === 'function') {
+    await renderer.compileAsync(scene, camera).catch(() => {});
+  }
 
   hud = initHud({
     initialEra: currentEra,
@@ -948,7 +953,7 @@ async function bootstrap() {
       });
     }
 
-    ground.water.update(elapsed, env.getSkyHex());
+    ground.water.update(elapsed, env.getSkyHex(), camera.position);
     campus.update(dt, elapsed, camera.position);
     actorSys.update(dt, elapsed, camera);
     atmosphere.setLanternGlow(env.getLanternBoost());

@@ -182,6 +182,9 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
     poolDummy.updateMatrix();
     groundPoolInst.setMatrixAt(idx, poolDummy.matrix);
   });
+  groundPoolInst.instanceMatrix.needsUpdate = true;
+  groundPoolInst.computeBoundingSphere();
+  groundPoolInst.matrixAutoUpdate = false;
   groundPoolInst.visible = false;
   scene.add(groundPoolInst);
 
@@ -476,8 +479,10 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
 
   function tickShadow(focusPos, dynamicMoving = false) {
     if (focusPos && shadowFrustum < 95) {
-      const snapX = THREE.MathUtils.clamp(Math.round(focusPos.x / 14) * 14, -72, 48);
-      const snapZ = THREE.MathUtils.clamp(Math.round(focusPos.z / 14) * 14, -76, 44);
+      // In high aerial panorama (y > 22m), keep shadow frustum centered on heritage core to avoid orbit-drag redraw spikes!
+      const isHighAerial = focusPos.y > 22;
+      const snapX = isHighAerial ? 0 : THREE.MathUtils.clamp(Math.round(focusPos.x / 14) * 14, -72, 48);
+      const snapZ = isHighAerial ? -18 : THREE.MathUtils.clamp(Math.round(focusPos.z / 14) * 14, -76, 44);
       if (snapX !== lastFocusSnapX || snapZ !== lastFocusSnapZ) {
         lastFocusSnapX = snapX;
         lastFocusSnapZ = snapZ;

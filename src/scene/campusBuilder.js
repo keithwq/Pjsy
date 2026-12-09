@@ -240,8 +240,15 @@ export const LANDMARK_META = [
   },
 ];
 
-function bakeMatrixToFloatGeometry(srcGeo, matrixWorld) {
-  const geo = srcGeo.clone();
+function prepareInstancedGeometry(mesh) {
+  // Zero-copy quantized geometry reuse (preserves Int16 KHR_mesh_quantization -> 50% less GPU vertex VRAM!)
+  // Only falls back to Float32 baking if the source node carries a mirrored (negative-determinant) transform.
+  if (mesh.matrixWorld.determinant() >= 0) {
+    if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    return { geo: mesh.geometry, localMatrix: mesh.matrixWorld };
+  }
+  const geo = mesh.geometry.clone();
   for (const attrName of ['position', 'normal']) {
     const attr = geo.attributes[attrName];
     if (!attr) continue;
@@ -255,10 +262,20 @@ function bakeMatrixToFloatGeometry(srcGeo, matrixWorld) {
       geo.setAttribute(attrName, new THREE.BufferAttribute(arr, attr.itemSize, false));
     }
   }
-  geo.applyMatrix4(matrixWorld);
+  geo.applyMatrix4(mesh.matrixWorld);
   geo.computeBoundingSphere();
   geo.computeBoundingBox();
-  return geo;
+  return { geo, localMatrix: null };
+}
+
+function freezeStaticSubtree(root, dynamicSet = null) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (dynamicSet && dynamicSet.has(o)) return;
+    if (o.isMesh || o.isInstancedMesh) {
+      o.matrixAutoUpdate = false;
+    }
+  });
 }
 
 /**
@@ -273,6 +290,7 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
 
   const count = GINKGO_LOCATIONS.length;
   const dummy = new THREE.Object3D();
+  const composedMat = new THREE.Matrix4();
 
   function makeInstsFromNode(node, { castShadow = true, receiveShadow = true, scaleMult = 1.0, cloneMat = false } = {}) {
     if (!node) return [];
@@ -281,20 +299,27 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
     else node.traverse((o) => { if (o.isMesh) meshes.push(o); });
     const out = [];
     for (const mesh of meshes) {
-      const geo = bakeMatrixToFloatGeometry(mesh.geometry, mesh.matrixWorld);
+      const { geo, localMatrix } = prepareInstancedGeometry(mesh);
       const mat = cloneMat && mesh.material ? mesh.material.clone() : mesh.material;
       const inst = new THREE.InstancedMesh(geo, mat, count);
       inst.castShadow = castShadow;
       inst.receiveShadow = receiveShadow;
-      inst.frustumCulled = false;
       GINKGO_LOCATIONS.forEach(([gx, gz, sc, ry], i) => {
         dummy.position.set(gx, 0, gz);
         dummy.rotation.set(0, ry, 0);
         dummy.scale.setScalar(sc * scaleMult);
         dummy.updateMatrix();
-        inst.setMatrixAt(i, dummy.matrix);
+        if (localMatrix) {
+          composedMat.multiplyMatrices(dummy.matrix, localMatrix);
+          inst.setMatrixAt(i, composedMat);
+        } else {
+          inst.setMatrixAt(i, dummy.matrix);
+        }
       });
       inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingSphere();
+      inst.computeBoundingBox();
+      inst.frustumCulled = true;
       parent.add(inst);
       out.push(inst);
     }
@@ -325,6 +350,8 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
     dummy.updateMatrix();
     shadowInst.setMatrixAt(i, dummy.matrix);
   });
+  shadowInst.instanceMatrix.needsUpdate = true;
+  shadowInst.computeBoundingSphere();
   parent.add(shadowInst);
 
   // Fallen golden leaf scatter carpet (1 InstancedMesh)
@@ -347,6 +374,8 @@ function buildInstancedGinkgoGrove(parent, ginkgoRoot) {
       carpetInst.setMatrixAt(cIdx++, dummy.matrix);
     }
   });
+  carpetInst.instanceMatrix.needsUpdate = true;
+  carpetInst.computeBoundingSphere();
   parent.add(carpetInst);
 
   const SEASON_CANOPY_TINTS = {
@@ -388,10 +417,11 @@ function buildInstancedEbikes(parent, ebikeRoot) {
   const maxCount = EBIKE_PARKING_SLOTS.length;
   const instList = [];
   const dummy = new THREE.Object3D();
+  const composedMat = new THREE.Matrix4();
 
   ebikeRoot.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
-    const geo = bakeMatrixToFloatGeometry(obj.geometry, obj.matrixWorld);
+    const { geo, localMatrix } = prepareInstancedGeometry(obj);
     const mat = Array.isArray(obj.material) ? obj.material[0] : obj.material;
     const isPaintBody = (mat?.name || '').toLowerCase().includes('ebike_body');
     const isHelmet = (mat?.name || '').toLowerCase().includes('ebike_helmet');
@@ -404,14 +434,22 @@ function buildInstancedEbikes(parent, ebikeRoot) {
       dummy.rotation.set(0, ry, 0);
       dummy.scale.setScalar(1.0);
       dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
+      if (localMatrix) {
+        composedMat.multiplyMatrices(dummy.matrix, localMatrix);
+        inst.setMatrixAt(i, composedMat);
+      } else {
+        inst.setMatrixAt(i, dummy.matrix);
+      }
       if (isPaintBody) {
         inst.setColorAt(i, new THREE.Color(EBIKE_PAINT_PALETTE[i % EBIKE_PAINT_PALETTE.length]));
       } else if (isHelmet) {
         inst.setColorAt(i, new THREE.Color([0xe8b82c, 0x3b82b8, 0xd45248, 0xf0ece2][i % 4]));
       }
     });
+    inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+    inst.computeBoundingSphere();
+    inst.frustumCulled = true;
     inst.count = 0;
     inst.visible = false;
     parent.add(inst);
@@ -433,6 +471,9 @@ function buildInstancedEbikes(parent, ebikeRoot) {
     dummy.updateMatrix();
     shInst.setMatrixAt(i, dummy.matrix);
   });
+  shInst.instanceMatrix.needsUpdate = true;
+  shInst.computeBoundingSphere();
+  shInst.frustumCulled = true;
   shInst.count = 0;
   shInst.visible = false;
   parent.add(shInst);
@@ -451,16 +492,19 @@ function buildInstancedEbikes(parent, ebikeRoot) {
 
 /**
  * Helper to create multi-instance prop/building batches from a single Forma bucket node (cuts 10-50 clones to 2-6 Draw Calls!).
+ * Preserves KHR_mesh_quantization Int16 vertex buffers (zero Float32 decompression!) & enables accurate frustum culling.
  * Supports both uniform scale [x, y, z, ry, s] and non-uniform scale [x, y, z, ry, sx, sy, sz].
  */
 function addInstancedPropBucket(parent, protoNode, transforms, { castShadow = false } = {}) {
-  if (!protoNode || transforms.length === 0) return;
+  if (!protoNode || transforms.length === 0) return [];
   protoNode.updateMatrixWorld(true);
   const dummy = new THREE.Object3D();
+  const composedMat = new THREE.Matrix4();
+  const created = [];
 
   protoNode.traverse((obj) => {
     if (!obj.isMesh || !obj.geometry) return;
-    const geo = bakeMatrixToFloatGeometry(obj.geometry, obj.matrixWorld);
+    const { geo, localMatrix } = prepareInstancedGeometry(obj);
     const inst = new THREE.InstancedMesh(geo, obj.material, transforms.length);
     inst.castShadow = castShadow;
     inst.receiveShadow = true;
@@ -470,13 +514,21 @@ function addInstancedPropBucket(parent, protoNode, transforms, { castShadow = fa
       dummy.rotation.set(0, ry, 0);
       dummy.scale.set(sx, sy, sz);
       dummy.updateMatrix();
-      inst.setMatrixAt(i, dummy.matrix);
+      if (localMatrix) {
+        composedMat.multiplyMatrices(dummy.matrix, localMatrix);
+        inst.setMatrixAt(i, composedMat);
+      } else {
+        inst.setMatrixAt(i, dummy.matrix);
+      }
     });
     inst.instanceMatrix.needsUpdate = true;
     inst.computeBoundingSphere();
-    inst.frustumCulled = false;
+    inst.computeBoundingBox();
+    inst.frustumCulled = true;
     parent.add(inst);
+    created.push(inst);
   });
+  return created;
 }
 
 export async function buildCampus(scene, initialEra = 'modern', onProgress, { onShadowDirty } = {}) {
@@ -522,6 +574,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   const podiumHitMeshes = [];
   const podiumMarkers = [];
   const wallOccluders = { shared: [], modern: [], ancient: [] };
+  const wallOccluderCache = { modern: null, ancient: null };
+  const dynamicNodes = new Set();
 
   function tagInteractable(obj, meta) {
     obj.userData.interactable = meta;
@@ -531,6 +585,21 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     }
   }
 
+  function registerOccluderMesh(mesh, bucket) {
+    mesh.updateMatrixWorld(true);
+    let box = null;
+    if (mesh.isInstancedMesh) {
+      if (!mesh.boundingBox) mesh.computeBoundingBox();
+      box = mesh.boundingBox ? mesh.boundingBox.clone().applyMatrix4(mesh.matrixWorld) : new THREE.Box3().setFromObject(mesh);
+    } else {
+      box = new THREE.Box3().setFromObject(mesh);
+    }
+    mesh.userData.__worldBox = box;
+    wallOccluders[bucket].push(mesh);
+    wallOccluderCache.modern = null;
+    wallOccluderCache.ancient = null;
+  }
+
   function addLandmarkHitBox(parent, x, y, z, w, h, d, meta, occluderBucket = null) {
     const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hiddenProxyMat);
     box.position.set(x, y, z);
@@ -538,12 +607,13 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     parent.add(box);
     landmarkHitMeshes.push(box);
     if (occluderBucket) {
-      wallOccluders[occluderBucket].push(box);
+      registerOccluderMesh(box, occluderBucket);
     }
     return box;
   }
 
   function registerOccluders(root, bucket) {
+    root.updateMatrixWorld(true);
     root.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh) return;
       let cur = o;
@@ -551,7 +621,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         if (/interior|wing_classroom|wing_library|changyuan_in/i.test(cur.name || '')) return;
         cur = cur.parent;
       }
-      wallOccluders[bucket].push(o);
+      registerOccluderMesh(o, bucket);
     });
   }
 
@@ -830,20 +900,29 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('护学通道', 1.04, 0.52, 'guard_blue', { pos: [11.2, 1.95, 48.0 + 1.86] });
     modernExtPlaques.add('干将东路 · 姑苏区', 1.65, 0.46, 'guard_blue', { pos: [-24.0, 2.35, 60.2] });
 
-    // East Gate (东侧门 / 东南2门) at x=24.0, z=48.0 — clean open roofless stone-pier gateway matching the main front!
+    // East Gate (东侧门 / 东南2门) at x=24.0, z=48.0 — batched into 3 Draw Calls (down from 5)
     const eastGateGroup = new THREE.Group();
     eastGateGroup.position.set(24.0, 0, 48.0);
     const egPierMat = new THREE.MeshStandardMaterial({ color: 0xdcd6c7, roughness: 0.78 });
     const egCapMat = new THREE.MeshStandardMaterial({ color: 0x3b3f46, roughness: 0.72 });
-    for (const px of [-3.6, 3.6]) {
-      const pier = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.30, 0.82), egPierMat);
-      pier.position.set(px, 1.15, 0);
-      pier.castShadow = true;
-      pier.receiveShadow = true;
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.14, 0.98), egCapMat);
-      cap.position.set(px, 2.37, 0);
-      eastGateGroup.add(pier, cap);
-    }
+    const egDummy = new THREE.Object3D();
+    const egPierInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.82, 2.30, 0.82), egPierMat, 2);
+    egPierInst.castShadow = true;
+    egPierInst.receiveShadow = true;
+    const egCapInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.98, 0.14, 0.98), egCapMat, 2);
+    [-3.6, 3.6].forEach((px, i) => {
+      egDummy.position.set(px, 1.15, 0);
+      egDummy.updateMatrix();
+      egPierInst.setMatrixAt(i, egDummy.matrix);
+      egDummy.position.set(px, 2.37, 0);
+      egDummy.updateMatrix();
+      egCapInst.setMatrixAt(i, egDummy.matrix);
+    });
+    egPierInst.instanceMatrix.needsUpdate = true;
+    egCapInst.instanceMatrix.needsUpdate = true;
+    egPierInst.computeBoundingSphere();
+    egCapInst.computeBoundingSphere();
+    eastGateGroup.add(egPierInst, egCapInst);
     const egTrack = new THREE.Mesh(
       new THREE.BoxGeometry(6.6, 0.03, 0.14),
       new THREE.MeshStandardMaterial({ color: 0xb0b4ba, metalness: 0.8, roughness: 0.3 })
@@ -853,14 +932,20 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernGroup.add(eastGateGroup);
     modernExtPlaques.add('平江实验学校 · 东门', 1.6, 0.42, 'school_stele_front', { pos: [27.6, 1.65, 48.44] });
 
-    // 1. East Wing: Pingjiang Academy & Teaching Building (36.0, 0, -11.0) — immediately on the right from East Gate!
+    // 1. East Wing (36.0, 0, -11.0) + Changyuan North Wing (-35.5, 0, 21.0) batched into 1 InstancedMesh set (saves 8 Draw Calls!)
     const wingProto = enhanceModelMaterials(glbCache.modern_academic_wing);
-    const eastWing = wingProto.clone();
-    eastWing.position.set(36.0, 0, -11.0);
-    eastWing.rotation.y = -Math.PI / 2;
-    modernGroup.add(eastWing);
-    tagInteractable(eastWing, LANDMARK_META[4]);
-    registerOccluders(eastWing, 'modern');
+    const wingInsts = addInstancedPropBucket(
+      modernGroup,
+      wingProto,
+      [
+        [36.0, 0, -11.0, -Math.PI / 2, 1.0],
+        [-35.5, 0, 21.0, 0, 1.0],
+      ],
+      { castShadow: true }
+    );
+    for (const wInst of wingInsts) {
+      registerOccluderMesh(wInst, 'modern');
+    }
     addLandmarkHitBox(modernGroup, 36.0, 5.5, -11.0, 16, 11, 32, LANDMARK_META[4]);
 
     modernExtPlaques.add('平江书院（图书馆 · 音乐教室 · 教学区）', 4.6, 0.88, 'modern_gold', { pos: [26.9, 4.25, -11.0], rotY: -Math.PI / 2 });
@@ -883,13 +968,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('长元学斋', 5.2, 1.25, 'changyuan_sign', { pos: [-20.76, 5.85, 39.5], rotY: Math.PI / 2 });
     modernExtPlaques.add('长元学斋', 4.6, 1.10, 'changyuan_sign', { pos: [-33.0, 5.95, 44.36], rotY: 0 });
 
-    //    b) East-North Wing enclosing Changyuan central garden patio (-35.5, 0, 21.0)
-    const changyuanNorthWing = wingProto.clone();
-    changyuanNorthWing.position.set(-35.5, 0, 21.0);
-    changyuanNorthWing.rotation.y = 0;
-    modernGroup.add(changyuanNorthWing);
-    tagInteractable(changyuanNorthWing, LANDMARK_META[5]);
-    registerOccluders(changyuanNorthWing, 'modern');
+    //    b) East-North Wing enclosing Changyuan central garden patio (-35.5, 0, 21.0) — instanced above!
     addLandmarkHitBox(modernGroup, -35.5, 5.5, 21.0, 29, 11, 11, LANDMARK_META[5]);
     modernExtPlaques.add('长元北楼 · 艺术与综合教学楼', 3.8, 0.84, 'modern_gold', { pos: [-35.5, 4.15, 26.8], rotY: 0 });
     modernExtPlaques.add('长元北楼', 2.4, 0.72, 'modern_gold', { pos: [-35.5, 4.15, 15.2], rotY: Math.PI });
@@ -1078,6 +1157,14 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
     const ebikeProto = enhanceModelMaterials(glbCache.prop_ebike);
     ebikeSystem = buildInstancedEbikes(modernGroup, ebikeProto);
+
+    // Register dynamic animated nodes so static matrix freeze never touches them
+    if (gateLeafL) gateLeafL.traverse((o) => dynamicNodes.add(o));
+    if (gateLeafR) gateLeafR.traverse((o) => dynamicNodes.add(o));
+    if (flagAnim?.mesh) dynamicNodes.add(flagAnim.mesh);
+    for (const m of seatMarkers) dynamicNodes.add(m);
+    for (const m of podiumMarkers) dynamicNodes.add(m);
+    freezeStaticSubtree(modernGroup, dynamicNodes);
   }
 
   async function ensureModernWingInterior() {
@@ -1277,6 +1364,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       [-19.5, 0, -16, 1.4], [-19.5, 0, -19.5, 1.4],
       [19.5, 0, -16, -1.4], [19.5, 0, -19.5, -1.4],
     ]);
+    for (const m of seatMarkers) dynamicNodes.add(m);
+    for (const m of podiumMarkers) dynamicNodes.add(m);
+    freezeStaticSubtree(ancientGroup, dynamicNodes);
   }
 
   async function ensureMinglunInterior() {
@@ -1341,6 +1431,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   if (initialEra === 'modern') mountModernEra();
   else mountAncientEra();
+  freezeStaticSubtree(sharedGroup, dynamicNodes);
 
   // Stream interiors in low-priority background task after critical first paint!
   scheduleBackgroundTask(() => ensureEraInteriors(initialEra), 420);
@@ -1410,7 +1501,10 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     seatHitMeshes,
     podiumHitMeshes,
     getWallOccluders(era = currentEra) {
-      return [...wallOccluders.shared, ...(wallOccluders[era] || [])];
+      if (!wallOccluderCache[era]) {
+        wallOccluderCache[era] = [...wallOccluders.shared, ...(wallOccluders[era] || [])];
+      }
+      return wallOccluderCache[era];
     },
     setSeatMarkersVisible(v) {
       for (const m of seatMarkers) m.visible = v;

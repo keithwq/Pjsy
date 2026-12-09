@@ -316,7 +316,7 @@ if (!existsSync(blenderBin)) {
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
-const POSTOPT_VERSION = 'v11_char9_hd1024_fit';
+const POSTOPT_VERSION = 'v12_lossless_weld';
 const LANDMARK_SIMPLIFY_SPECS = {
   dacheng_hall: { ratio: 0.56, error: 0.0035 },
   panchi_bridge: { ratio: 0.52, error: 0.004 },
@@ -543,6 +543,9 @@ for (const file of postTargets) {
     await doc.transform(
       dedup(),
       prune({ keepAttributes: true }),
+      weld(),
+      prune({ keepAttributes: true }),
+      dedup(),
       meshopt({ encoder: MeshoptEncoder, level: 'high' })
     );
   }

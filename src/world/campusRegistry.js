@@ -1224,7 +1224,6 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
   let pushZ = 0;
   let speedScale = 1.0;
   let goalBlocked = false;
-  const yieldTargets = [];
 
   for (let i = 0; i < allActors.length; i++) {
     const other = allActors[i];
@@ -1357,10 +1356,6 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
         steerZ += rightZ * sideSign * proxU - toOtherZ * proxU * 0.32;
       }
     }
-
-    if (d2 < 2.6 && d2 > 0.15 && !other.path?.length) {
-      yieldTargets.push(other);
-    }
   }
 
   const pushLen = Math.hypot(pushX, pushZ);
@@ -1379,8 +1374,16 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
     vx = desiredVx;
     vz = desiredVz;
   }
-  return { vx, vz, pushX, pushZ, speedScale, goalBlocked, yieldTargets };
+  _avoidOut.vx = vx;
+  _avoidOut.vz = vz;
+  _avoidOut.pushX = pushX;
+  _avoidOut.pushZ = pushZ;
+  _avoidOut.speedScale = speedScale;
+  _avoidOut.goalBlocked = goalBlocked;
+  return _avoidOut;
 }
+
+const _avoidOut = { vx: 0, vz: 0, pushX: 0, pushZ: 0, speedScale: 1, goalBlocked: false };
 
 export function smoothWaypoints(points, era = 'modern', ignoreGateLock = true) {
   if (!points || points.length <= 2) return points || [];

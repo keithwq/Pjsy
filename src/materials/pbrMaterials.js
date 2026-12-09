@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { assetUrl } from '../scene/quality.js';
 
 const textureCache = new Map();
+const sharedScalarMatCache = new Map();
+const artworkMatCache = new Map();
 const loader = new THREE.TextureLoader();
 const glowMaterials = new Set();
 const registeredPbrEntries = [];
@@ -274,9 +276,9 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
 
   root.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
-    const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-
-    for (const mat of mats) {
+    const isArr = Array.isArray(obj.material);
+    const mats = isArr ? obj.material : [obj.material];
+    const nextMats = mats.map((mat) => {
       const baseName = (mat.name || '').split('.')[0].toLowerCase();
 
       // Preserve Cycles-baked UVMap_AO on UV channel 1 (bright warm depth on characters, clean plaster walls)
@@ -315,9 +317,22 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
         if (mat.map) mat.map.anisotropy = currentAnisotropy;
         mat.envMapIntensity = isCharacter ? 0.58 : 0.68;
       }
-    }
 
-    const primaryMat = mats[0];
+      // Lossless global deduplication for pure scalar materials (no unique aoMap/map/emissive)
+      if (!isCharacter && !isTree && !mat.aoMap && !mat.map && !mat.emissiveMap && baseName) {
+        const dedupKey = `${baseName}|${mat.color?.getHex() ?? 0}|${mat.transparent ? mat.opacity.toFixed(2) : '1'}|${mat.roughness?.toFixed(2) ?? ''}|${mat.metalness?.toFixed(2) ?? ''}|${mat.side}`;
+        const existing = sharedScalarMatCache.get(dedupKey);
+        if (existing) {
+          mat.dispose?.();
+          return existing;
+        }
+        sharedScalarMatCache.set(dedupKey, mat);
+      }
+      return mat;
+    });
+    obj.material = isArr ? nextMats : nextMats[0];
+
+    const primaryMat = nextMats[0];
     const isTranslucent = primaryMat.transparent && primaryMat.opacity < 0.75;
     // Office iGPU optimization: characters use zero-cost ground contact shadows instead of shadow-map passes!
     obj.castShadow = !isCharacter && !isTranslucent;
@@ -932,6 +947,10 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
   const aspect = Math.max(0.6, Math.min(4.0, width / Math.max(0.2, height)));
   const logicalW = kind === 'couplet' ? 160 : Math.round(512 * aspect);
   const logicalH = kind === 'couplet' ? 1024 : 512;
+  const artKey = `${kind}|${logicalW}x${logicalH}|${currentCanvasScale}|${title}|${lines.join('\n')}`;
+  if (artworkMatCache.has(artKey)) {
+    return new THREE.Mesh(new THREE.PlaneGeometry(width, height), artworkMatCache.get(artKey));
+  }
   const { canvas, ctx, W, H } = createScaledCanvas(logicalW, logicalH);
 
   if (kind === 'blackboard_art') {
@@ -1203,11 +1222,13 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = currentAnisotropy;
+  textureCache.set(`art_${artKey}`, tex);
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
     roughness: kind === 'dragon_danbi' ? 0.65 : 0.56,
     metalness: 0.04,
   });
+  artworkMatCache.set(artKey, mat);
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);
 }
 

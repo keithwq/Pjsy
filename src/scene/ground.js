@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
   createPhotographicPbrMaterial,
   createScaledCanvas,
@@ -12,6 +13,67 @@ function withUv1(geo) {
     geo.setAttribute('uv1', geo.attributes.uv);
   }
   return geo;
+}
+
+/**
+ * Builds a single hollow "picture-frame" BufferGeometry covering [-310, 310] x [-326, 294]
+ * with the campus core [-74, 90] x [-102, 14] cut out (100% covered in BOTH eras!).
+ * Uses exact world-aligned UVs matching PlaneGeometry(620, 620) at (0, -0.08, -16) -> zero visual diff & zero hidden overdraw!
+ */
+function createHollowEarthGeometry() {
+  const X0 = -310, X1 = 310, Z0 = -326, Z1 = 294;
+  const HX0 = -74, HX1 = 90, HZ0 = -102, HZ1 = 14;
+  const strips = [
+    [X0, X1, Z0, HZ0],   // North
+    [X0, X1, HZ1, Z1],   // South
+    [X0, HX0, HZ0, HZ1], // West
+    [HX1, X1, HZ0, HZ1], // East
+  ];
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+  let vOff = 0;
+  for (const [x0, x1, z0, z1] of strips) {
+    const u0 = (x0 - X0) / 620;
+    const u1 = (x1 - X0) / 620;
+    const vTop = (Z1 - z0) / 620;
+    const vBot = (Z1 - z1) / 620;
+    const pts = [
+      [x0, -0.08, z0, u0, vTop],
+      [x1, -0.08, z0, u1, vTop],
+      [x0, -0.08, z1, u0, vBot],
+      [x1, -0.08, z1, u1, vBot],
+    ];
+    for (const [px, py, pz, u, v] of pts) {
+      positions.push(px, py, pz);
+      normals.push(0, 1, 0);
+      uvs.push(u, v);
+    }
+    // CCW winding when viewed from +Y
+    indices.push(vOff, vOff + 2, vOff + 1, vOff + 2, vOff + 3, vOff + 1);
+    vOff += 4;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('uv1', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setIndex(indices);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function freezeStaticGroup(root) {
+  root.updateMatrixWorld(true);
+  root.traverse((o) => {
+    if (o.isMesh || o.isInstancedMesh) {
+      o.matrixAutoUpdate = false;
+      if (o.isInstancedMesh && typeof o.computeBoundingSphere === 'function') {
+        o.computeBoundingSphere();
+      }
+    }
+  });
 }
 
 /**
@@ -410,66 +472,90 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     [-84.0, -91.0, 26.0, Math.PI / 2], // NW corner wall
   ]);
 
-  function addModernFenceWing(xStart, xEnd) {
-    const len = Math.abs(xEnd - xStart);
-    const cx = (xStart + xEnd) * 0.5;
-    const grp = new THREE.Group();
-    grp.position.set(cx, 0, 48.0);
-    const uvScale = Math.max(0.25, len / 96.0);
+  // Batch ALL 3 Modern South Ganjiang Rd Frontage Fence wings into 6 Draw Calls total (down from 21!)
+  function addModernFenceWings(wings) {
+    const plinthGeos = [];
+    const lowWallGeos = [];
+    const beamGeos = [];
+    const pierTransforms = [];
+    const barTransforms = [];
 
-    const plinth = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 0.35, 0.48), uvScale, 1), baseMat);
-    plinth.position.y = 0.175;
+    for (const [xStart, xEnd] of wings) {
+      const len = Math.abs(xEnd - xStart);
+      const cx = (xStart + xEnd) * 0.5;
+      const uvScale = Math.max(0.25, len / 96.0);
+
+      const pGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.35, 0.48), uvScale, 1);
+      pGeo.translate(cx, 0.175, 48.0);
+      plinthGeos.push(pGeo);
+
+      const lwGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.55, 0.36), uvScale, 1);
+      lwGeo.translate(cx, 0.625, 48.0);
+      lowWallGeos.push(lwGeo);
+
+      const tbGeo = new THREE.BoxGeometry(len, 0.06, 0.08);
+      tbGeo.translate(cx, 2.12, 48.0);
+      const mbGeo = new THREE.BoxGeometry(len, 0.05, 0.07);
+      mbGeo.translate(cx, 1.04, 48.0);
+      beamGeos.push(tbGeo, mbGeo);
+
+      const span = Math.max(4, len - 1.2);
+      const pierCount = Math.max(2, Math.floor(span / 8.5));
+      for (let i = 0; i < pierCount; i++) {
+        pierTransforms.push(cx - span * 0.5 + (i / (pierCount - 1)) * span);
+      }
+
+      const barCount = Math.max(10, Math.floor((len - 0.6) / 0.14));
+      for (let i = 0; i < barCount; i++) {
+        barTransforms.push(cx - len * 0.5 + 0.3 + (i / barCount) * (len - 0.6));
+      }
+    }
+
+    const plinth = new THREE.Mesh(mergeGeometries(plinthGeos, false), baseMat);
     plinth.receiveShadow = true;
+    plinthGeos.forEach((g) => g.dispose());
 
-    const lowWall = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(len, 0.55, 0.36), uvScale, 1), wallMat);
-    lowWall.position.y = 0.625;
+    const lowWall = new THREE.Mesh(mergeGeometries(lowWallGeos, false), wallMat);
     lowWall.castShadow = true;
     lowWall.receiveShadow = true;
+    lowWallGeos.forEach((g) => g.dispose());
 
-    const topBeam = new THREE.Mesh(new THREE.BoxGeometry(len, 0.06, 0.08), railMat);
-    topBeam.position.y = 2.12;
-    const midBeam = new THREE.Mesh(new THREE.BoxGeometry(len, 0.05, 0.07), railMat);
-    midBeam.position.y = 1.04;
+    const beams = new THREE.Mesh(mergeGeometries(beamGeos, false), railMat);
+    beamGeos.forEach((g) => g.dispose());
 
-    grp.add(plinth, lowWall, topBeam, midBeam);
-
-    const span = Math.max(4, len - 1.2);
-    const pierCount = Math.max(2, Math.floor(span / 8.5));
-    const pierGeo = withUv1(new THREE.BoxGeometry(0.46, 2.20, 0.46));
-    const pierInst = new THREE.InstancedMesh(pierGeo, wallMat, pierCount);
-    const capGeo = withUv1(new THREE.BoxGeometry(0.60, 0.12, 0.60));
-    const capInst = new THREE.InstancedMesh(capGeo, tileMat, pierCount);
     const dummy = new THREE.Object3D();
-    for (let i = 0; i < pierCount; i++) {
-      const lx = -span * 0.5 + (i / (pierCount - 1)) * span;
-      dummy.position.set(lx, 1.10, 0);
+    const pierInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(0.46, 2.20, 0.46)), wallMat, pierTransforms.length);
+    const capInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(0.60, 0.12, 0.60)), tileMat, pierTransforms.length);
+    pierTransforms.forEach((wx, i) => {
+      dummy.position.set(wx, 1.10, 48.0);
       dummy.updateMatrix();
       pierInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(lx, 2.26, 0);
+      dummy.position.set(wx, 2.26, 48.0);
       dummy.updateMatrix();
       capInst.setMatrixAt(i, dummy.matrix);
-    }
+    });
     pierInst.castShadow = true;
-    grp.add(pierInst, capInst);
+    pierInst.instanceMatrix.needsUpdate = true;
+    capInst.instanceMatrix.needsUpdate = true;
 
-    const barCount = Math.max(10, Math.floor((len - 0.6) / 0.14));
-    const barGeo = new THREE.BoxGeometry(0.028, 1.16, 0.028);
-    const barInst = new THREE.InstancedMesh(barGeo, railMat, barCount);
-    for (let i = 0; i < barCount; i++) {
-      const lx = -len * 0.5 + 0.3 + (i / barCount) * (len - 0.6);
-      dummy.position.set(lx, 1.54, 0);
+    const barInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 1.16, 0.028), railMat, barTransforms.length);
+    barTransforms.forEach((wx, i) => {
+      dummy.position.set(wx, 1.54, 48.0);
       dummy.updateMatrix();
       barInst.setMatrixAt(i, dummy.matrix);
-    }
-    grp.add(barInst);
-    modernParent.add(grp);
+    });
+    barInst.instanceMatrix.needsUpdate = true;
+
+    modernParent.add(plinth, lowWall, beams, pierInst, capInst, barInst);
   }
 
   // Modern South Ganjiang Rd Frontage Fence (x in [-94, +34]):
   // West Wing [-94..-10.5] fronts Changyuan Xuezhai West+East courts; Main Gateways at [-10.5..+10.5]; East Gate [20.5..27.5]
-  addModernFenceWing(-94.0, -10.5);
-  addModernFenceWing(10.5, 20.5);
-  addModernFenceWing(27.5, 34.0);
+  addModernFenceWings([
+    [-94.0, -10.5],
+    [10.5, 20.5],
+    [27.5, 34.0],
+  ]);
 
   // === ANCIENT ERA (MING JIAJING 1541) FULL RECTANGULAR ENCLOSURE ===
   addInstancedSolidWalls(ancientParent, [
@@ -521,10 +607,9 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
     roughness: 0.80,
   });
 
-  const earth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(620, 620)), earthMat);
-  earth.rotation.x = -Math.PI / 2;
-  earth.position.set(0, -0.08, -16);
+  const earth = new THREE.Mesh(createHollowEarthGeometry(), earthMat);
   earth.receiveShadow = true;
+  earth.renderOrder = 3; // Drawn last among opaques -> hardware Early-Z rejects all pixels covered by buildings & campus ground!
   sharedParent.add(earth);
 
   // 1. Pingjiang Canal & Pingjiang Pedestrian Street along West Border (x in [-112, -94.5])
@@ -532,26 +617,38 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   pjStreet.rotation.x = -Math.PI / 2;
   pjStreet.position.set(-98.0, 0.005, -24);
   pjStreet.receiveShadow = true;
+  pjStreet.renderOrder = 2;
 
   const pjWater = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 260), canalWaterMat);
   pjWater.rotation.x = -Math.PI / 2;
   pjWater.position.set(-106.4, -0.02, -24);
+  pjWater.renderOrder = 2;
 
-  const pjBankE = new THREE.Mesh(withUv1(new THREE.BoxGeometry(0.65, 0.45, 260)), bankStoneMat);
-  pjBankE.position.set(-101.4, 0.10, -24);
-  const pjBankW = new THREE.Mesh(withUv1(new THREE.BoxGeometry(0.65, 0.45, 260)), bankStoneMat);
-  pjBankW.position.set(-111.4, 0.10, -24);
-  sharedParent.add(pjStreet, pjWater, pjBankE, pjBankW);
+  const pjBankEGeo = withUv1(new THREE.BoxGeometry(0.65, 0.45, 260));
+  pjBankEGeo.translate(-101.4, 0.10, -24);
+  const pjBankWGeo = withUv1(new THREE.BoxGeometry(0.65, 0.45, 260));
+  pjBankWGeo.translate(-111.4, 0.10, -24);
+  const pjBanks = new THREE.Mesh(mergeGeometries([pjBankEGeo, pjBankWGeo], false), bankStoneMat);
+  pjBankEGeo.dispose();
+  pjBankWGeo.dispose();
+  sharedParent.add(pjStreet, pjWater, pjBanks);
 
   // 2. Ganjiang Canal & Southbound Ganjiang East Rd (Modern South Panorama, z in [66, 86])
   const gjWater = new THREE.Mesh(new THREE.PlaneGeometry(340, 10.0), canalWaterMat);
   gjWater.rotation.x = -Math.PI / 2;
   gjWater.position.set(0, -0.02, 71.2);
+  gjWater.renderOrder = 2;
 
-  const gjBankN = new THREE.Mesh(withUv1(new THREE.BoxGeometry(340, 0.48, 0.70)), bankStoneMat);
-  gjBankN.position.set(0, 0.12, 66.0);
-  const gjBankS = new THREE.Mesh(withUv1(new THREE.BoxGeometry(340, 0.48, 0.70)), bankStoneMat);
-  gjBankS.position.set(0, 0.12, 76.4);
+  const gjBankNGeo = withUv1(new THREE.BoxGeometry(340, 0.48, 0.70));
+  gjBankNGeo.translate(0, 0.12, 66.0);
+  const gjBankSGeo = withUv1(new THREE.BoxGeometry(340, 0.48, 0.70));
+  gjBankSGeo.translate(0, 0.12, 76.4);
+  const yuanqiaoGeo = withUv1(new THREE.BoxGeometry(10.5, 0.42, 13.5));
+  yuanqiaoGeo.translate(-98.0, 0.22, 71.2);
+  const gjBanksAndBridge = new THREE.Mesh(mergeGeometries([gjBankNGeo, gjBankSGeo, yuanqiaoGeo], false), bankStoneMat);
+  gjBankNGeo.dispose();
+  gjBankSGeo.dispose();
+  yuanqiaoGeo.dispose();
 
   const gjRoadS = new THREE.Mesh(
     new THREE.PlaneGeometry(340, 11.5),
@@ -560,11 +657,9 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   gjRoadS.rotation.x = -Math.PI / 2;
   gjRoadS.position.set(0, 0.006, 82.4);
   gjRoadS.receiveShadow = true;
+  gjRoadS.renderOrder = 2;
 
-  // Yuanqiao Bridge (苑桥) connecting Pingjiang Rd across Ganjiang Rd/Canal at SW corner
-  const yuanqiao = new THREE.Mesh(withUv1(new THREE.BoxGeometry(10.5, 0.42, 13.5)), bankStoneMat);
-  yuanqiao.position.set(-98.0, 0.22, 71.2);
-  modernParent.add(gjWater, gjBankN, gjBankS, gjRoadS, yuanqiao);
+  modernParent.add(gjWater, gjBanksAndBridge, gjRoadS);
 
   // 3. Surrounding Suzhou Historic Courtyard Houses (Outside Perimeter)
   const gableRoofGeo = createGableRoofGeometry();
@@ -821,12 +916,18 @@ function buildPanchiWater(parent) {
   }
   parent.add(lilyInst);
 
+  let koiInitDone = false;
   return {
-    update(elapsed, skyHex) {
+    update(elapsed, skyHex, cameraPos = null) {
       waterUniforms.uTime.value = elapsed;
       if (skyHex !== undefined) {
         waterUniforms.uSkyColor.value.setHex(skyHex);
       }
+      // Skip sub-pixel floating leaf & koi matrix uploads when camera is far from Panchi Pond!
+      if (koiInitDone && cameraPos && Math.hypot(cameraPos.x, cameraPos.z - 14.5) > 58) {
+        return;
+      }
+      koiInitDone = true;
       for (let i = 0; i < floatData.length; i++) {
         const fl = floatData[i];
         dummy.position.set(
@@ -922,6 +1023,7 @@ export function createGroundSystem(scene) {
   axisWalkway.rotation.x = -Math.PI / 2;
   axisWalkway.position.set(0, 0.02, -21);
   axisWalkway.receiveShadow = true;
+  axisWalkway.renderOrder = 1;
   sharedGroup.add(axisWalkway);
 
   // === ANCIENT ERA GROUND ===
@@ -936,6 +1038,7 @@ export function createGroundSystem(scene) {
   ancientBase.rotation.x = -Math.PI / 2;
   ancientBase.position.set(-2, 0, -20);
   ancientBase.receiveShadow = true;
+  ancientBase.renderOrder = 2;
   ancientGround.add(ancientBase);
 
   addCurbedGardenBeds(
@@ -953,25 +1056,24 @@ export function createGroundSystem(scene) {
     roughness: 0.82,
     normalScale: 0.60,
   });
-  // Main North+Central+East Campus Slab (x in [-76, +92], z in [-104, +16])
-  const modernBaseMain = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(168, 120)), modernGraniteMat);
-  modernBaseMain.rotation.x = -Math.PI / 2;
-  modernBaseMain.position.set(8.0, 0, -44.0);
-  modernBaseMain.receiveShadow = true;
+  // Merge all 3 Modern Granite Slabs into 1 single Draw Call (preserving exact UV layout!)
+  const mMainGeo = withUv1(new THREE.PlaneGeometry(168, 120));
+  mMainGeo.rotateX(-Math.PI / 2);
+  mMainGeo.translate(8.0, 0, -44.0);
+  const mNwGeo = withUv1(new THREE.PlaneGeometry(8, 26));
+  mNwGeo.rotateX(-Math.PI / 2);
+  mNwGeo.translate(-80.0, 0, -91.0);
+  const mSwGeo = withUv1(new THREE.PlaneGeometry(128, 32));
+  mSwGeo.rotateX(-Math.PI / 2);
+  mSwGeo.translate(-30.0, 0, 32.0);
+  const modernBaseMerged = new THREE.Mesh(mergeGeometries([mMainGeo, mNwGeo, mSwGeo], false), modernGraniteMat);
+  mMainGeo.dispose();
+  mNwGeo.dispose();
+  mSwGeo.dispose();
+  modernBaseMerged.receiveShadow = true;
+  modernBaseMerged.renderOrder = 2;
 
-  // NW Corner Extension Slab (x in [-84, -76], z in [-104, -78])
-  const modernBaseNW = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(8, 26)), modernGraniteMat);
-  modernBaseNW.rotation.x = -Math.PI / 2;
-  modernBaseNW.position.set(-80.0, 0, -91.0);
-  modernBaseNW.receiveShadow = true;
-
-  // South-West + South-Center Slab (Changyuan Xuezhai West+East Courts + Lingxing Plaza, x in [-94, +34], z in [+16, +48])
-  const modernBaseSW = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(128, 32)), modernGraniteMat);
-  modernBaseSW.rotation.x = -Math.PI / 2;
-  modernBaseSW.position.set(-30.0, 0, 32.0);
-  modernBaseSW.receiveShadow = true;
-
-  modernGround.add(modernBaseMain, modernBaseNW, modernBaseSW);
+  modernGround.add(modernBaseMerged);
 
   // Modern South Gate Exterior Pickup Apron & Ganjiang East Rd Northbound (z = 48.2 .. 65.8)
   const pickupApron = new THREE.Mesh(
@@ -981,6 +1083,7 @@ export function createGroundSystem(scene) {
   pickupApron.rotation.x = -Math.PI / 2;
   pickupApron.position.set(0, 0.015, 57.0);
   pickupApron.receiveShadow = true;
+  pickupApron.renderOrder = 1;
   modernGround.add(pickupApron);
 
   // Lingxing Plaza ceremonial emblem ring (between South Gate & Panchi)
@@ -991,6 +1094,7 @@ export function createGroundSystem(scene) {
   plazaRing.rotation.x = -Math.PI / 2;
   plazaRing.position.set(0, 0.028, 35.5);
   plazaRing.receiveShadow = true;
+  plazaRing.renderOrder = 1;
   modernGround.add(plazaRing);
 
   // Authentic Suzhou Courtyard Lawns:
@@ -1018,6 +1122,7 @@ export function createGroundSystem(scene) {
   eastGatePath.rotation.x = -Math.PI / 2;
   eastGatePath.position.set(24.5, 0.022, 2.0);
   eastGatePath.receiveShadow = true;
+  eastGatePath.renderOrder = 1;
   modernGround.add(eastGatePath);
 
   // 05. Authentic 52m Heritage-Controlled North Ceremonial Plaza behind Dacheng Hall (44m x 39m)
@@ -1026,6 +1131,7 @@ export function createGroundSystem(scene) {
   northPlaza.rotation.x = -Math.PI / 2;
   northPlaza.position.set(0.0, 0.024, -65.5);
   northPlaza.receiveShadow = true;
+  northPlaza.renderOrder = 1;
   modernGround.add(northPlaza);
 
   // 08. Authentic West Sports Field (200m Red Oval Track + 4 Regulation Basketball Courts, 44m x 90m)
@@ -1035,7 +1141,13 @@ export function createGroundSystem(scene) {
   sportsField.rotation.x = -Math.PI / 2;
   sportsField.position.set(-46.5, 0.025, -34.0);
   sportsField.receiveShadow = true;
+  sportsField.renderOrder = 1;
   modernGround.add(sportsField);
+
+  // Freeze all static ground/wall/backdrop world matrices (0 per-frame CPU matrix updates!)
+  freezeStaticGroup(sharedGroup);
+  freezeStaticGroup(ancientGround);
+  freezeStaticGroup(modernGround);
 
   const pickupMat = pickupApron.material;
 

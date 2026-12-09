@@ -142,6 +142,9 @@ export function createNavigation(
   let pathRun = false;
 
   const springRay = new THREE.Raycaster();
+  const springProbeSphere = new THREE.Sphere();
+  const springNearOccluders = [];
+  const tmpCamFwd = new THREE.Vector3();
   const tmpPivot = new THREE.Vector3();
   const tmpDesired = new THREE.Vector3();
   const tmpDir = new THREE.Vector3();
@@ -382,7 +385,7 @@ export function createNavigation(
     controlledActor.rig.playAction(clipName, { timeScale: 1.0, fade: 0.2 });
   }
 
-  // Indoor Anti-Clipping Spring-Arm Camera Resolver
+  // Indoor Anti-Clipping Spring-Arm Camera Resolver (Broad-phase World AABB culled -> ~0ms outdoors!)
   function resolveSpringArmCamera(pivot, desiredCam) {
     tmpDir.subVectors(desiredCam, pivot);
     const fullDist = tmpDir.length();
@@ -392,12 +395,23 @@ export function createNavigation(
     let hitDist = fullDist;
     const occluders = getWallOccluders ? getWallOccluders(currentEra) : [];
     if (occluders.length > 0) {
-      springRay.set(pivot, tmpDir);
-      springRay.near = 0.15;
-      springRay.far = fullDist;
-      const hits = springRay.intersectObjects(occluders, false);
-      if (hits.length > 0) {
-        hitDist = Math.max(0.65, hits[0].distance - 0.35);
+      springProbeSphere.set(pivot, fullDist + 0.5);
+      springNearOccluders.length = 0;
+      for (let i = 0; i < occluders.length; i++) {
+        const occ = occluders[i];
+        const wb = occ.userData?.__worldBox;
+        if (!wb || wb.intersectsSphere(springProbeSphere)) {
+          springNearOccluders.push(occ);
+        }
+      }
+      if (springNearOccluders.length > 0) {
+        springRay.set(pivot, tmpDir);
+        springRay.near = 0.15;
+        springRay.far = fullDist;
+        const hits = springRay.intersectObjects(springNearOccluders, false);
+        if (hits.length > 0) {
+          hitDist = Math.max(0.65, hits[0].distance - 0.35);
+        }
       }
     }
 
@@ -417,9 +431,8 @@ export function createNavigation(
     getActivePodium: () => activePodium,
     getCameraYaw: () => {
       if (mode === 'orbit') {
-        const fwd = new THREE.Vector3();
-        camera.getWorldDirection(fwd);
-        return Math.atan2(fwd.x, fwd.z);
+        camera.getWorldDirection(tmpCamFwd);
+        return Math.atan2(tmpCamFwd.x, tmpCamFwd.z);
       }
       return Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
     },

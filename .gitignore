@@ -4,3 +4,5 @@ dist/
 .cache/
 blender_previews/
 forma/staged/
+__pycache__/
+scripts/__pycache__/

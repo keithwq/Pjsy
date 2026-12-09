@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { assetUrl, scheduleBackgroundTask } from './quality.js';
+import { assetUrl, scheduleBackgroundTask, loadWithRetry, mapWithConcurrency } from './quality.js';
 import {
   enhanceModelMaterials,
   createPlaqueMesh,
@@ -487,24 +487,25 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   async function loadModels(names, reportProgress = false) {
     let done = 0;
-    await Promise.all(
-      names.map(async (name) => {
-        if (!glbCache[name]) {
-          if (!inflightLoads[name]) {
-            inflightLoads[name] = loader
-              .loadAsync(assetUrl(`models/${name}.glb`))
-              .then((gltf) => {
-                glbCache[name] = gltf.scene;
-                delete inflightLoads[name];
-                return gltf.scene;
-              });
-          }
-          await inflightLoads[name];
+    await mapWithConcurrency(names, 4, async (name) => {
+      if (!glbCache[name]) {
+        if (!inflightLoads[name]) {
+          inflightLoads[name] = loadWithRetry(() => loader.loadAsync(assetUrl(`models/${name}.glb`)))
+            .then((gltf) => {
+              glbCache[name] = gltf.scene;
+              delete inflightLoads[name];
+              return gltf.scene;
+            })
+            .catch((err) => {
+              delete inflightLoads[name];
+              throw err;
+            });
         }
-        done += 1;
-        if (reportProgress && onProgress) onProgress(done / names.length, name);
-      })
-    );
+        await inflightLoads[name];
+      }
+      done += 1;
+      if (reportProgress && onProgress) onProgress(done / names.length, name);
+    });
   }
 
   const sharedGroup = new THREE.Group();

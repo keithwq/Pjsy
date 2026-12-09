@@ -459,14 +459,108 @@ export const EBIKE_PARKING_SLOTS = [
   [8.2, 55.4, 2.85], [11.2, 55.4, 3.0], [14.2, 55.4, 2.9], [17.2, 55.4, 3.05], [20.2, 55.4, 2.95], [23.2, 55.4, 2.8],
 ];
 
-// West Sports Field 6x4 Calisthenics Formation (centered on the 4 basketball courts, facing West -X toward Flagpole at -71.2, -34)
+// Exact 2x2 Regulation Outdoor Basketball Courts inside the 200m West Track (aligned 1:1 with ground.js & campusBuilder.js)
+export const BASKETBALL_COURTS = [
+  { id: 'court_nw', cx: -52.6, cz: -46.9, halfW: 5.1, halfL: 11.4, minX: -57.7, maxX: -47.5, minZ: -58.3, maxZ: -35.5, hoopN: { x: -52.6, z: -59.0 }, hoopS: { x: -52.6, z: -34.8 } },
+  { id: 'court_ne', cx: -40.4, cz: -46.9, halfW: 5.1, halfL: 11.4, minX: -45.5, maxX: -35.3, minZ: -58.3, maxZ: -35.5, hoopN: { x: -40.4, z: -59.0 }, hoopS: { x: -40.4, z: -34.8 } },
+  { id: 'court_sw', cx: -52.6, cz: -21.1, halfW: 5.1, halfL: 11.4, minX: -57.7, maxX: -47.5, minZ: -32.5, maxZ:  -9.7, hoopN: { x: -52.6, z: -33.2 }, hoopS: { x: -52.6, z:  -9.0 } },
+  { id: 'court_se', cx: -40.4, cz: -21.1, halfW: 5.1, halfL: 11.4, minX: -45.5, maxX: -35.3, minZ: -32.5, maxZ:  -9.7, hoopN: { x: -40.4, z: -33.2 }, hoopS: { x: -40.4, z:  -9.0 } },
+];
+
+// Exact 1:1 200m Red Synthetic Stadium Track Arc-Length Sampler (aligned with ground.js PlaneGeometry(44, 90) @ (-46.5, -34.0))
+// Counter-clockwise standard track flow: East straight (-Z North) -> North curve -> West straight (+Z South) -> South curve
+const TRACK_CX = -46.5;
+const TRACK_CZ = -34.0;
+const TRACK_STRAIGHT_HALF = 22.32; // straightaway z in [-56.32, -11.68], length = 44.64m
+
+function getTrackLaneRadii(laneIdx = 1.5) {
+  const clamped = Math.max(0.25, Math.min(5.5, laneIdx));
+  const pxR = 232.0 - (5.5 - clamped) * 13.5; // Lane 0 (inner) -> ~157.75px (13.56m), Lane 5 (outer) -> ~225.25px (19.36m)
+  const rx = pxR * (44.0 / 512.0);
+  const rz = pxR * (90.0 / 1024.0);
+  return { rx, rz, rAvg: 0.5 * (rx + rz) };
+}
+
+export function getTrackLanePerimeter(laneIdx = 1.5) {
+  const { rAvg } = getTrackLaneRadii(laneIdx);
+  return 4.0 * TRACK_STRAIGHT_HALF + 2.0 * Math.PI * rAvg;
+}
+
+export function sampleTrackLane(arcDist, laneIdx = 1.5) {
+  const { rx, rz, rAvg } = getTrackLaneRadii(laneIdx);
+  const straightLen = 2.0 * TRACK_STRAIGHT_HALF;
+  const curveLen = Math.PI * rAvg;
+  const perim = 2.0 * straightLen + 2.0 * curveLen;
+  let s = ((arcDist % perim) + perim) % perim;
+
+  if (s < straightLen) {
+    // East straightaway going North (-Z)
+    return {
+      x: TRACK_CX + rx,
+      z: TRACK_CZ + TRACK_STRAIGHT_HALF - s,
+      tx: 0,
+      tz: -1,
+      yaw: Math.PI,
+      perim,
+    };
+  }
+  s -= straightLen;
+  if (s < curveLen) {
+    // North semicircle CCW (East -> North -> West)
+    const ang = (s / curveLen) * Math.PI;
+    const tx = -rx * Math.sin(ang);
+    const tz = -rz * Math.cos(ang);
+    const tl = Math.hypot(tx, tz) || 1;
+    const ntx = tx / tl;
+    const ntz = tz / tl;
+    return {
+      x: TRACK_CX + rx * Math.cos(ang),
+      z: TRACK_CZ - TRACK_STRAIGHT_HALF - rz * Math.sin(ang),
+      tx: ntx,
+      tz: ntz,
+      yaw: Math.atan2(ntx, ntz),
+      perim,
+    };
+  }
+  s -= curveLen;
+  if (s < straightLen) {
+    // West straightaway going South (+Z)
+    return {
+      x: TRACK_CX - rx,
+      z: TRACK_CZ - TRACK_STRAIGHT_HALF + s,
+      tx: 0,
+      tz: 1,
+      yaw: 0,
+      perim,
+    };
+  }
+  s -= straightLen;
+  // South semicircle CCW (West -> South -> East)
+  const ang = Math.PI + (s / curveLen) * Math.PI;
+  const tx = -rx * Math.sin(ang);
+  const tz = -rz * Math.cos(ang);
+  const tl = Math.hypot(tx, tz) || 1;
+  const ntx = tx / tl;
+  const ntz = tz / tl;
+  return {
+    x: TRACK_CX + rx * Math.cos(ang),
+    z: TRACK_CZ + TRACK_STRAIGHT_HALF - rz * Math.sin(ang),
+    tx: ntx,
+    tz: ntz,
+    yaw: Math.atan2(ntx, ntz),
+    perim,
+  };
+}
+
+// West Sports Field 6x4 Calisthenics Formation (straddles central hoops cleanly -> ZERO hoop collisions!)
 export const CALISTHENICS_FORMATION = (() => {
   const list = [];
+  const zRows = [-51.5, -46.8, -42.1, -25.9, -21.2, -16.5];
   for (let col = 0; col < 4; col++) {
-    for (let row = 0; row < 6; row++) {
+    for (let row = 0; row < zRows.length; row++) {
       list.push({
-        x: -55.0 + col * 3.0,
-        z: -48.5 + row * 5.6,
+        x: -55.2 + col * 3.1,
+        z: zRows[row],
         yaw: -Math.PI / 2,
       });
     }
@@ -474,14 +568,15 @@ export const CALISTHENICS_FORMATION = (() => {
   return list;
 })();
 
-// Flag-Raising Ceremony Formation (facing West -X toward Flagpole at x=-71.2, z=-34)
+// Flag-Raising Ceremony Formation (facing West -X toward Flagpole at x=-71.2, z=-34, hoop-clear!)
 export const FLAG_RAISING_FORMATION = (() => {
   const list = [];
+  const zRows = [-50.5, -46.0, -41.5, -26.5, -22.0, -17.5];
   for (let col = 0; col < 4; col++) {
-    for (let row = 0; row < 6; row++) {
+    for (let row = 0; row < zRows.length; row++) {
       list.push({
-        x: -58.0 + col * 2.8,
-        z: -46.5 + row * 4.8,
+        x: -56.4 + col * 3.0,
+        z: zRows[row],
         yaw: -Math.PI / 2,
       });
     }
@@ -599,11 +694,22 @@ const WAYPOINT_NODES = {
   zj_foot:  { x: 0.0,   z: -66.0 },
 
   // West Sports Field (Modern: 200m Track & 4 Courts centered at -46.5, -34.0) / Shepu Archery Field (Ancient)
-  sp_bb:    { x: -46.5, z: -8.0 },
-  sp_s:     { x: -46.5, z: -21.0 },
+  sp_bb:    { x: -46.5, z:  -6.5 },
+  sp_s:     { x: -46.5, z: -21.1 },
   sp_c:     { x: -46.5, z: -34.0 },
+  sp_nc:    { x: -46.5, z: -46.9 },
   sp_flag:  { x: -64.0, z: -34.0 },
-  sp_n:     { x: -46.5, z: -62.0 },
+  sp_n:     { x: -46.5, z: -63.0 },
+  // Track perimeter & 4-court aisle waypoints (cleanly bypassing all 8 basketball hoops!)
+  sp_e_s:   { x: -30.2, z: -16.0 },
+  sp_e_m:   { x: -30.2, z: -34.0 },
+  sp_e_n:   { x: -30.2, z: -52.0 },
+  sp_w_s:   { x: -62.8, z: -16.0 },
+  sp_w_n:   { x: -62.8, z: -52.0 },
+  sp_nw_c:  { x: -52.6, z: -46.9 },
+  sp_ne_c:  { x: -40.4, z: -46.9 },
+  sp_sw_c:  { x: -52.6, z: -21.1 },
+  sp_se_c:  { x: -40.4, z: -21.1 },
 };
 
 const WAYPOINT_EDGES = [
@@ -671,8 +777,13 @@ const WAYPOINT_EDGES = [
   // North 52m Plaza, North Main Hall & West Sports Field / Shepu
   ['cy_nw', 'north_c'], ['cy_ne', 'north_c'],
   ['pond_wn', 'west_lane_s'], ['cy_sw', 'west_lane_s'], ['west_lane_s', 'west_lane_m'], ['west_lane_m', 'west_lane_n'], ['west_lane_n', 'cy_nw'],
-  ['west_lane_s', 'sp_bb'], ['west_lane_m', 'sp_s'], ['west_lane_n', 'sp_c'], ['west_lane_n', 'nth_w', { era: 'modern' }],
-  ['sp_bb', 'sp_s'], ['sp_s', 'sp_c'], ['sp_c', 'sp_flag'], ['sp_c', 'sp_n'], ['sp_n', 'nth_w', { era: 'modern' }],
+  ['west_lane_s', 'sp_e_s'], ['west_lane_m', 'sp_e_m'], ['west_lane_n', 'sp_e_n'], ['west_lane_n', 'nth_w', { era: 'modern' }],
+  ['sp_e_s', 'sp_e_m'], ['sp_e_m', 'sp_e_n'], ['sp_e_s', 'sp_bb'], ['sp_e_n', 'sp_n'],
+  ['sp_e_s', 'sp_se_c'], ['sp_e_n', 'sp_ne_c'], ['sp_e_m', 'sp_c'],
+  ['sp_bb', 'sp_s'], ['sp_s', 'sp_c'], ['sp_c', 'sp_nc'], ['sp_nc', 'sp_n'], ['sp_n', 'nth_w', { era: 'modern' }],
+  ['sp_s', 'sp_sw_c'], ['sp_s', 'sp_se_c'], ['sp_nc', 'sp_nw_c'], ['sp_nc', 'sp_ne_c'],
+  ['sp_sw_c', 'sp_w_s'], ['sp_nw_c', 'sp_w_n'], ['sp_w_s', 'sp_flag'], ['sp_w_n', 'sp_flag'],
+  ['sp_w_s', 'sp_bb'], ['sp_w_n', 'sp_n'],
 
   ['north_c', 'nth_w', { era: 'modern' }], ['north_c', 'nth_c', { era: 'modern' }], ['north_c', 'nth_e', { era: 'modern' }],
   ['nth_w', 'nth_c', { era: 'modern' }], ['nth_c', 'nth_e', { era: 'modern' }],
@@ -1070,15 +1181,49 @@ export function resolveWalkCollision(nextX, nextZ, era = 'modern', ignoreGateLoc
   return { x, z };
 }
 
-export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId, allActors, opts = {}) {
-  const minCenterDist = opts.minDist ?? 0.68;
-  const lookAhead = opts.lookAhead ?? 2.2;
-  const isMoving = Math.hypot(desiredVx, desiredVz) > 0.05;
+export function isSegmentClear(ax, az, bx, bz, era = 'modern', ignoreGateLock = true) {
+  const dist = Math.hypot(bx - ax, bz - az);
+  if (dist < 0.35) return true;
+  const steps = Math.max(2, Math.ceil(dist / 0.72));
+  for (let i = 1; i < steps; i++) {
+    const t = i / steps;
+    const px = ax + (bx - ax) * t;
+    const pz = az + (bz - az) * t;
+    const res = resolveWalkCollision(px, pz, era, ignoreGateLock, { radius: 0.36 });
+    if (Math.hypot(res.x - px, res.z - pz) > 0.14) return false;
+  }
+  return true;
+}
 
-  let vx = desiredVx;
-  let vz = desiredVz;
+export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId, allActors, opts = {}) {
+  const minCenterDist = opts.minDist ?? 0.74;
+  const lookAhead = opts.lookAhead ?? 3.4;
+  const timeHorizon = opts.timeHorizon ?? 2.6;
+  const goalX = opts.goalX;
+  const goalZ = opts.goalZ;
+  const hasGoal = Number.isFinite(goalX) && Number.isFinite(goalZ);
+  const goalDist = hasGoal ? Math.hypot(goalX - selfX, goalZ - selfZ) : Infinity;
+  // Smoothly reduce tangential steering near destination to prevent infinite goal-orbiting!
+  const goalDamp = goalDist < 1.15 ? Math.max(0.28, goalDist / 1.15) : 1.0;
+  const steerWeight = (opts.steerWeight ?? 1.0) * goalDamp;
+  const isMoving = Math.hypot(desiredVx, desiredVz) > 0.05;
+  const selfSpeed = opts.selfSpeed ?? (isMoving ? 1.25 : 0);
+
+  // Unit forward & character-right vectors in Three.js XZ (+Y up):
+  // If forward = (0, 1) (+Z), right = (-1, 0) (-X)
+  const fwdX = isMoving ? desiredVx : 0;
+  const fwdZ = isMoving ? desiredVz : 1;
+  const rightX = -fwdZ;
+  const rightZ = fwdX;
+  const prefVx = fwdX * selfSpeed;
+  const prefVz = fwdZ * selfSpeed;
+
+  let steerX = isMoving ? fwdX : 0;
+  let steerZ = isMoving ? fwdZ : 0;
   let pushX = 0;
   let pushZ = 0;
+  let speedScale = 1.0;
+  let goalBlocked = false;
   const yieldTargets = [];
 
   for (let i = 0; i < allActors.length; i++) {
@@ -1089,37 +1234,127 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
     const opos = other.rig ? other.rig.root.position : other.position;
     if (!opos) continue;
 
-    const dx = selfX - opos.x;
-    const dz = selfZ - opos.z;
-    const d2 = dx * dx + dz * dz;
-    const otherSit = other.state === 'sit' || !!other.activeSeat;
-    const effMin = otherSit ? 0.50 : minCenterDist;
-
-    if (d2 < effMin * effMin) {
-      if (d2 > 1e-6) {
-        const d = Math.sqrt(d2);
-        const overlap = (effMin - d) * (otherSit ? 0.92 : 0.75);
-        pushX += (dx / d) * overlap;
-        pushZ += (dz / d) * overlap;
-      } else {
-        pushX += 0.28;
+    if (hasGoal && goalDist < 1.35 && Math.hypot(other.velX || 0, other.velZ || 0) < 0.25) {
+      if (Math.hypot(opos.x - goalX, opos.z - goalZ) < 0.82) {
+        goalBlocked = true;
       }
     }
 
-    if (isMoving && d2 < lookAhead * lookAhead && d2 > 0.002) {
-      const d = Math.sqrt(d2);
-      const toOtherX = -dx / d;
-      const toOtherZ = -dz / d;
-      const dotFwd = desiredVx * toOtherX + desiredVz * toOtherZ;
-      if (dotFwd > 0.22) {
-        const cross = desiredVx * toOtherZ - desiredVz * toOtherX;
-        const sideSign = cross >= 0 ? 1 : -1;
-        const pref = Math.abs(cross) < 0.12 ? 1 : sideSign;
-        const tangX = -desiredVz * pref;
-        const tangZ = desiredVx * pref;
-        const urgency = Math.pow(1 - d / lookAhead, 1.35) * (other.controlledByPlayer ? 1.55 : 1.15);
-        vx += tangX * urgency + (dx / d) * urgency * 0.35;
-        vz += tangZ * urgency + (dz / d) * urgency * 0.35;
+    // dp = vector from self -> other
+    const dpX = opos.x - selfX;
+    const dpZ = opos.z - selfZ;
+    const d2 = dpX * dpX + dpZ * dpZ;
+    if (d2 > lookAhead * lookAhead) continue;
+
+    const otherSit = other.state === 'sit' || !!other.activeSeat;
+    const effMin = otherSit ? 0.52 : minCenterDist;
+    const d = Math.sqrt(d2);
+
+    // 1. Soft physical personal-space separation (anti-overlap, damped to prevent jitter)
+    if (d < effMin) {
+      if (d > 0.01) {
+        const pen = effMin - d;
+        const gain = otherSit ? 0.82 : 0.56;
+        pushX -= (dpX / d) * pen * gain;
+        pushZ -= (dpZ / d) * pen * gain;
+      } else {
+        const tie = String(selfId) < String(other.id) ? -1 : 1;
+        pushX += tie * 0.22;
+      }
+    }
+
+    const oVx = other.velX || 0;
+    const oVz = other.velZ || 0;
+    const oSpd = Math.hypot(oVx, oVz);
+
+    // 2. Stationary standing actor: politely step aside when a mover approaches our personal path
+    if (!isMoving) {
+      if (!otherSit && oSpd > 0.22 && d < 1.65 && d > 0.05) {
+        // Vector from mover -> self is (-dpX, -dpZ)
+        const relMoveDot = (-dpX * oVx - dpZ * oVz) / oSpd;
+        if (relMoveDot > 0.05 && relMoveDot < 1.55) {
+          const oDirX = oVx / oSpd;
+          const oDirZ = oVz / oSpd;
+          // Closest approach lateral offset of self relative to mover's line
+          const crossM = (-dpX) * oDirZ - (-dpZ) * oDirX; // >0 means self is to mover's right
+          const sideSign = crossM >= 0 ? -1 : 1; // step further away from mover's centerline
+          const perpX = -oDirZ * sideSign;
+          const perpZ = oDirX * sideSign;
+          const distToLine = Math.abs(crossM);
+          if (distToLine < 0.78) {
+            const yieldAmt = (0.78 - distToLine) * 0.26 * Math.max(0.25, 1.0 - relMoveDot / 1.65);
+            pushX += perpX * yieldAmt;
+            pushZ += perpZ * yieldAmt;
+          }
+        }
+      }
+      continue;
+    }
+
+    // 3. Moving actor: Predictive Time-To-Collision (TTC / ORCA-inspired CPA steering)
+    const rvX = prefVx - oVx;
+    const rvZ = prefVz - oVz;
+    const rv2 = rvX * rvX + rvZ * rvZ;
+    const avoidR = otherSit ? 0.56 : (other.controlledByPlayer ? 1.02 : 0.88);
+
+    if (rv2 > 0.008) {
+      const tCpa = Math.max(0, Math.min(timeHorizon, (dpX * rvX + dpZ * rvZ) / rv2));
+      const cpaX = dpX - rvX * tCpa;
+      const cpaZ = dpZ - rvZ * tCpa;
+      const cpaDist = Math.hypot(cpaX, cpaZ);
+
+      if (cpaDist < avoidR) {
+        const timeFactor = Math.pow(1.0 - tCpa / timeHorizon, 1.15);
+        const spaceFactor = 1.0 - (cpaDist / avoidR) * 0.55;
+        const playerBoost = other.controlledByPlayer ? 1.55 : 1.0;
+        const urgency = timeFactor * spaceFactor * playerBoost * steerWeight;
+
+        // Lateral projection of CPA onto our right axis:
+        // latDot > 0 => other will be on our RIGHT, so steer LEFT (-right)
+        // latDot < 0 => other will be on our LEFT, so steer RIGHT (+right)
+        // |latDot| < 0.16 (dead head-on): apply keep-right social convention (+right) so both pass left-to-left!
+        const latDot = cpaX * rightX + cpaZ * rightZ;
+        let sideSign = 1; // +1 = step to our right
+        if (Math.abs(latDot) >= 0.16) {
+          sideSign = latDot > 0 ? -1 : 1;
+        }
+
+        // Smoothly steer laterally + slight away-push from predicted collision point
+        const steerLat = (0.92 + (cpaDist < 0.25 ? 0.45 : 0.0)) * urgency;
+        steerX += rightX * sideSign * steerLat;
+        steerZ += rightZ * sideSign * steerLat;
+
+        if (cpaDist > 0.04) {
+          steerX -= (cpaX / cpaDist) * urgency * 0.28;
+          steerZ -= (cpaZ / cpaDist) * urgency * 0.28;
+        }
+
+        // Natural human speed modulation when someone crosses tightly in front or blocks the corridor
+        if (d > 0.01) {
+          const dirDot = (dpX * fwdX + dpZ * fwdZ) / d;
+          if (dirDot > 0.45 && tCpa < 1.35) {
+            // Yield more when other is player, seated, stationary, or higher priority in head-on pinch
+            const oncoming = (oVx * fwdX + oVz * fwdZ) < -0.25;
+            const mustYield = other.controlledByPlayer || otherSit || !oncoming || (String(selfId) > String(other.id));
+            const minSc = d < 0.92 ? (mustYield ? 0.22 : 0.55) : (mustYield ? 0.48 : 0.72);
+            const targetSc = minSc + (1.0 - minSc) * Math.min(1.0, (tCpa / 1.35) * 0.65 + (cpaDist / avoidR) * 0.35);
+            if (targetSc < speedScale) speedScale = targetSc;
+          }
+        }
+      }
+    }
+
+    // Fallback immediate proximity repulsion if another actor is right in our forward cone
+    if (d > 0.02 && d < 1.45) {
+      const toOtherX = dpX / d;
+      const toOtherZ = dpZ / d;
+      const dotFwd = fwdX * toOtherX + fwdZ * toOtherZ;
+      if (dotFwd > 0.30) {
+        const lat = toOtherX * rightX + toOtherZ * rightZ;
+        const sideSign = Math.abs(lat) >= 0.14 ? (lat > 0 ? -1 : 1) : 1;
+        const proxU = Math.pow(1.0 - d / 1.45, 1.3) * (other.controlledByPlayer ? 1.45 : 0.95) * steerWeight;
+        steerX += rightX * sideSign * proxU - toOtherX * proxU * 0.32;
+        steerZ += rightZ * sideSign * proxU - toOtherZ * proxU * 0.32;
       }
     }
 
@@ -1129,17 +1364,22 @@ export function resolveActorAvoidance(selfX, selfZ, desiredVx, desiredVz, selfId
   }
 
   const pushLen = Math.hypot(pushX, pushZ);
-  if (pushLen > 0.42) {
-    pushX = (pushX / pushLen) * 0.42;
-    pushZ = (pushZ / pushLen) * 0.42;
+  if (pushLen > 0.28) {
+    pushX = (pushX / pushLen) * 0.28;
+    pushZ = (pushZ / pushLen) * 0.28;
   }
 
+  let vx = steerX;
+  let vz = steerZ;
   const vLen = Math.hypot(vx, vz);
   if (vLen > 0.001 && isMoving) {
     vx /= vLen;
     vz /= vLen;
+  } else {
+    vx = desiredVx;
+    vz = desiredVz;
   }
-  return { vx, vz, pushX, pushZ, yieldTargets };
+  return { vx, vz, pushX, pushZ, speedScale, goalBlocked, yieldTargets };
 }
 
 export function smoothWaypoints(points, era = 'modern', ignoreGateLock = true) {
@@ -1248,9 +1488,11 @@ export function findSparsePath(sx, sz, gx, gz, era = 'modern', { ignoreGateLock 
   const directDist = Math.hypot(gx - sx, gz - sz);
   const startSp = getSpaceAt(sx, sz, era);
   const goalSp = getSpaceAt(gx, gz, era);
-  if (directDist < 6.5 && startSp && goalSp && startSp.id === goalSp.id && startSp.id !== 'mod_panchi' && startSp.id !== 'anc_panchi') {
+  if (directDist < 9.0 && startSp && goalSp && startSp.id === goalSp.id && startSp.id !== 'mod_panchi' && startSp.id !== 'anc_panchi') {
     const clamped = resolveWalkCollision(gx, gz, era, ignoreGateLock);
-    return [clamped];
+    if (isSegmentClear(sx, sz, clamped.x, clamped.z, era, ignoreGateLock)) {
+      return [clamped];
+    }
   }
 
   function nearestNode(px, pz) {

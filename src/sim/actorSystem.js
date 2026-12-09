@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { assetUrl, yieldToMain } from '../scene/quality.js';
+import { assetUrl, yieldToMain, loadWithRetry, mapWithConcurrency } from '../scene/quality.js';
 import { enhanceModelMaterials, getContactShadowTexture } from '../materials/pbrMaterials.js';
 import {
   INTERACTIVE_SEATS,
@@ -10,6 +10,9 @@ import {
   EBIKE_PARKING_SLOTS,
   CALISTHENICS_FORMATION,
   FLAG_RAISING_FORMATION,
+  BASKETBALL_COURTS,
+  getTrackLanePerimeter,
+  sampleTrackLane,
   findSparsePath,
   smoothWaypoints,
   resolveWalkCollision,
@@ -58,9 +61,9 @@ function tintAtlasTilePreserveWeave(ctx, x0, y0, size, hexColor) {
 }
 
 /**
- * Generates a cached 1-material 512x512 character atlas variant (preserving 1 Draw Call + shared Cycles aoMap!)
- * - Primary garment cell: Canvas (256, 0, 128, 128)
- * - Pants/skirt cell:     Canvas (384, 0, 128, 128)
+ * Generates a cached 1-material character atlas variant (supports 512x512 or 1024x1024 HD WebP, 1 Draw Call!)
+ * - Primary garment cell: Top-right quadrant 1 (x = 0.50*W, y = 0, size = 0.25*W)
+ * - Pants/trousers cell:  Top-right quadrant 2 (x = 0.75*W, y = 0, size = 0.25*W)
  */
 function getAtlasVariantMaterial(sourceMat, { primaryHex, pantsHex } = {}) {
   if (primaryHex === undefined && pantsHex === undefined) return sourceMat;
@@ -71,17 +74,20 @@ function getAtlasVariantMaterial(sourceMat, { primaryHex, pantsHex } = {}) {
   const baseTex = sourceMat.map;
   const baseImg = baseTex?.image;
   if (baseImg) {
+    const w = baseImg.width || 1024;
+    const h = baseImg.height || 1024;
+    const cell = Math.round(w * 0.25);
     const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
+    canvas.width = w;
+    canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.drawImage(baseImg, 0, 0, 512, 512);
+    ctx.drawImage(baseImg, 0, 0, w, h);
 
     if (primaryHex !== undefined) {
-      tintAtlasTilePreserveWeave(ctx, 256, 0, 128, primaryHex);
+      tintAtlasTilePreserveWeave(ctx, cell * 2, 0, cell, primaryHex);
     }
     if (pantsHex !== undefined) {
-      tintAtlasTilePreserveWeave(ctx, 384, 0, 128, pantsHex);
+      tintAtlasTilePreserveWeave(ctx, cell * 3, 0, cell, pantsHex);
     }
 
     const tex = new THREE.CanvasTexture(canvas);
@@ -185,16 +191,33 @@ function buildRigInstance(proto, { primaryHex, pantsHex } = {}) {
     currentActionName = name;
   }
 
-  const headBone = model.getObjectByName('Head');
-  const spineBone = model.getObjectByName('Spine');
+  model.updateMatrixWorld(true);
+  const headBone = model.getObjectByName('Head') || model.getObjectByName('head');
+  const spineBone = model.getObjectByName('Spine') || model.getObjectByName('spine_02');
+  const tmpQuat = new THREE.Quaternion();
+  const rootQuat = model.getWorldQuaternion(new THREE.Quaternion());
+  const headLocalUp = new THREE.Vector3(0, 1, 0);
+  if (headBone) {
+    headBone.getWorldQuaternion(tmpQuat).premultiply(rootQuat.clone().invert());
+    headLocalUp.applyQuaternion(tmpQuat.invert()).normalize();
+  }
+  const spineLocalFwd = new THREE.Vector3(0, 0, 1);
+  if (spineBone) {
+    spineBone.getWorldQuaternion(tmpQuat).premultiply(rootQuat.clone().invert());
+    spineLocalFwd.applyQuaternion(tmpQuat.invert()).normalize();
+  }
   return {
     root,
     model,
+    lod0Mesh,
+    lod1Mesh,
     contactShadow,
     mixer,
     actions,
     headBone,
     spineBone,
+    headLocalUp,
+    spineLocalFwd,
     playAction,
     setLodLevel,
     getLodLevel: () => activeLod,
@@ -301,12 +324,75 @@ export async function createActorSystem(scene, initialEra = 'modern') {
   const MODERN_UMBRELLA_COLORS = [0x3b82b8, 0xd45a4e, 0x3b8c75, 0xe0a838, 0x62549a, 0x4b5563];
   const ANCIENT_UMBRELLA_COLOR = 0xd9b372;
 
+  // 4 Interactive 3D Basketballs (one per regulation court on the West Sports Field, recess mini-theater)
+  function createBasketballTexture() {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas');
+    c.width = 128;
+    c.height = 64;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#d45e24';
+    ctx.fillRect(0, 0, 128, 64);
+    ctx.fillStyle = 'rgba(130,45,12,0.22)';
+    for (let y = 0; y < 64; y += 3) {
+      for (let x = (y % 6 === 0 ? 0 : 1); x < 128; x += 3) {
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.strokeStyle = '#201b18';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 32);
+    ctx.lineTo(128, 32);
+    ctx.moveTo(32, 0);
+    ctx.lineTo(32, 64);
+    ctx.moveTo(96, 0);
+    ctx.lineTo(96, 64);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(64, 32, 22, 0, Math.PI * 2);
+    ctx.stroke();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }
+  const bballGeo = new THREE.SphereGeometry(0.125, 14, 10);
+  const bballMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    map: createBasketballTexture(),
+    roughness: 0.62,
+    metalness: 0.02,
+  });
+  const basketballGames = BASKETBALL_COURTS.map((court, ci) => {
+    const mesh = new THREE.Mesh(bballGeo, bballMat);
+    mesh.position.set(court.cx, 0.145, court.cz);
+    mesh.visible = false;
+    eraGroups.modern.add(mesh);
+    return {
+      index: ci,
+      court,
+      mesh,
+      phase: 'dribble', // dribble -> pass -> shoot -> rebound
+      timer: (ci * 0.73) % 2.4,
+      dur: 2.3 + (ci % 2) * 0.45,
+      attackNorth: ci % 2 === 0,
+      side: ci % 2 === 0 ? 1 : -1,
+      handlerSlot: 0,
+      wingSlot: 1,
+      defenderSlot: 2,
+      startPos: new THREE.Vector3(court.cx, 1.0, court.cz),
+      endPos: new THREE.Vector3(court.cx, 1.0, court.cz),
+      bounceX: court.cx,
+      bounceZ: court.cz,
+    };
+  });
+
   const actors = []; // Unified list of all modern & ancient actors
   const interactableMeshes = [];
 
   async function loadProto(key, file) {
     if (protos[key]) return protos[key];
-    const gltf = await loader.loadAsync(assetUrl(`models/${file}`));
+    const gltf = await loadWithRetry(() => loader.loadAsync(assetUrl(`models/${file}`)));
     protos[key] = {
       scene: enhanceModelMaterials(gltf.scene, { isCharacter: true }),
       animations: gltf.animations || [],
@@ -319,22 +405,22 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     if (eraSpawning[era]) return eraSpawning[era];
     eraSpawning[era] = (async () => {
       if (era === 'modern') {
-        await Promise.all([
-          loadProto('modern_teacher_m', 'char_modern_teacher_m.glb'),
-          loadProto('modern_teacher_f', 'char_modern_teacher_f.glb'),
-          loadProto('modern_student_m', 'char_modern_student_m.glb'),
-          loadProto('modern_student_f', 'char_modern_student_f.glb'),
-          loadProto('modern_parent_m', 'char_modern_parent_m.glb'),
-          loadProto('modern_parent_f', 'char_modern_parent_f.glb'),
-          loadProto('modern_guard', 'char_modern_guard.glb'),
-        ]);
+        await mapWithConcurrency([
+          ['modern_teacher_m', 'char_modern_teacher_m.glb'],
+          ['modern_teacher_f', 'char_modern_teacher_f.glb'],
+          ['modern_student_m', 'char_modern_student_m.glb'],
+          ['modern_student_f', 'char_modern_student_f.glb'],
+          ['modern_parent_m', 'char_modern_parent_m.glb'],
+          ['modern_parent_f', 'char_modern_parent_f.glb'],
+          ['modern_guard', 'char_modern_guard.glb'],
+        ], 3, ([k, f]) => loadProto(k, f));
         if (allowYield) await yieldToMain();
         await spawnModernRoster(allowYield);
       } else {
-        await Promise.all([
-          loadProto('ancient_teacher', 'char_ming_teacher.glb'),
-          loadProto('ancient_student', 'char_ming_student.glb'),
-        ]);
+        await mapWithConcurrency([
+          ['ancient_teacher', 'char_ming_teacher.glb'],
+          ['ancient_student', 'char_ming_student.glb'],
+        ], 2, ([k, f]) => loadProto(k, f));
         if (allowYield) await yieldToMain();
         await spawnAncientRoster(allowYield);
       }
@@ -354,6 +440,23 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     actor.velZ = 0;
     actor.headYaw = 0;
     actor.yieldAngle = 0;
+    actor.blinkTimer = 1.8 + ((actors.length * 1.37) % 3.6);
+    actor.blinkProgress = 0;
+    actor.bestGoalDist = Infinity;
+    actor.noProgressTime = 0;
+    actor.stuckTime = 0;
+    actor.jogActive = false;
+    actor.jogOnTrack = false;
+    actor.jogPending = false;
+    actor.trackLane = 0.65;
+    actor.curTrackLane = 0.65;
+    actor.trackArc = 0;
+    actor.trackSpeed = 2.6;
+    actor.basketballCourt = null;
+    actor.basketballSlot = -1;
+    actor.strollZone = null;
+    actor.strollTimer = 0;
+    actor.socialTalkTimer = 3.0 + (actors.length % 5) * 1.3;
     actor.umbrellaColor = MODERN_UMBRELLA_COLORS[actors.length % MODERN_UMBRELLA_COLORS.length];
     const meta = {
       actorId: actor.id,
@@ -739,6 +842,15 @@ export async function createActorSystem(scene, initialEra = 'modern') {
     actor.targetSeat = seat || null;
     actor.isJogging = !!jog;
     actor.jogActive = false;
+    actor.jogOnTrack = false;
+    actor.jogPending = false;
+    actor.basketballCourt = null;
+    actor.basketballSlot = -1;
+    actor.strollZone = null;
+    actor.strollTimer = 0;
+    actor.bestGoalDist = Infinity;
+    actor.noProgressTime = 0;
+    actor.stuckTime = 0;
 
     const safe = resolveWalkCollision(tx, tz, actor.era, true, { exemptSeatId: seat?.id || null });
     if (instant) {
@@ -757,6 +869,29 @@ export async function createActorSystem(scene, initialEra = 'modern') {
       actor.state = jog ? 'jogging' : 'walking';
       actor.rig.contactShadow.visible = true;
     }
+  }
+
+  function assignTrackRunner(actor, runnerIdx, totalRunners, snapThis, text) {
+    const laneChoices = [0.65, 1.85, 3.05, 4.25];
+    const laneIdx = laneChoices[runnerIdx % laneChoices.length];
+    const perim = getTrackLanePerimeter(laneIdx);
+    const startArc = ((runnerIdx / Math.max(1, totalRunners)) * perim + (runnerIdx % 2) * 3.1) % perim;
+    const pt = sampleTrackLane(startArc, laneIdx);
+    assignActorTarget(actor, pt.x, pt.z, {
+      action: 'Jog',
+      yaw: pt.yaw,
+      text,
+      instant: snapThis,
+      jog: true,
+    });
+    actor.trackLane = laneIdx;
+    actor.curTrackLane = laneIdx;
+    actor.trackArc = startArc;
+    actor.trackSpeed = 2.45 + (runnerIdx % 4) * 0.16;
+    actor.jogActive = true;
+    actor.jogLoop = runnerIdx;
+    actor.jogOnTrack = snapThis;
+    actor.jogPending = !snapThis;
   }
 
   function applyScheduleEvent(snap, { instant = false, onlyEra = null } = {}) {
@@ -975,22 +1110,15 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           }
         } else if (ev === 'winter_run') {
           if (idx < 18) {
-            const a = (idx / 18) * Math.PI * 2;
-            const rx = 16.5 + (idx % 2) * 1.4;
-            const rz = 34.0 + (idx % 2) * 1.4;
-            assignActorTarget(actor, -46.5 + Math.cos(a) * rx, -34.0 + Math.sin(a) * rz, {
-              action: 'Jog',
-              yaw: a + Math.PI / 2,
-              text: '冬季阳光跑 · 200m红跑道耐力长跑',
-              instant: snapThis,
-              jog: true,
-            });
-            actor.jogActive = true;
-            actor.jogLoop = idx;
-            actor.jogPhase = idx / 18;
+            assignTrackRunner(actor, idx, 18, snapThis, '冬季阳光跑 · 200m红跑道耐力长跑');
           } else {
             const k = idx - 18;
-            assignActorTarget(actor, -54.0 + (k % 4) * 4.5, -26.0 + Math.floor(k / 4) * 4.0, {
+            const c = BASKETBALL_COURTS[k % 4];
+            const col = Math.floor(k / 4) % 3;
+            const row = Math.floor(k / 12);
+            const wx = c.cx - 2.6 + col * 2.6;
+            const wz = c.cz - 2.4 + row * 4.8;
+            assignActorTarget(actor, wx, wz, {
               action: 'Calisthenics',
               yaw: -Math.PI / 2,
               text: '篮球场内场热身拉伸操',
@@ -1064,27 +1192,35 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           });
         } else if (ev === 'recess') {
           if (idx < 8) {
-            const a = (idx / 8) * Math.PI * 2;
-            const rx = 16.5;
-            const rz = 34.5;
-            assignActorTarget(actor, -46.5 + Math.cos(a) * rx, -34.0 + Math.sin(a) * rz, { action: 'Jog', yaw: a + Math.PI / 2, text: '西侧200m红跑道大课间慢跑', instant: snapThis, jog: true });
-            actor.jogActive = true;
-            actor.jogLoop = idx;
-            actor.jogPhase = idx / 8;
-          } else if (idx < 16) {
-            // Distributed across all 4 regulation outdoor basketball courts (2x2 grid)!
+            assignTrackRunner(actor, idx, 8, snapThis, '西侧200m红跑道大课间慢跑');
+          } else if (idx < 20) {
+            // 12 players across all 4 regulation outdoor basketball courts (3 per court: handler, wing, defender)!
             const k = idx - 8;
-            const courtCenters = [[-52.6, -46.9], [-40.4, -46.9], [-52.6, -21.1], [-40.4, -21.1]];
-            const [cx, cz] = courtCenters[k % 4];
-            const bx = cx + (k < 4 ? -2.2 : 2.2);
-            const bz = cz + (k < 4 ? -3.0 : 3.0);
-            assignActorTarget(actor, bx, bz, { action: 'Idle', yaw: k < 4 ? 0.4 : -2.6, text: '西侧四连片篮球场分组对抗', instant: snapThis });
-          } else if (idx < 26) {
-            const k = idx - 16;
+            const courtIdx = k % 4;
+            const slot = Math.floor(k / 4); // 0=handler, 1=wing, 2=defender
+            const court = BASKETBALL_COURTS[courtIdx];
+            const offsets = [
+              [-1.4, 2.2],
+              [2.6, -1.8],
+              [0.0, -3.6],
+            ];
+            const [ox, oz] = offsets[slot];
+            const bx = court.cx + ox;
+            const bz = court.cz + oz;
+            assignActorTarget(actor, bx, bz, {
+              action: 'Idle',
+              yaw: Math.atan2(court.cx - bx, court.cz - bz),
+              text: '西侧四连片篮球场分组对抗',
+              instant: snapThis,
+            });
+            actor.basketballCourt = courtIdx;
+            actor.basketballSlot = slot;
+          } else if (idx < 28) {
+            const k = idx - 20;
             const col = k % 4;
             const row = Math.floor(k / 4);
             const yx = -4.2 + col * 2.8;
-            const yz = -9.2 + row * 1.35;
+            const yz = -9.2 + row * 1.45;
             assignActorTarget(actor, yx, yz, {
               action: k % 3 === 0 ? 'RaiseHand' : 'Idle',
               yaw: Math.atan2(-yx, -13.2 - yz),
@@ -1092,10 +1228,31 @@ export async function createActorSystem(scene, initialEra = 'modern') {
               instant: snapThis,
             });
           } else {
-            const isNorthPlaza = idx % 2 === 0;
-            const gx = isNorthPlaza ? (-12.0 + (idx % 5) * 6.0) : ((idx % 2 === 0 ? -14.5 : 14.5) + ((idx % 4) - 1.5) * 1.4);
-            const gz = isNorthPlaza ? (-60.0 - (idx % 3) * 5.0) : (28.0 - (idx % 6) * 5.2);
-            assignActorTarget(actor, gx, gz, { action: 'Talk', yaw: idx * 0.9, text: isNorthPlaza ? '殿后52m开阔广场课间交流' : '银杏庭院课间交流', instant: snapThis });
+            // Paired social clusters in Courtyard & North Plaza + periodic scenic strolling
+            const k = idx - 28;
+            const pairIdx = Math.floor(k / 2);
+            const isPartnerB = k % 2 === 1;
+            const isNorthPlaza = pairIdx % 2 === 0;
+            const anchorX = isNorthPlaza
+              ? (-10.0 + (pairIdx % 4) * 6.5)
+              : (pairIdx % 4 === 1 ? -14.2 : 14.2);
+            const anchorZ = isNorthPlaza
+              ? (-60.5 - Math.floor(pairIdx / 4) * 5.4)
+              : (26.5 - (pairIdx % 4) * 6.4);
+            const sep = 0.72;
+            const gx = anchorX + (isPartnerB ? sep : -sep);
+            const gz = anchorZ + (isPartnerB ? 0.18 : -0.18);
+            const yaw = Math.atan2(anchorX - gx, anchorZ - gz);
+            assignActorTarget(actor, gx, gz, {
+              action: isPartnerB ? 'Idle' : 'Talk',
+              yaw,
+              text: isNorthPlaza ? '殿后52m开阔广场课间交流' : '银杏庭院课间结伴交流',
+              instant: snapThis,
+            });
+            if (k % 4 === 0) {
+              actor.strollZone = isNorthPlaza ? 'north_plaza' : 'courtyard';
+              actor.strollTimer = 14.0 + (k % 5) * 3.5;
+            }
           }
         } else if (ev === 'night_quiet') {
           if (idx < 4 && mySeat && mySeat.room === 'library') {
@@ -1432,6 +1589,196 @@ export async function createActorSystem(scene, initialEra = 'modern') {
 
       const controlled = controlledActorId ? actors.find((x) => x.id === controlledActorId) : null;
       const evId = lastEventSnap?.eventId;
+      const safeDt = Math.max(0.004, dt);
+
+      // 0. Update 4-court 3D Basketball Scrimmage mini-theater (modern recess only!)
+      const bballActiveIds = new Set();
+      const showBasketball = currentEra === 'modern' && evId === 'recess';
+      for (let ci = 0; ci < basketballGames.length; ci++) {
+        const g = basketballGames[ci];
+        g.mesh.visible = showBasketball;
+        if (!showBasketball) continue;
+
+        const court = g.court;
+        const slots = [null, null, null];
+        for (let j = 0; j < activeList.length; j++) {
+          const p = activeList[j];
+          if (p.basketballCourt === ci && p.basketballSlot >= 0 && p.basketballSlot < 3 && p.path.length === 0) {
+            slots[p.basketballSlot] = p;
+          }
+        }
+        const ready = slots.filter(Boolean);
+        if (ready.length < 2) {
+          g.mesh.position.set(court.cx, 0.145, court.cz);
+          continue;
+        }
+        for (const p of ready) bballActiveIds.add(p.id);
+
+        const handler = slots[g.handlerSlot] || ready[0];
+        const wing = slots[g.wingSlot] || ready[1] || handler;
+        const defender = slots[g.defenderSlot] || ready[2] || wing;
+        const hoop = g.attackNorth ? court.hoopN : court.hoopS;
+        const dirZ = g.attackNorth ? -1 : 1;
+        const rimX = hoop.x;
+        const rimZ = hoop.z + (g.attackNorth ? 0.42 : -0.42);
+
+        const moveBballPlayer = (p, tx, tz, faceX, faceZ, maxSpd, isShooting = false) => {
+          if (!p) return;
+          const pp = p.rig.root.position;
+          const clampedX = THREE.MathUtils.clamp(tx, court.minX + 0.65, court.maxX - 0.65);
+          const clampedZ = THREE.MathUtils.clamp(tz, court.minZ + 1.45, court.maxZ - 1.45);
+          const ddx = clampedX - pp.x;
+          const ddz = clampedZ - pp.z;
+          const ddist = Math.hypot(ddx, ddz);
+          const prevX = pp.x;
+          const prevZ = pp.z;
+          if (ddist > 0.14 && !isShooting) {
+            const spd = Math.min(maxSpd, ddist * 2.4);
+            const av = resolveActorAvoidance(pp.x, pp.z, ddx / ddist, ddz / ddist, p.id, collidablePool, {
+              minDist: 0.70,
+              lookAhead: 2.2,
+              selfSpeed: spd,
+              goalX: clampedX,
+              goalZ: clampedZ,
+            });
+            const stepX = pp.x + av.vx * spd * av.speedScale * dt + av.pushX * 0.35;
+            const stepZ = pp.z + av.vz * spd * av.speedScale * dt + av.pushZ * 0.35;
+            const nx = resolveWalkCollision(stepX, stepZ, 'modern', true);
+            pp.set(nx.x, sampleGroundFast(nx.x, nx.z, 'modern').y, nx.z);
+          }
+          const stepDist = Math.hypot(pp.x - prevX, pp.z - prevZ);
+          const actSpd = stepDist / safeDt;
+          p.velX = (pp.x - prevX) / safeDt;
+          p.velZ = (pp.z - prevZ) / safeDt;
+          let targetYaw = Math.atan2(faceX - pp.x, faceZ - pp.z);
+          if (actSpd > 0.45 && !isShooting) {
+            const moveYaw = Math.atan2(pp.x - prevX, pp.z - prevZ);
+            // Blend facing smoothly so defender can sidestep toward ball while movers face travel direction
+            targetYaw = p === defender ? targetYaw : moveYaw;
+          }
+          const dy = Math.atan2(Math.sin(targetYaw - p.rig.root.rotation.y), Math.cos(targetYaw - p.rig.root.rotation.y));
+          const maxTurn = 6.2 * dt;
+          p.rig.root.rotation.y += THREE.MathUtils.clamp(dy, -maxTurn, maxTurn);
+          if (isShooting) {
+            p.rig.playAction('RaiseHand', { timeScale: 1.25, fade: 0.14 });
+          } else if (actSpd > 1.35) {
+            p.rig.playAction('Jog', { timeScale: THREE.MathUtils.clamp(actSpd / 2.25, 0.78, 1.35), fade: 0.16 });
+          } else if (actSpd > 0.22) {
+            p.rig.playAction('Walk', { timeScale: THREE.MathUtils.clamp(actSpd / 1.18, 0.72, 1.35), fade: 0.16 });
+          } else {
+            p.rig.playAction('Idle', { fade: 0.18 });
+          }
+        };
+
+        g.timer += dt;
+        const tNorm = Math.min(1, g.timer / Math.max(0.2, g.dur));
+
+        if (g.phase === 'dribble') {
+          const hTargetX = court.cx + g.side * 1.65;
+          const hTargetZ = court.cz + dirZ * 4.2;
+          const wTargetX = court.cx - g.side * 2.95;
+          const wTargetZ = court.cz + dirZ * 5.0;
+          moveBballPlayer(handler, hTargetX, hTargetZ, rimX, rimZ, 2.05, false);
+          moveBballPlayer(wing, wTargetX, wTargetZ, handler.rig.root.position.x, handler.rig.root.position.z, 1.85, false);
+          const hp = handler.rig.root.position;
+          const dTargetX = THREE.MathUtils.lerp(hp.x, rimX, 0.36);
+          const dTargetZ = THREE.MathUtils.lerp(hp.z, rimZ, 0.36);
+          moveBballPlayer(defender, dTargetX, dTargetZ, hp.x, hp.z, 1.75, false);
+
+          const hy = handler.rig.root.rotation.y;
+          const dribbleBounce = Math.abs(Math.sin(elapsed * 7.4 + ci * 1.7));
+          g.mesh.position.set(
+            hp.x + Math.sin(hy) * 0.34 - Math.cos(hy) * 0.24,
+            hp.y + 0.13 + dribbleBounce * 0.82,
+            hp.z + Math.cos(hy) * 0.34 + Math.sin(hy) * 0.24
+          );
+          g.mesh.rotation.x += dt * 5.5;
+
+          if (g.timer >= g.dur) {
+            g.timer = 0;
+            const doPass = wing !== handler && ((Math.floor(elapsed) + ci) % 3 !== 0);
+            if (doPass) {
+              g.phase = 'pass';
+              g.dur = 0.56;
+              g.startPos.copy(g.mesh.position);
+              g.endPos.set(wing.rig.root.position.x, wing.rig.root.position.y + 1.08, wing.rig.root.position.z);
+            } else {
+              g.phase = 'shoot';
+              g.dur = 1.02;
+              g.startPos.set(hp.x, hp.y + 1.68, hp.z);
+              g.endPos.set(rimX, 3.05, rimZ);
+            }
+          }
+        } else if (g.phase === 'pass') {
+          const hp = handler.rig.root.position;
+          const wp = wing.rig.root.position;
+          moveBballPlayer(handler, hp.x, hp.z, wp.x, wp.z, 0.4, false);
+          moveBballPlayer(wing, wp.x, wp.z, hp.x, hp.z, 0.8, false);
+          moveBballPlayer(defender, THREE.MathUtils.lerp(wp.x, rimX, 0.42), THREE.MathUtils.lerp(wp.z, rimZ, 0.42), wp.x, wp.z, 2.0, false);
+
+          g.endPos.set(wp.x, wp.y + 1.06, wp.z);
+          g.mesh.position.lerpVectors(g.startPos, g.endPos, tNorm);
+          g.mesh.position.y += Math.sin(tNorm * Math.PI) * 0.65;
+          g.mesh.rotation.z += dt * 7.0;
+
+          if (g.timer >= g.dur) {
+            const oldHandler = g.handlerSlot;
+            g.handlerSlot = g.wingSlot;
+            g.wingSlot = oldHandler;
+            const shooter = slots[g.handlerSlot] || wing;
+            g.phase = 'shoot';
+            g.timer = 0;
+            g.dur = 1.05;
+            g.startPos.set(shooter.rig.root.position.x, shooter.rig.root.position.y + 1.68, shooter.rig.root.position.z);
+            g.endPos.set(rimX, 3.05, rimZ);
+          }
+        } else if (g.phase === 'shoot') {
+          const hp = handler.rig.root.position;
+          moveBballPlayer(handler, hp.x, hp.z, rimX, rimZ, 0.2, tNorm < 0.55);
+          moveBballPlayer(wing, court.cx - g.side * 1.9, court.cz + dirZ * 6.8, rimX, rimZ, 1.5, false);
+          moveBballPlayer(defender, court.cx + g.side * 0.9, court.cz + dirZ * 7.2, rimX, rimZ, 1.7, false);
+
+          g.mesh.position.lerpVectors(g.startPos, g.endPos, tNorm);
+          g.mesh.position.y += Math.sin(tNorm * Math.PI) * 1.75;
+          g.mesh.rotation.x -= dt * 8.5;
+
+          if (g.timer >= g.dur) {
+            g.phase = 'rebound';
+            g.timer = 0;
+            g.dur = 1.48;
+            g.startPos.set(rimX, 3.02, rimZ);
+            const rAngle = ((ci * 1.9 + elapsed * 0.7) % 1.4) - 0.7;
+            g.bounceX = THREE.MathUtils.clamp(rimX + Math.sin(rAngle) * 2.1, court.minX + 1.2, court.maxX - 1.2);
+            g.bounceZ = THREE.MathUtils.clamp(rimZ - dirZ * (1.8 + Math.abs(Math.cos(rAngle)) * 1.2), court.minZ + 1.8, court.maxZ - 1.8);
+          }
+        } else {
+          // rebound: ball drops cleanly through net/rim & bounces while rebounder jogs in to collect
+          moveBballPlayer(defender, g.bounceX, g.bounceZ, g.bounceX, g.bounceZ, 2.35, false);
+          moveBballPlayer(handler, court.cx + g.side * 2.4, court.cz + dirZ * 1.4, g.bounceX, g.bounceZ, 1.5, false);
+          moveBballPlayer(wing, court.cx - g.side * 2.4, court.cz - dirZ * 1.2, g.bounceX, g.bounceZ, 1.5, false);
+
+          const bx = THREE.MathUtils.lerp(g.startPos.x, g.bounceX, Math.min(1, tNorm * 1.25));
+          const bz = THREE.MathUtils.lerp(g.startPos.z, g.bounceZ, Math.min(1, tNorm * 1.25));
+          const dropY = tNorm < 0.32
+            ? THREE.MathUtils.lerp(3.02, 0.14, tNorm / 0.32)
+            : 0.14 + Math.abs(Math.sin((tNorm - 0.32) * Math.PI * 2.6)) * (1.0 - tNorm) * 1.15;
+          g.mesh.position.set(bx, dropY, bz);
+          g.mesh.rotation.x += dt * 4.0;
+
+          if (g.timer >= g.dur) {
+            // Rotate roles & occasionally switch attack basket for dynamic court flow
+            const prevH = g.handlerSlot;
+            g.handlerSlot = g.defenderSlot;
+            g.defenderSlot = g.wingSlot;
+            g.wingSlot = prevH;
+            g.attackNorth = !g.attackNorth;
+            g.side = -g.side;
+            g.phase = 'dribble';
+            g.timer = 0;
+            g.dur = 2.2 + ((ci + Math.floor(elapsed)) % 3) * 0.4;
+          }
+        }
+      }
 
       // 1. Update movement, steering, obstacle & human avoidance, and natural kinematics
       for (let i = 0; i < activeList.length; i++) {
@@ -1439,88 +1786,195 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         const pos = a.rig.root.position;
         let turnLean = 0;
 
-        if (a.jogActive && a.jogLoop !== null && (evId === 'recess' || evId === 'winter_run')) {
-          a.jogPhase += dt * (0.10 + (a.jogLoop % 3) * 0.008);
-          const ang = a.jogPhase * Math.PI * 2;
-          const rx = 16.5 + (a.jogLoop % 2) * 1.4;
-          const rz = 34.5 + (a.jogLoop % 2) * 1.3;
-          const nx = -46.5 + Math.cos(ang) * rx;
-          const nz = -34.0 + Math.sin(ang) * rz;
-          const jdx = nx - pos.x;
-          const jdz = nz - pos.z;
+        if (bballActiveIds.has(a.id)) {
+          // Handled by the 4-court basketball scrimmage theater above
+        } else if (a.jogActive && a.jogOnTrack && (evId === 'recess' || evId === 'winter_run')) {
+          // Exact 200m Stadium track running (arc-length parameterized, zero hoops in path, zero backwards running!)
+          const perim = getTrackLanePerimeter(a.curTrackLane);
+          let desiredLane = a.trackLane;
+          // Overtake slower runners ahead in the same lane smoothly on the outer lane
+          for (let j = 0; j < activeList.length; j++) {
+            const other = activeList[j];
+            if (other === a || !other.jogOnTrack) continue;
+            if (Math.abs((other.curTrackLane ?? other.trackLane) - a.curTrackLane) > 0.85) continue;
+            let ahead = (other.trackArc - a.trackArc) % perim;
+            if (ahead < 0) ahead += perim;
+            if (ahead > 0.1 && ahead < 3.0 && (other.trackSpeed || 2.5) <= a.trackSpeed + 0.05) {
+              desiredLane = Math.min(5.2, a.trackLane + 1.15);
+              break;
+            }
+          }
+          a.curTrackLane = THREE.MathUtils.lerp(a.curTrackLane, desiredLane, Math.min(1, dt * 2.6));
+          const lanePerim = getTrackLanePerimeter(a.curTrackLane);
+          const curPt = sampleTrackLane(a.trackArc, a.curTrackLane);
+          const distFromLane = Math.hypot(pos.x - curPt.x, pos.z - curPt.z);
+          const lookPt = distFromLane > 2.4
+            ? curPt
+            : sampleTrackLane(a.trackArc + 1.85, a.curTrackLane);
+
+          const jdx = lookPt.x - pos.x;
+          const jdz = lookPt.z - pos.z;
           const jdist = Math.hypot(jdx, jdz) || 1;
+          const jSpd = a.trackSpeed || 2.6;
           const jAvoid = resolveActorAvoidance(pos.x, pos.z, jdx / jdist, jdz / jdist, a.id, collidablePool, {
-            minDist: 0.68,
-            lookAhead: 2.0,
+            minDist: 0.72,
+            lookAhead: 3.4,
+            timeHorizon: 2.2,
+            selfSpeed: jSpd,
           });
+
+          const prevX = pos.x;
+          const prevZ = pos.z;
+          const targetVx = jAvoid.vx * jSpd * jAvoid.speedScale;
+          const targetVz = jAvoid.vz * jSpd * jAvoid.speedScale;
+          const blendR = Math.min(1, dt * 7.5);
+          a.velX = THREE.MathUtils.lerp(a.velX || 0, targetVx, blendR);
+          a.velZ = THREE.MathUtils.lerp(a.velZ || 0, targetVz, blendR);
+
           const jNext = resolveWalkCollision(
-            nx + jAvoid.pushX * 0.72,
-            nz + jAvoid.pushZ * 0.72,
+            pos.x + a.velX * dt + jAvoid.pushX * 0.35,
+            pos.z + a.velZ * dt + jAvoid.pushZ * 0.35,
             a.era,
             true
           );
-          const ty = Math.atan2(-Math.sin(ang) * rx, Math.cos(ang) * rz);
           pos.set(jNext.x, sampleGroundFast(jNext.x, jNext.z, a.era).y, jNext.z);
-          a.rig.root.rotation.y = ty;
-          a.velX = 0;
-          a.velZ = 0;
-          a.rig.playAction('Jog', { timeScale: 1.15 });
+
+          const stepX = pos.x - prevX;
+          const stepZ = pos.z - prevZ;
+          const actualStep = Math.hypot(stepX, stepZ);
+          const actualSpd = actualStep / safeDt;
+          a.velX = stepX / safeDt;
+          a.velZ = stepZ / safeDt;
+
+          // Advance trackArc strictly by forward projection along lane tangent so runner never rubber-bands!
+          const forwardProj = Math.max(0, stepX * curPt.tx + stepZ * curPt.tz);
+          if (distFromLane <= 2.4) {
+            a.trackArc = (a.trackArc + Math.max(forwardProj, actualStep * 0.5)) % lanePerim;
+          }
+
+          const desiredYaw = actualSpd >= 0.22 ? Math.atan2(stepX, stepZ) : curPt.yaw;
+          const diff = Math.atan2(Math.sin(desiredYaw - a.rig.root.rotation.y), Math.cos(desiredYaw - a.rig.root.rotation.y));
+          const maxTurn = 5.4 * dt;
+          a.rig.root.rotation.y += THREE.MathUtils.clamp(diff, -maxTurn, maxTurn);
+          turnLean = THREE.MathUtils.clamp(diff * 0.14, -0.09, 0.09);
+
+          if (actualSpd < 0.24) {
+            a.rig.playAction('Idle', { fade: 0.2 });
+          } else {
+            a.rig.playAction('Jog', { timeScale: THREE.MathUtils.clamp(actualSpd / 2.45, 0.72, 1.38), fade: 0.16 });
+          }
         } else if (a.path.length > 0) {
           const tgt = a.path[0];
+          const finalWp = a.path[a.path.length - 1];
           const dx = tgt.x - pos.x;
           const dz = tgt.z - pos.z;
           const dist = Math.hypot(dx, dz);
 
+          if (dist < (a.bestGoalDist ?? Infinity) - 0.08) {
+            a.bestGoalDist = dist;
+            a.noProgressTime = 0;
+          } else {
+            a.noProgressTime = (a.noProgressTime || 0) + dt;
+          }
+
           // Look-ahead blend toward second waypoint for natural arc turns
           let aimX = tgt.x;
           let aimZ = tgt.z;
-          if (a.path.length > 1 && dist < 1.25) {
-            const blend = 1.0 - dist / 1.25;
+          if (a.path.length > 1 && dist < 1.35) {
+            const blend = 1.0 - dist / 1.35;
             aimX = THREE.MathUtils.lerp(tgt.x, a.path[1].x, blend * 0.65);
             aimZ = THREE.MathUtils.lerp(tgt.z, a.path[1].z, blend * 0.65);
           }
 
-          if (dist < 0.36) {
-            a.path.shift();
-            if (a.path.length === 0) {
-              a.velX = 0;
-              a.velZ = 0;
-              a.state = a.goalAction.toLowerCase();
-              a.rig.contactShadow.visible = a.goalAction !== 'Sit';
-              const initClip = a.goalAction === 'Calisthenics' ? 'Calisthenics' : a.goalAction;
-              a.rig.playAction(initClip, { fade: 0.25, startAt: a.goalAction === 'Calisthenics' ? elapsed : null });
+          const finishArrival = () => {
+            a.path = [];
+            a.velX = 0;
+            a.velZ = 0;
+            a.stuckTime = 0;
+            a.noProgressTime = 0;
+            a.bestGoalDist = Infinity;
+            if (a.jogPending && a.jogActive) {
+              a.jogPending = false;
+              a.jogOnTrack = true;
+              a.state = 'jogging';
+              a.rig.playAction('Jog', { fade: 0.18 });
+              return;
             }
+            a.state = a.goalAction.toLowerCase();
+            a.rig.contactShadow.visible = a.goalAction !== 'Sit';
+            const initClip = a.goalAction === 'Calisthenics' ? 'Calisthenics' : a.goalAction;
+            a.rig.playAction(initClip, { fade: 0.25, startAt: a.goalAction === 'Calisthenics' ? elapsed : null });
+          };
+
+          const isFinalWp = a.path.length === 1;
+          if (!isFinalWp && (dist < 0.56 || (dist < 1.15 && a.noProgressTime > 1.0))) {
+            a.path.shift();
+            a.bestGoalDist = Infinity;
+            a.noProgressTime = 0;
+          } else if (isFinalWp && (dist < 0.42 || (dist < 1.32 && a.noProgressTime > 1.25))) {
+            finishArrival();
           } else {
             const adx = aimX - pos.x;
             const adz = aimZ - pos.z;
             const adist = Math.hypot(adx, adz) || 1;
             const desiredVx = adx / adist;
             const desiredVz = adz / adist;
+            const baseSpd = a.isJogging ? 2.55 : a.speed;
 
             const avoid = resolveActorAvoidance(pos.x, pos.z, desiredVx, desiredVz, a.id, collidablePool, {
-              minDist: 0.68,
-              lookAhead: 2.3,
+              minDist: 0.74,
+              lookAhead: 3.6,
+              timeHorizon: 2.5,
+              selfSpeed: baseSpd,
+              goalX: finalWp.x,
+              goalZ: finalWp.z,
             });
 
-            // Smooth velocity inertia + soft deceleration near final waypoint
-            const arrivalEase = a.path.length === 1 && dist < 1.0 ? Math.max(0.45, dist) : 1.0;
-            const targetSpd = (a.isJogging ? 2.55 : a.speed) * arrivalEase;
+            // Anti-orbit arrival: if final destination is already occupied by a standing peer, stop politely beside them!
+            if (isFinalWp && dist < 1.18 && avoid.goalBlocked) {
+              finishArrival();
+              continue;
+            }
+
+            // Smooth velocity inertia + soft deceleration near final waypoint & polite collision yielding
+            const arrivalEase = isFinalWp && dist < 1.05 ? Math.max(0.42, dist / 1.05) : 1.0;
+            const targetSpd = baseSpd * arrivalEase * avoid.speedScale;
             const targetVx = avoid.vx * targetSpd;
             const targetVz = avoid.vz * targetSpd;
-            const accelRate = Math.min(1, dt * 7.5);
+            const accelRate = Math.min(1, dt * 6.8);
             a.velX = THREE.MathUtils.lerp(a.velX || 0, targetVx, accelRate);
             a.velZ = THREE.MathUtils.lerp(a.velZ || 0, targetVz, accelRate);
 
             const prevX = pos.x;
             const prevZ = pos.z;
-            const candX = pos.x + a.velX * dt + avoid.pushX * 0.72;
-            const candZ = pos.z + a.velZ * dt + avoid.pushZ * 0.72;
+            const candX = pos.x + a.velX * dt + avoid.pushX * 0.42;
+            const candZ = pos.z + a.velZ * dt + avoid.pushZ * 0.42;
             let next = resolveWalkCollision(candX, candZ, a.era, true, {
               exemptSeatId: a.targetSeat?.id || null,
             });
-            const postSep = resolveActorAvoidance(next.x, next.z, 0, 0, a.id, collidablePool, { minDist: 0.66 });
-            if (Math.abs(postSep.pushX) > 0.005 || Math.abs(postSep.pushZ) > 0.005) {
-              next = resolveWalkCollision(next.x + postSep.pushX * 0.45, next.z + postSep.pushZ * 0.45, a.era, true, {
+
+            // Wall / obstacle tangent slide so actors glide cleanly around hoops, pillars & corners instead of stalling
+            const wallDx = next.x - candX;
+            const wallDz = next.z - candZ;
+            const wallPush = Math.hypot(wallDx, wallDz);
+            if (wallPush > 0.025) {
+              const nx = wallDx / wallPush;
+              const nz = wallDz / wallPush;
+              let tx = -nz;
+              let tz = nx;
+              if (tx * desiredVx + tz * desiredVz < 0) {
+                tx = -tx;
+                tz = -tz;
+              }
+              const slideDist = Math.min(baseSpd * dt * 0.65, 0.14);
+              next = resolveWalkCollision(next.x + tx * slideDist, next.z + tz * slideDist, a.era, true, {
+                exemptSeatId: a.targetSeat?.id || null,
+              });
+            }
+
+            const postSep = resolveActorAvoidance(next.x, next.z, 0, 0, a.id, collidablePool, { minDist: 0.72 });
+            if (Math.abs(postSep.pushX) > 0.004 || Math.abs(postSep.pushZ) > 0.004) {
+              next = resolveWalkCollision(next.x + postSep.pushX * 0.35, next.z + postSep.pushZ * 0.35, a.era, true, {
                 exemptSeatId: a.targetSeat?.id || null,
               });
             }
@@ -1528,43 +1982,49 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             pos.z = next.z;
             pos.y = sampleGroundFast(next.x, next.z, a.era).y;
 
-            const actualStep = Math.hypot(pos.x - prevX, pos.z - prevZ);
-            const actualSpd = actualStep / Math.max(0.004, dt);
+            const stepX = pos.x - prevX;
+            const stepZ = pos.z - prevZ;
+            const actualStep = Math.hypot(stepX, stepZ);
+            const actualSpd = actualStep / safeDt;
 
-            if (actualSpd < 0.25) {
+            // Always sync velocity to actual post-collision displacement so peer CPA prediction stays truthful
+            a.velX = stepX / safeDt;
+            a.velZ = stepZ / safeDt;
+
+            if (actualSpd < 0.14) {
               a.stuckTime = (a.stuckTime || 0) + dt;
-              if (a.stuckTime > 1.4 && a.path.length > 1) {
+              if (a.stuckTime > 1.8 && a.path.length > 1) {
                 a.path.shift();
                 a.stuckTime = 0;
-              } else if (a.stuckTime > 3.2) {
-                const finSep = resolveActorAvoidance(tgt.x, tgt.z, 0, 0, a.id, collidablePool, { minDist: 0.68 });
-                const fin = resolveWalkCollision(tgt.x + finSep.pushX, tgt.z + finSep.pushZ, a.era, true, {
+                a.bestGoalDist = Infinity;
+                a.noProgressTime = 0;
+              } else if (a.stuckTime > 3.6) {
+                const finSep = resolveActorAvoidance(finalWp.x, finalWp.z, 0, 0, a.id, collidablePool, { minDist: 0.72 });
+                const fin = resolveWalkCollision(finalWp.x + finSep.pushX, finalWp.z + finSep.pushZ, a.era, true, {
                   exemptSeatId: a.targetSeat?.id || null,
                 });
                 pos.set(fin.x, sampleGroundFast(fin.x, fin.z, a.era).y, fin.z);
-                a.path = [];
-                a.velX = 0;
-                a.velZ = 0;
-                a.stuckTime = 0;
-                a.state = a.goalAction.toLowerCase();
-                a.rig.contactShadow.visible = a.goalAction !== 'Sit';
-                a.rig.playAction(a.goalAction, { fade: 0.22 });
+                finishArrival();
                 continue;
               }
             } else {
               a.stuckTime = 0;
             }
 
-            const ty = Math.atan2(avoid.vx, avoid.vz);
-            const diff = Math.atan2(Math.sin(ty - a.rig.root.rotation.y), Math.cos(ty - a.rig.root.rotation.y));
-            a.rig.root.rotation.y += diff * Math.min(1, dt * 8.5);
-            turnLean = THREE.MathUtils.clamp(diff * 0.14, -0.09, 0.09);
+            // Strictly align heading with actual forward displacement; never spin in place when stalled!
+            if (actualSpd >= 0.18) {
+              const ty = Math.atan2(stepX, stepZ);
+              const diff = Math.atan2(Math.sin(ty - a.rig.root.rotation.y), Math.cos(ty - a.rig.root.rotation.y));
+              const maxTurn = 5.2 * dt;
+              a.rig.root.rotation.y += THREE.MathUtils.clamp(diff, -maxTurn, maxTurn);
+              turnLean = THREE.MathUtils.clamp(diff * 0.14, -0.09, 0.09);
+            }
 
             const indoorNow = isPositionIndoor(pos.x, pos.z, a.era);
             if (actualSpd < 0.18) {
               a.rig.playAction('Idle', { fade: 0.22 });
             } else if (a.isJogging) {
-              a.rig.playAction('Jog', { timeScale: THREE.MathUtils.clamp(actualSpd / 2.2, 0.85, 1.5), fade: 0.18 });
+              a.rig.playAction('Jog', { timeScale: THREE.MathUtils.clamp(actualSpd / 2.35, 0.78, 1.45), fade: 0.18 });
             } else if (rainy && !indoorNow && a.rig.actions.UmbrellaWalk) {
               a.rig.playAction('UmbrellaWalk', { timeScale: THREE.MathUtils.clamp(actualSpd / 1.18, 0.75, 1.45), fade: 0.2 });
             } else {
@@ -1572,17 +2032,55 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             }
           }
         } else {
-          // Stationary actor: skip O(N) separation checks completely when no movers are active & only check on staggered ticks!
+          // Stationary actor: yield smoothly when movers pass nearby (skip seated/formation actors)
+          a.velX = 0;
+          a.velZ = 0;
           const isSeated = a.state === 'sit' || a.goalAction === 'Sit';
-          if (!isSeated && !a.jogActive && anyMoverCount > 0 && ((frameCounter + i) % 2 === 0)) {
-            const avoid = resolveActorAvoidance(pos.x, pos.z, 0, 0, a.id, collidablePool, { minDist: 0.66 });
-            if (Math.abs(avoid.pushX) > 0.001 || Math.abs(avoid.pushZ) > 0.001) {
-              const next = resolveWalkCollision(pos.x + avoid.pushX * 0.65, pos.z + avoid.pushZ * 0.65, a.era, true, {
+          if (!isSeated && !a.jogActive && a.goalAction !== 'Calisthenics' && anyMoverCount > 0) {
+            const avoid = resolveActorAvoidance(pos.x, pos.z, 0, 0, a.id, collidablePool, { minDist: 0.72, lookAhead: 1.8 });
+            if (Math.abs(avoid.pushX) > 0.002 || Math.abs(avoid.pushZ) > 0.002) {
+              const next = resolveWalkCollision(pos.x + avoid.pushX * 0.42, pos.z + avoid.pushZ * 0.42, a.era, true, {
                 exemptSeatId: a.targetSeat?.id || null,
               });
               pos.x = next.x;
               pos.z = next.z;
               pos.y = sampleGroundFast(next.x, next.z, a.era).y;
+            }
+          }
+
+          // Campus micro-behaviors: natural Talk/Idle turn-taking & periodic scenic courtyard strolling
+          if (!isSeated && !a.jogActive && a.basketballCourt === null && a.role === 'student') {
+            if (a.goalAction === 'Talk' || (a.goalAction === 'Idle' && (evId === 'recess' || evId === 'ginkgo_sketch'))) {
+              a.socialTalkTimer = (a.socialTalkTimer || 4.0) - dt;
+              if (a.socialTalkTimer <= 0) {
+                a.socialTalkTimer = 4.5 + ((a.seed * 7.3 + elapsed) % 4.5);
+                const curAct = a.rig.getActionName();
+                if (curAct === 'Talk' || curAct === 'Idle') {
+                  a.rig.playAction(curAct === 'Talk' ? 'Idle' : 'Talk', { fade: 0.35 });
+                }
+              }
+            }
+            if (a.strollZone && (evId === 'recess' || evId === 'noon_study' || evId === 'ginkgo_sketch')) {
+              a.strollTimer = (a.strollTimer || 16.0) - dt;
+              if (a.strollTimer <= 0) {
+                a.strollTimer = 18.0 + ((a.seed * 11.1 + elapsed) % 10.0);
+                const h = Math.sin(elapsed * 0.67 + a.seed * 4.3);
+                const h2 = Math.cos(elapsed * 0.53 + a.seed * 2.9);
+                const sx = a.strollZone === 'north_plaza'
+                  ? THREE.MathUtils.clamp(h * 11.5, -13.0, 13.0)
+                  : (h >= 0 ? 14.5 + h2 * 3.0 : -14.5 + h2 * 3.0);
+                const sz = a.strollZone === 'north_plaza'
+                  ? -63.0 + h2 * 6.0
+                  : 14.0 + h2 * 13.0;
+                const safe = resolveWalkCollision(sx, sz, a.era, true);
+                const rawWps = findSparsePath(pos.x, pos.z, safe.x, safe.z, a.era, { ignoreGateLock: true });
+                if (rawWps.length > 0) {
+                  a.path = smoothWaypoints(rawWps, a.era, true);
+                  a.bestGoalDist = Infinity;
+                  a.noProgressTime = 0;
+                  a.goalYaw = Math.atan2(safe.x - pos.x, safe.z - pos.z);
+                }
+              }
             }
           }
 
@@ -1626,7 +2124,25 @@ export async function createActorSystem(scene, initialEra = 'modern') {
           }
         }
         const distSq = cameraPos ? pos.distanceToSquared(cameraPos) : 0;
-        a.rig.setLodLevel(distSq > lod1DistSq ? 1 : 0);
+        const nextLod = distSq > lod1DistSq ? 1 : 0;
+        a.rig.setLodLevel(nextLod);
+
+        // Lightweight runtime eye blinking on close-up LOD0 characters (0 draw calls, 1 morph target!)
+        if (nextLod === 0 && a.rig.lod0Mesh?.morphTargetInfluences?.length > 0) {
+          a.blinkTimer -= dt;
+          if (a.blinkTimer <= 0) {
+            a.blinkProgress += dt / 0.16; // crisp 160ms natural blink
+            if (a.blinkProgress >= 1.0) {
+              a.blinkProgress = 0;
+              a.blinkTimer = 2.6 + ((a.seed * 9.7 + elapsed * 0.73) % 3.8);
+              a.rig.lod0Mesh.morphTargetInfluences[0] = 0;
+            } else {
+              a.rig.lod0Mesh.morphTargetInfluences[0] = Math.sin(a.blinkProgress * Math.PI);
+            }
+          } else if (a.rig.lod0Mesh.morphTargetInfluences[0] > 0) {
+            a.rig.lod0Mesh.morphTargetInfluences[0] = 0;
+          }
+        }
 
         let mixerUpdated = false;
         if (farThrottleEnabled && distSq > 38 * 38) {
@@ -1647,10 +2163,10 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         // Subtle procedural secondary motion (turning lean & head glance) ONLY on frames where mixer updated bones
         if (mixerUpdated) {
           if (a.rig.spineBone && Math.abs(turnLean) > 0.005) {
-            a.rig.spineBone.rotation.z = THREE.MathUtils.clamp(a.rig.spineBone.rotation.z + turnLean, -0.25, 0.25);
+            a.rig.spineBone.rotateOnAxis(a.rig.spineLocalFwd, THREE.MathUtils.clamp(turnLean, -0.16, 0.16));
           }
           if (a.rig.headBone && Math.abs(a.headYaw || 0) > 0.01) {
-            a.rig.headBone.rotation.y = THREE.MathUtils.clamp(a.rig.headBone.rotation.y + a.headYaw, -0.75, 0.75);
+            a.rig.headBone.rotateOnAxis(a.rig.headLocalUp, THREE.MathUtils.clamp(a.headYaw, -0.58, 0.58));
           }
         }
       }

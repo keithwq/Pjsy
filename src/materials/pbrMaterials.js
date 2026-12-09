@@ -279,9 +279,9 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
     for (const mat of mats) {
       const baseName = (mat.name || '').split('.')[0].toLowerCase();
 
-      // Preserve Cycles-baked UVMap_AO on UV channel 1 (soft warm depth on characters, clean plaster walls)
+      // Preserve Cycles-baked UVMap_AO on UV channel 1 (bright warm depth on characters, clean plaster walls)
       if (mat.aoMap) {
-        mat.aoMapIntensity = isCharacter ? 0.72 : (baseName === 'suzhou_white_plaster' ? 0.42 : 0.90);
+        mat.aoMapIntensity = isCharacter ? 0.48 : (baseName === 'suzhou_white_plaster' ? 0.42 : 0.90);
       }
 
       if (isTree && baseName.includes('ginkgo_frond')) {

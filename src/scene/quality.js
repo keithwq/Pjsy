@@ -154,3 +154,37 @@ export function yieldToMain() {
   }
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
+
+/**
+ * Retries transient network errors (e.g. HTTP/2 stream resets on slow links) with exponential backoff.
+ */
+export async function loadWithRetry(task, { retries = 3, baseDelayMs = 350 } = {}) {
+  let lastErr = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      return await task();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < retries) {
+        await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1)));
+      }
+    }
+  }
+  throw lastErr;
+}
+
+/**
+ * Runs async work over items with bounded concurrency to avoid saturating low-bandwidth pipes.
+ */
+export async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}

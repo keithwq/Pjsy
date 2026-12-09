@@ -531,6 +531,8 @@ export function createNavigation(
       const aPos = controlledActor.rig.root.position;
 
       if (activeSeat) {
+        controlledActor.velX = 0;
+        controlledActor.velZ = 0;
         const sy = sampleGroundFast(activeSeat.x, activeSeat.z, currentEra).y;
         aPos.lerp(new THREE.Vector3(activeSeat.x, sy, activeSeat.z), Math.min(1, dt * 10));
         const diff = Math.atan2(Math.sin(activeSeat.yaw - controlledActor.rig.root.rotation.y), Math.cos(activeSeat.yaw - controlledActor.rig.root.rotation.y));
@@ -541,6 +543,8 @@ export function createNavigation(
         }
         controlledActor.rig.mixer.update(dt);
       } else if (activePodium) {
+        controlledActor.velX = 0;
+        controlledActor.velZ = 0;
         const py = sampleGroundFast(activePodium.x, activePodium.z, currentEra).y;
         aPos.lerp(new THREE.Vector3(activePodium.x, py, activePodium.z), Math.min(1, dt * 10));
         const diff = Math.atan2(Math.sin(activePodium.yaw - controlledActor.rig.root.rotation.y), Math.cos(activePodium.yaw - controlledActor.rig.root.rotation.y));
@@ -553,8 +557,9 @@ export function createNavigation(
         let dirX = 0;
         let dirZ = 0;
         let targetSpeed = 0;
+        const manualControl = moveF !== 0 || moveR !== 0;
 
-        if (moveF !== 0 || moveR !== 0) {
+        if (manualControl) {
           const len = Math.hypot(moveF, moveR);
           moveF /= len;
           moveR /= len;
@@ -601,10 +606,16 @@ export function createNavigation(
         if (curSpeed > 0.05 && (dirX !== 0 || dirZ !== 0)) {
           const px = aPos.x;
           const pz = aPos.z;
-          const av = resolveActorAvoidance(aPos.x, aPos.z, dirX, dirZ, controlledActor.id, pool, { minDist: 0.66 });
+          const av = resolveActorAvoidance(aPos.x, aPos.z, dirX, dirZ, controlledActor.id, pool, {
+            minDist: 0.72,
+            lookAhead: 3.0,
+            selfSpeed: curSpeed,
+            steerWeight: manualControl ? 0.35 : 0.90,
+          });
+          const effSpeed = curSpeed * (manualControl ? Math.max(0.65, av.speedScale) : av.speedScale);
           const next = resolveWalkCollision(
-            aPos.x + av.vx * curSpeed * dt + av.pushX * 0.72,
-            aPos.z + av.vz * curSpeed * dt + av.pushZ * 0.72,
+            aPos.x + av.vx * effSpeed * dt + av.pushX * 0.45,
+            aPos.z + av.vz * effSpeed * dt + av.pushZ * 0.45,
             currentEra,
             false,
             { exemptSeatId: pendingSeat?.id || null }
@@ -612,16 +623,21 @@ export function createNavigation(
           aPos.x = next.x;
           aPos.z = next.z;
           distMoved = Math.hypot(aPos.x - px, aPos.z - pz);
+          const safeDt = Math.max(0.004, dt);
+          controlledActor.velX = (aPos.x - px) / safeDt;
+          controlledActor.velZ = (aPos.z - pz) / safeDt;
 
           const moveAngle = Math.atan2(av.vx, av.vz);
           const curY = controlledActor.rig.root.rotation.y;
           const diff = Math.atan2(Math.sin(moveAngle - curY), Math.cos(moveAngle - curY));
           controlledActor.rig.root.rotation.y = curY + diff * Math.min(1, dt * 10);
         } else {
+          controlledActor.velX = 0;
+          controlledActor.velZ = 0;
           // Even when player stands still, separate cleanly from overlapping NPCs
-          const av = resolveActorAvoidance(aPos.x, aPos.z, 0, 0, controlledActor.id, pool, { minDist: 0.62 });
-          if (Math.abs(av.pushX) > 0.001 || Math.abs(av.pushZ) > 0.001) {
-            const next = resolveWalkCollision(aPos.x + av.pushX * 0.65, aPos.z + av.pushZ * 0.65, currentEra);
+          const av = resolveActorAvoidance(aPos.x, aPos.z, 0, 0, controlledActor.id, pool, { minDist: 0.68 });
+          if (Math.abs(av.pushX) > 0.002 || Math.abs(av.pushZ) > 0.002) {
+            const next = resolveWalkCollision(aPos.x + av.pushX * 0.45, aPos.z + av.pushZ * 0.45, currentEra);
             aPos.x = next.x;
             aPos.z = next.z;
           }

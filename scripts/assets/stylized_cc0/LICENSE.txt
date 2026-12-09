@@ -1,0 +1,7 @@
+Stylized Character & Animation Assets Provenance:
+1. sophia_base.glb & animations/*.glb: Mesh2Motion Human Variations & Animation Library
+   (https://github.com/scottpetrovic/mesh2motion-app & GDQuest Godot 3D Character Sophia)
+   License: CC0 1.0 Universal Public Domain / MIT License.
+2. modular_parts.glb: Extracted stylized hair & garment meshes from Quaternius
+   Ultimate Animated Character Pack (https://quaternius.com / OpenGameArt)
+   License: CC0 1.0 Universal Public Domain.

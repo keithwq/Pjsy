@@ -316,7 +316,7 @@ if (!existsSync(blenderBin)) {
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
-const POSTOPT_VERSION = 'v7_char9_ao_webp';
+const POSTOPT_VERSION = 'v11_char9_hd1024_fit';
 const LANDMARK_SIMPLIFY_SPECS = {
   dacheng_hall: { ratio: 0.56, error: 0.0035 },
   panchi_bridge: { ratio: 0.52, error: 0.004 },
@@ -399,14 +399,18 @@ if (existsSync(blenderBin)) {
 
     const docTmp = await gltfIo.readBinary(new Uint8Array(readFileSync(rawGlb)));
     const isChar = name.startsWith('char_');
-    const aoTexSet = new Set(
-      docTmp.getRoot().listMaterials().map((m) => m.getOcclusionTexture()).filter(Boolean)
-    );
+    const nonColorTexSet = new Set();
+    for (const m of docTmp.getRoot().listMaterials()) {
+      if (m.getOcclusionTexture()) nonColorTexSet.add(m.getOcclusionTexture());
+      if (m.getMetallicRoughnessTexture()) nonColorTexSet.add(m.getMetallicRoughnessTexture());
+      if (m.getNormalTexture()) nonColorTexSet.add(m.getNormalTexture());
+    }
     for (const tex of docTmp.getRoot().listTextures()) {
       const mime = tex.getMimeType();
       const img = tex.getImage();
       if (!img || mime === 'image/webp') continue;
-      const isAo = aoTexSet.has(tex) || (tex.getName() || '').toLowerCase().includes('_ao');
+      const tName = (tex.getName() || '').toLowerCase();
+      const isNonColor = nonColorTexSet.has(tex) || tName.includes('_ao') || tName.includes('_orm') || tName.includes('_nrm') || tName.includes('_mr');
       const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
       const ext = mime === 'image/png' ? 'png' : 'jpg';
       const srcTmp = join(aoWebpCacheDir, `${imgHash}.${ext}`);
@@ -417,9 +421,9 @@ if (existsSync(blenderBin)) {
           transcodeJobs.push({
             src: srcTmp,
             dst: dstWebp,
-            srgb: isChar && !isAo,
+            srgb: isChar && !isNonColor,
             alpha: false,
-            quality: isAo ? 84 : (isChar ? 90 : 88),
+            quality: isNonColor ? 84 : (isChar ? 90 : 88),
           });
         }
       }
@@ -488,7 +492,16 @@ for (const file of postTargets) {
     if (bodyNode && !doc.getRoot().listNodes().some((n) => n.getName() === 'BodyMesh_LOD1')) {
       const lod0Prim = bodyNode.getMesh().listPrimitives()[0];
       if (lod0Prim) {
+        const lod0IdxCount = lod0Prim.getIndices()?.getCount() || 0;
+        if (lod0IdxCount > 18000) {
+          const targetRatio = Math.min(0.56, 22200 / lod0IdxCount);
+          simplifyPrimitive(lod0Prim, { simplifier: MeshoptSimplifier, ratio: targetRatio, error: 0.0045, lockBorder: true });
+        }
         const lod1Prim = lod0Prim.clone();
+        // Distant LOD1 (>34m) drops close-up eye blink morph targets so MeshoptSimplifier stays fast & clean
+        for (const tgt of lod1Prim.listTargets()) {
+          lod1Prim.removeTarget(tgt);
+        }
         for (const sem of lod1Prim.listSemantics()) {
           lod1Prim.setAttribute(sem, lod1Prim.getAttribute(sem).clone());
         }

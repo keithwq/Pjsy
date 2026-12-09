@@ -40,8 +40,8 @@ export const TOUR_ROUTES = {
       [0, 4.2, 54],
       [0, 3.8, 30],
       [-24, 20.0, -34],
-      [65.5, 4.8, -19.2],
-      [59.8, 5.65, -14.3],
+      [61.4, 4.8, -45.2],
+      [57.4, 5.65, -40.3],
       [-22, 18.0, -24],
       [-32, 12.0, -34],
       [-20, 8.0, 32],
@@ -55,8 +55,8 @@ export const TOUR_ROUTES = {
       [0, 2.6, 46],
       [0, 2.0, 15],
       [-46.5, 1.5, -34],
-      [56.0, 5.4, -14.3],
-      [48.2, 5.4, -14.3],
+      [53.0, 5.4, -40.3],
+      [46.9, 5.4, -40.3],
       [-46.5, 1.5, -34],
       [-46.5, 1.5, -38],
       [-42.0, 3.0, 35],
@@ -91,8 +91,8 @@ export const TOUR_ROUTES = {
       },
       {
         u: 0.72,
-        title: '东区五排合院 · 殿后52m广场与西翼双合院',
-        textModern: '掠过80米古银杏林带与东区五排苏式合院教学楼群、殿后52米文保控建开阔广场，远眺200m跑道四连片篮球场与西南长元学斋双合院。',
+        title: '东区银杏雨棚院落 · 殿后小花园与北区品字三楼',
+        textModern: '掠过古银杏林带、西沿雨棚、图书馆、润德/11号楼与嘉树双小园，穿览殿后苏式小花园、L形院墙与北区品字三楼，远眺200m跑道北端升旗台与西南长元学斋双合院。',
         textAncient: '穿行敞开的东西庑廊道与百年银杏树群，仰望明伦堂、尊经阁与西侧射圃观德亭。',
       },
     ],
@@ -127,63 +127,93 @@ export const TOUR_ROUTES = {
   },
   indoor: {
     id: 'indoor',
-    label: '室内研学深度游（含教室/书院/长元学斋）',
-    duration: 44,
+    label: '室内研学深度游（含教室/办公室/音乐/校长/体育室）',
+    duration: 56,
     stops: [
       {
         u: 0.0,
         title: '大成殿正堂内部',
-        textModern: '直入大成殿校史馆室内，近观暗栗木壁板、金砖地面与校史展柜。',
-        textAncient: '直入先师庙正殿，近瞻「至圣先师孔子神位」木主与编钟编磬。',
+        textModern: '直入大成殿校史馆室内，近观暗栗木构、金砖地面、古城立体沙盘与状元校友展墙。',
+        textAncient: '直入先师庙正殿，近瞻「至圣先师孔子神位」木主、四配十哲与十六枚编钟编磬。',
       },
       {
-        u: 0.30,
-        title: '长元学斋苏式非遗工坊 / 西庑',
-        textModern: '穿行风雨连廊步入西翼低檐苏式长元学斋，旁观书法、非遗手作与德润报告厅。',
+        u: 0.20,
+        title: '长元大报告厅 · 音乐教室与各年级办公室 / 西庑',
+        textModern: '步入西南长元学斋两层挑空20排德润大报告厅，再探访长元北楼专业音乐教室（三角钢琴与合唱台）及一至六年级教师办公室。',
         textAncient: '步入敞开的西庑廊道，细赏从祀先贤木主供案与苏式青砖黛瓦。',
       },
       {
-        u: 0.56,
-        title: '六(5)班智慧教室(2F) / 明伦堂卧碑',
-        textModern: '沿右侧平江书院隔壁润德教学楼楼梯登上二楼左转，步入主力「六(5)班」智慧教室，十六席课桌整齐朝向西墙黑板与讲台。',
+        u: 0.48,
+        title: '润德楼2F 六(5)班教室与六年级办公室 / 明伦堂卧碑',
+        textModern: '步上平江书院隔壁润德楼二楼：左手边是语文王老师主讲的主力「六(5)班」智慧教室，右手边即是语数英三位老师的六年级办公室！',
         textAncient: '步入明伦堂正堂，近距离瞻仰东壁「明太祖洪武卧碑」与十二书案。',
       },
       {
-        u: 0.80,
+        u: 0.72,
         title: '平江书院阅览大厅 / 东庑长廊',
-        textModern: '走进东翼南半区平江书院阅览大厅，橡木长桌与书香伴着窗外银杏金色秋光。',
+        textModern: '走进东翼南厅平江书院阅览大厅，橡木长桌、典籍书墙伴着窗外古银杏金色秋光。',
         textAncient: '漫步东庑敞廊，感受明代长洲县学清雅宁静的讲学氛围。',
+      },
+      {
+        u: 0.86,
+        title: '启智楼校长室 · 行健体育室与门岗保安室 / 尊经阁',
+        textModern: '最后串联正北启智行政楼校长室与校务会议室、西侧操场行健体育室（乒乓球台与器材库）及南门护学保安室！',
+        textAncient: '远眺北端尊经阁与西侧射圃观德亭，一览明代长洲县学完整学宫格局。',
       },
     ],
     camPoints: [
+      [-2.2, 3.25, -19.6],
+      [0, 3.1, -24.2],
+      [-41.5, 4.9, 39.5],
+      [-38.2, 2.25, 24.6],
+      [-33.6, 2.25, 24.4],
+      [61.4, 5.4, -45.2],
+      [57.4, 5.65, -40.3],
+      [65.6, 5.65, -42.8],
+      [50.9, 2.15, -11.2],
+      [16.5, 2.25, -81.6],
+      [-69.9, 2.15, -56.0],
+      [-11.3, 1.85, 45.7],
+    ],
+    lookPoints: [
+      [0, 2.45, -26.5],
+      [0, 3.1, -29.2],
+      [-22.0, 3.3, 39.5],
+      [-44.2, 1.78, 17.8],
+      [-27.5, 1.65, 18.4],
+      [53.0, 5.4, -40.3],
+      [46.9, 5.4, -40.3],
+      [70.2, 5.1, -40.2],
+      [57.7, 1.95, -5.5],
+      [8.1, 1.75, -87.5],
+      [-73.5, 1.55, -58.8],
+      [-14.2, 1.45, 45.9],
+    ],
+    camPointsAncient: [
       [0, 3.1, -17.5],
       [0, 3.1, -24.2],
       [-4.2, 2.8, -22.2],
-      [-18.0, 3.0, 30.0],
-      [-33.0, 2.2, 35.8],
-      [-35.0, 2.2, 38.6],
-      [-24.8, 2.2, -18.0],
-      [0, 2.5, -43.0],
+      [-24.4, 2.2, -9.5],
+      [-24.8, 2.2, -20.5],
+      [0, 2.5, -43.5],
       [3.2, 2.2, -47.2],
-      [65.5, 5.2, -19.2],
-      [59.8, 5.65, -14.3],
-      [33.5, 2.2, -5.0],
-      [36.5, 2.3, -3.5],
+      [24.4, 2.2, -9.5],
+      [24.8, 2.2, -20.5],
+      [14.0, 11.0, -56.0],
+      [-42.0, 6.0, -34.0],
     ],
-    lookPoints: [
+    lookPointsAncient: [
       [0, 3.2, -26.0],
       [0, 3.2, -29.2],
       [4.0, 2.8, -26.0],
-      [-33.0, 2.4, 38.0],
-      [-37.5, 2.0, 40.5],
-      [-24.5, 2.0, 39.5],
-      [-14.0, 2.5, -34.0],
+      [-25.6, 1.9, -18.5],
+      [-25.6, 1.9, -24.0],
       [1.2, 2.1, -51.5],
       [5.4, 1.7, -52.0],
-      [36.0, 1.8, -24.5],
-      [36.0, 1.8, -24.5],
-      [36.0, 1.8, -9.5],
-      [38.5, 2.0, -5.5],
+      [25.6, 1.9, -18.5],
+      [25.6, 1.9, -24.0],
+      [0, 5.0, -76.0],
+      [-54.0, 2.6, -40.0],
     ],
   },
   campus_life: {
@@ -249,6 +279,12 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
     curves[id] = {
       camCurve: new THREE.CatmullRomCurve3(r.camPoints.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35),
       lookCurve: new THREE.CatmullRomCurve3(r.lookPoints.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35),
+      camCurveAncient: r.camPointsAncient
+        ? new THREE.CatmullRomCurve3(r.camPointsAncient.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35)
+        : null,
+      lookCurveAncient: r.lookPointsAncient
+        ? new THREE.CatmullRomCurve3(r.lookPointsAncient.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35)
+        : null,
     };
   }
 
@@ -356,8 +392,9 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
       }
 
       const c = curves[activeRouteId];
-      c.camCurve.getPointAt(progress, tmpPos);
-      c.lookCurve.getPointAt(progress, tmpLook);
+      const useAnc = currentEra === 'ancient' && c.camCurveAncient && c.lookCurveAncient;
+      (useAnc ? c.camCurveAncient : c.camCurve).getPointAt(progress, tmpPos);
+      (useAnc ? c.lookCurveAncient : c.lookCurve).getPointAt(progress, tmpLook);
       camera.position.lerp(tmpPos, Math.min(1, dt * 6.5));
       camera.lookAt(tmpLook);
       emitState();

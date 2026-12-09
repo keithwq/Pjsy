@@ -1029,18 +1029,22 @@ export async function createActorSystem(scene, initialEra = 'modern') {
                 instant: snapThis,
               });
             } else if (actor.room === 'principal_admin') {
-              assignActorTarget(actor, pod.x, pod.z, {
-                action: 'Idle',
-                yaw: pod.yaw,
+              const pSeat = pod.seatId ? INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId) : null;
+              assignActorTarget(actor, pSeat ? pSeat.x : pod.x, pSeat ? pSeat.z : pod.z, {
+                action: pSeat ? 'Sit' : 'Idle',
+                yaw: pSeat ? pSeat.yaw : pod.yaw,
                 text: '启智行政楼校长室 · 统筹校务与教研',
                 instant: snapThis,
+                seat: pSeat || null,
               });
             } else if (actor.room === 'teacher_offices' || actor.room === 'g6_office_2f') {
-              assignActorTarget(actor, pod.x, pod.z, {
-                action: 'Idle',
-                yaw: pod.yaw,
+              const oSeat = pod.seatId ? INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId) : null;
+              assignActorTarget(actor, oSeat ? oSeat.x : pod.x, oSeat ? oSeat.z : pod.z, {
+                action: oSeat ? 'Sit' : 'Idle',
+                yaw: oSeat ? oSeat.yaw : pod.yaw,
                 text: `${pod.label} · 备课与批改作业中`,
                 instant: snapThis,
+                seat: oSeat || null,
               });
             } else {
               assignActorTarget(actor, pod.x, pod.z, {
@@ -1052,15 +1056,15 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             }
           } else if (ev === 'calisthenics') {
             if (actor.room === 'sports') {
-              assignActorTarget(actor, -67.2, -34.0, { action: 'Calisthenics', yaw: Math.PI / 2, text: '领操台带领全校广播体操', instant: snapThis });
+              assignActorTarget(actor, -46.5, -71.0, { action: 'Calisthenics', yaw: 0, text: '操场北端领操台带领全校广播体操', instant: snapThis });
             } else {
               assignActorTarget(actor, -34.5, -45.0 + (idx % 6) * 3.6, { action: 'Idle', yaw: -Math.PI / 2, text: actor.id === 'mod_t_jin' ? '金校长巡视全校阳光课间操' : '西侧行健操场课间操督导', instant: snapThis });
             }
           } else if (ev === 'flag_raising') {
             if (actor.id === 'mod_t_jin') {
-              assignActorTarget(actor, -67.2, -34.0, { action: 'Lecture', yaw: Math.PI / 2, text: '金校长国旗下讲话', instant: snapThis });
+              assignActorTarget(actor, -46.5, -63.5, { action: 'Lecture', yaw: 0, text: '金校长于操场北端升旗台国旗下讲话', instant: snapThis });
             } else {
-              assignActorTarget(actor, -36.0, -46.0 + idx * 3.2, { action: 'Idle', yaw: -Math.PI / 2, text: '升旗台前肃立观礼', instant: snapThis });
+              assignActorTarget(actor, -54.0 + idx * 3.0, -61.5, { action: 'Idle', yaw: 0, text: '北端升旗台前肃立观礼', instant: snapThis });
             }
           } else if (ev === 'ginkgo_sketch') {
             if (actor.room === 'museum' || actor.room === 'changyuan') {
@@ -1112,9 +1116,25 @@ export async function createActorSystem(scene, initialEra = 'modern') {
               actor.rig.root.visible = false;
             }
           } else {
-            // Lunch / noon office hours: Teacher Wang steps right across the 2F landing into her 2F Grade 6 Office desk!
+            // Lunch / noon office hours: Teacher Wang sits cleanly at her 2F Grade 6 Office desk!
             if (actor.id === 'mod_t_wang_yuwen') {
-              assignActorTarget(actor, 72.9, -15.8, { action: 'Idle', yaw: 0, text: '润德楼2F办公室 · 午间批改六(5)班语文作业', instant: snapThis });
+              const wSeat = INTERACTIVE_SEATS.modern.find((s) => s.id === 'seat_g6_wang');
+              assignActorTarget(actor, wSeat ? wSeat.x : 67.49, wSeat ? wSeat.z : -41.52, {
+                action: wSeat ? 'Sit' : 'Idle',
+                yaw: 0,
+                text: '润德楼2F办公室 · 午间批改六(5)班语文作业',
+                instant: snapThis,
+                seat: wSeat || null,
+              });
+            } else if (pod.seatId) {
+              const oSeat = INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId);
+              assignActorTarget(actor, oSeat ? oSeat.x : pod.x, oSeat ? oSeat.z : pod.z, {
+                action: oSeat ? 'Sit' : 'Idle',
+                yaw: oSeat ? oSeat.yaw : pod.yaw,
+                text: `${pod.label} · 午间答疑`,
+                instant: snapThis,
+                seat: oSeat || null,
+              });
             } else {
               assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: `${pod.label} · 午间答疑`, instant: snapThis });
             }
@@ -1127,8 +1147,8 @@ export async function createActorSystem(scene, initialEra = 'modern') {
         if (ev === 'in_class') {
           if (mySeat) {
             if (!snapThis && instant) {
-              const doorX = mySeat.room === 'changyuan' ? -33.0 : mySeat.room === 'classroom' ? 65.5 : mySeat.room === 'library' ? 29.5 : 0.0;
-              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'classroom' ? -9.2 : mySeat.room === 'museum' ? -15.5 : -11.0;
+              const doorX = mySeat.room === 'changyuan' ? -33.0 : mySeat.room === 'classroom' ? 61.4 : mySeat.room === 'library' ? 48.0 : 0.0;
+              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'classroom' ? -35.2 : mySeat.room === 'museum' ? -15.5 : -13.0;
               actor.rig.root.position.set(doorX, sampleGroundFast(doorX, doorZ, 'modern').y, doorZ);
             }
             assignActorTarget(actor, mySeat.x, mySeat.z, {
@@ -1139,12 +1159,12 @@ export async function createActorSystem(scene, initialEra = 'modern') {
               seat: mySeat,
             });
           } else {
-            // Remaining students attend classes in East 5-Row Courtyard Buildings (10/11号楼) & North Main Hall (clear of 52m north plaza!)
+            // Remaining students attend classes in 11号楼 & North Main Hall (clear of basement stair at -23.5,-88.0!)
             const col = idx % 4;
             const isNorthHall = idx % 3 === 0;
-            const ix = isNorthHall ? (-8.0 + col * 5.2) : (48.0 + col * 6.0);
-            const iz = isNorthHall ? -86.2 : (idx % 2 === 0 ? -32.2 : -58.2);
-            assignActorTarget(actor, ix, iz, { action: 'Idle', yaw: Math.PI, text: isNorthHall ? '正北启智主楼 · 课堂学习中' : '东区合院教学楼 · 上课中', instant: snapThis });
+            const ix = isNorthHall ? (-17.5 + col * 3.8) : (51.0 + col * 4.8);
+            const iz = isNorthHall ? -88.5 : -54.2;
+            assignActorTarget(actor, ix, iz, { action: 'Idle', yaw: Math.PI, text: isNorthHall ? '正北启智主楼 · 课堂学习中' : '东区11号楼 · 上课中', instant: snapThis });
           }
         } else if (ev === 'calisthenics') {
           if (idx < CALISTHENICS_FORMATION.length) {
@@ -1177,7 +1197,7 @@ export async function createActorSystem(scene, initialEra = 'modern') {
             const k = idx - FLAG_RAISING_FORMATION.length;
             assignActorTarget(actor, -45.5 + (k % 3) * 2.8, -46.5 + Math.floor(k / 3) * 4.6, {
               action: 'Idle',
-              yaw: -Math.PI / 2,
+              yaw: Math.PI,
               text: '升旗仪式 · 整齐列队肃立',
               instant: snapThis,
             });

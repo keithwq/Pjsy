@@ -188,6 +188,10 @@ body[data-era="ancient"] .era-badge {
   color: #f6d580;
 }
 
+body[data-era="ancient"] .modern-only-chip {
+  display: none !important;
+}
+
 .brand-titles {
   display: flex;
   flex-direction: column;

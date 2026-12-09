@@ -376,28 +376,35 @@ function createGableRoofGeometry() {
 }
 
 function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
-  const wallMat = createPhotographicPbrMaterial('plaster', {
-    color: 0xf0ebe2,
-    repeatX: 24,
-    repeatY: 1.2,
-    roughness: 0.90,
+  const wallMatModern = createPhotographicPbrMaterial('plaster', {
+    color: 0xf1ece3,
+    repeatX: 1,
+    repeatY: 1,
+    roughness: 0.89,
     normalScale: 0.45,
   });
+  const wallMatAncient = createPhotographicPbrMaterial('plaster', {
+    color: 0xe6d6bc,
+    repeatX: 1,
+    repeatY: 1,
+    roughness: 0.90,
+    normalScale: 0.50,
+  });
   const baseMat = createPhotographicPbrMaterial('stone', {
-    color: 0x70706c,
-    repeatX: 24,
-    repeatY: 0.4,
-    roughness: 0.86,
+    color: 0x72726d,
+    repeatX: 1,
+    repeatY: 1,
+    roughness: 0.85,
   });
   const tileMat = createPhotographicPbrMaterial('roof_tile', {
     color: 0x9aa4b2,
-    repeatX: 40,
+    repeatX: 1,
     repeatY: 1,
     roughness: 0.76,
     normalScale: 0.90,
   });
   const railMat = new THREE.MeshStandardMaterial({
-    color: 0x262a30,
+    color: 0x242930,
     roughness: 0.36,
     metalness: 0.76,
   });
@@ -413,66 +420,167 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     return withUv1(geo);
   }
 
-  const roofGeo = createGableRoofGeometry();
-  const wallDummy = new THREE.Object3D();
-
-  // Batch all solid perimeter walls per era into ONLY 4 InstancedMeshes (saves ~32 Draw Calls!)
-  function addInstancedSolidWalls(parent, segments) {
-    const n = segments.length;
-    if (!n) return;
-    const plinthInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 0.38, 0.50)), baseMat, n);
-    const bodyInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 1.82, 0.34)), wallMat, n);
-    const copingInst = new THREE.InstancedMesh(roofGeo, tileMat, n);
-    const ridgeInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 0.08, 0.10)), tileMat, n);
-    plinthInst.receiveShadow = true;
-    bodyInst.castShadow = true;
-    bodyInst.receiveShadow = true;
-    copingInst.castShadow = true;
-    ridgeInst.castShadow = true;
-
-    segments.forEach(([x, z, len, rotY], i) => {
-      wallDummy.rotation.set(0, rotY, 0);
-      wallDummy.position.set(x, 0.19, z);
-      wallDummy.scale.set(len, 1, 1);
-      wallDummy.updateMatrix();
-      plinthInst.setMatrixAt(i, wallDummy.matrix);
-
-      wallDummy.position.set(x, 1.29, z);
-      wallDummy.scale.set(len, 1, 1);
-      wallDummy.updateMatrix();
-      bodyInst.setMatrixAt(i, wallDummy.matrix);
-
-      wallDummy.position.set(x, 2.20, z);
-      wallDummy.scale.set((len + 0.24) / 1.04, 0.25, 0.58 / 1.12);
-      wallDummy.updateMatrix();
-      copingInst.setMatrixAt(i, wallDummy.matrix);
-
-      wallDummy.position.set(x, 2.46, z);
-      wallDummy.scale.set(len + 0.28, 1, 1);
-      wallDummy.updateMatrix();
-      ridgeInst.setMatrixAt(i, wallDummy.matrix);
-    });
-    plinthInst.instanceMatrix.needsUpdate = true;
-    bodyInst.instanceMatrix.needsUpdate = true;
-    copingInst.instanceMatrix.needsUpdate = true;
-    ridgeInst.instanceMatrix.needsUpdate = true;
-    parent.add(plinthInst, bodyInst, copingInst, ridgeInst);
+  function makeTransformedRoof(len, x, y, z, rotY) {
+    const geo = createGableRoofGeometry();
+    const uv = geo.attributes.uv;
+    const uScale = Math.max(0.5, len / 3.4);
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(i, uv.getX(i) * uScale, uv.getY(i));
+    }
+    uv.needsUpdate = true;
+    withUv1(geo);
+    geo.scale(len / 1.04, 0.28, 0.66 / 1.12);
+    if (rotY) geo.rotateY(rotY);
+    geo.translate(x, y, z);
+    return geo;
   }
 
-  // === MODERN ERA AUTHENTIC POLYGON PERIMETER (Matches OSM way/407520104 & Esri Zoom-19!) ===
-  addInstancedSolidWalls(modernParent, [
-    [4.0, -104.0, 176.0, 0],           // North wall x in [-84, +92]
-    [92.0, -44.0, 120.0, Math.PI / 2], // East wall z in [-104, +16]
-    [63.0, 16.0, 58.0, 0],             // SE setback north edge
-    [34.0, 32.0, 32.0, Math.PI / 2],   // SE setback west edge
-    [-94.0, 32.0, 32.0, Math.PI / 2],  // SW wall along Pingjiang Rd
-    [-85.0, 16.0, 18.0, 0],            // West-Mid setback south edge
-    [-76.0, -31.0, 94.0, Math.PI / 2], // West-Mid wall behind Pingjiang houses
-    [-80.0, -78.0, 8.0, 0],            // NW step edge
-    [-84.0, -91.0, 26.0, Math.PI / 2], // NW corner wall
-  ]);
+  const wallOccluders = { modern: [], ancient: [] };
 
-  // Batch ALL 3 Modern South Ganjiang Rd Frontage Fence wings into 6 Draw Calls total (down from 21!)
+  // Merge all solid Suzhou perimeter wall segments per era with world-scaled UVs (0 stretching, 0 corner Z-fighting!)
+  // + Corner Horse-Head Piers (角柱压顶) & Periodic Pilasters (壁柱) in 3 InstancedMeshes (~7 DCs total per era)
+  function addCraftedSolidWalls(parent, segments, corners, wallMat, occluderBucket) {
+    const plinthGeos = [];
+    const bodyGeos = [];
+    const copingGeos = [];
+    const ridgeGeos = [];
+    const pilasterCoords = [];
+
+    for (const [x, z, len, rotY] of segments) {
+      const uvW = Math.max(0.8, len / 4.5);
+
+      const pGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.42, 0.52), uvW, 0.45);
+      if (rotY) pGeo.rotateY(rotY);
+      pGeo.translate(x, 0.21, z);
+      plinthGeos.push(pGeo);
+
+      const bGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 2.04, 0.36), uvW, 1.0);
+      if (rotY) bGeo.rotateY(rotY);
+      bGeo.translate(x, 1.44, z);
+      bodyGeos.push(bGeo);
+
+      // Slightly inset coping & ridge so they terminate cleanly inside the corner piers without Z-fighting
+      const copeLen = Math.max(1.0, len - 0.36);
+      copingGeos.push(makeTransformedRoof(copeLen, x, 2.46, z, rotY));
+
+      const rGeo = scaleBoxUvs(new THREE.BoxGeometry(copeLen, 0.09, 0.11), Math.max(0.5, copeLen / 3.4), 0.3);
+      if (rotY) rGeo.rotateY(rotY);
+      rGeo.translate(x, 2.77, z);
+      ridgeGeos.push(rGeo);
+
+      // Periodic Suzhou wall pilasters every ~15m along long wall spans (skip near ends)
+      if (len >= 22) {
+        const bays = Math.max(2, Math.round(len / 15.0));
+        const dx = Math.cos(rotY);
+        const dz = -Math.sin(rotY);
+        for (let i = 1; i < bays; i++) {
+          const offset = -len * 0.5 + (i / bays) * len;
+          pilasterCoords.push([x + dx * offset, z + dz * offset, false]);
+        }
+      }
+    }
+
+    for (const [cx, cz] of corners) {
+      pilasterCoords.push([cx, cz, true]);
+    }
+
+    const plinthMesh = new THREE.Mesh(mergeGeometries(plinthGeos, false), baseMat);
+    plinthMesh.receiveShadow = true;
+    plinthGeos.forEach((g) => g.dispose());
+
+    const bodyMesh = new THREE.Mesh(mergeGeometries(bodyGeos, false), wallMat);
+    bodyMesh.castShadow = true;
+    bodyMesh.receiveShadow = true;
+    bodyGeos.forEach((g) => g.dispose());
+
+    const copingMesh = new THREE.Mesh(mergeGeometries(copingGeos, false), tileMat);
+    copingMesh.castShadow = true;
+    copingMesh.receiveShadow = true;
+    copingGeos.forEach((g) => g.dispose());
+
+    const ridgeMesh = new THREE.Mesh(mergeGeometries(ridgeGeos, false), tileMat);
+    ridgeMesh.castShadow = true;
+    ridgeGeos.forEach((g) => g.dispose());
+
+    parent.add(plinthMesh, bodyMesh, copingMesh, ridgeMesh);
+    occluderBucket.push(bodyMesh);
+
+    if (pilasterCoords.length > 0) {
+      const dummy = new THREE.Object3D();
+      const pierBaseInst = new THREE.InstancedMesh(scaleBoxUvs(new THREE.BoxGeometry(1, 0.46, 1), 0.5, 0.4), baseMat, pilasterCoords.length);
+      const pierBodyInst = new THREE.InstancedMesh(scaleBoxUvs(new THREE.BoxGeometry(1, 1, 1), 0.5, 1.0), wallMat, pilasterCoords.length);
+      const pierCapInst = new THREE.InstancedMesh(scaleBoxUvs(new THREE.BoxGeometry(1, 0.16, 1), 0.6, 0.4), tileMat, pilasterCoords.length);
+      pierBaseInst.receiveShadow = true;
+      pierBodyInst.castShadow = true;
+      pierBodyInst.receiveShadow = true;
+      pierCapInst.castShadow = true;
+
+      pilasterCoords.forEach(([px, pz, isCorner], i) => {
+        const w = isCorner ? 0.64 : 0.48;
+        const h = isCorner ? 2.42 : 2.18;
+        const capW = isCorner ? 0.88 : 0.70;
+
+        dummy.rotation.set(0, 0, 0);
+        dummy.position.set(px, 0.23, pz);
+        dummy.scale.set(w + 0.12, 1, w + 0.12);
+        dummy.updateMatrix();
+        pierBaseInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(px, 0.46 + h * 0.5, pz);
+        dummy.scale.set(w, h, w);
+        dummy.updateMatrix();
+        pierBodyInst.setMatrixAt(i, dummy.matrix);
+
+        dummy.position.set(px, 0.46 + h + 0.08, pz);
+        dummy.scale.set(capW, 1, capW);
+        dummy.updateMatrix();
+        pierCapInst.setMatrixAt(i, dummy.matrix);
+      });
+
+      pierBaseInst.instanceMatrix.needsUpdate = true;
+      pierBodyInst.instanceMatrix.needsUpdate = true;
+      pierCapInst.instanceMatrix.needsUpdate = true;
+      parent.add(pierBaseInst, pierBodyInst, pierCapInst);
+    }
+  }
+
+  // === MODERN ERA AUTHENTIC POLYGON PERIMETER (Open SE 大铁门 Yard to x=+92, z=+48!) ===
+  addCraftedSolidWalls(
+    modernParent,
+    [
+      [4.0, -104.0, 176.0, 0],           // North wall x in [-84, +92]
+      [92.0, -28.0, 152.0, Math.PI / 2], // Full East wall z in [-104, +48]
+      [-94.0, 32.0, 32.0, Math.PI / 2],  // SW wall along Pingjiang Rd
+      [-85.0, 16.0, 18.0, 0],            // West-Mid setback south edge
+      [-76.0, -31.0, 94.0, Math.PI / 2], // West-Mid wall behind Pingjiang houses
+      [-80.0, -78.0, 8.0, 0],            // NW step edge
+      [-84.0, -91.0, 26.0, Math.PI / 2], // NW corner wall
+      // L-shaped Interior Courtyard Wall (墙) separating North 4F Hall forecourt from Central Garden & East Canopy
+      [9.5, -69.5, 10.0, 0],             // L-wall E-W West wing (x in [4.5..14.5], archway at [14.5..18.5]!)
+      [30.0, -69.5, 23.0, 0],            // L-wall E-W East wing (x in [18.5..41.5] meeting East rain canopy!)
+      [4.5, -74.5, 10.0, Math.PI / 2],   // L-wall N-S North return leg (x=4.5, z in [-79.5..-69.5])
+    ],
+    [
+      [-84.0, -104.0],
+      [92.0, -104.0],
+      [92.0, 48.0],
+      [-94.0, 48.0],
+      [-94.0, 16.0],
+      [-76.0, 16.0],
+      [-76.0, -78.0],
+      [-84.0, -78.0],
+      [4.5, -69.5],
+      [4.5, -79.5],
+      [14.5, -69.5],
+      [18.5, -69.5],
+      [41.5, -69.5],
+    ],
+    wallMatModern,
+    wallOccluders.modern
+  );
+
+  // Batch ALL 3 Modern South Ganjiang Rd Frontage Fence wings into 7 Draw Calls total
+  // Features granite plinth, white plaster low wall, bluestone coping slab, wrought-iron picket bars & Suzhou capped piers
   function addModernFenceWings(wings) {
     const plinthGeos = [];
     const lowWallGeos = [];
@@ -483,31 +591,42 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     for (const [xStart, xEnd] of wings) {
       const len = Math.abs(xEnd - xStart);
       const cx = (xStart + xEnd) * 0.5;
-      const uvScale = Math.max(0.25, len / 96.0);
+      const uvScale = Math.max(0.5, len / 4.5);
 
-      const pGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.35, 0.48), uvScale, 1);
-      pGeo.translate(cx, 0.175, 48.0);
+      const pGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.36, 0.50), uvScale, 0.4);
+      pGeo.translate(cx, 0.18, 48.0);
       plinthGeos.push(pGeo);
 
-      const lwGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.55, 0.36), uvScale, 1);
-      lwGeo.translate(cx, 0.625, 48.0);
+      // Bluestone coping slab on top of the low white plaster wall
+      const copeGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.07, 0.44), uvScale, 0.2);
+      copeGeo.translate(cx, 0.945, 48.0);
+      plinthGeos.push(copeGeo);
+
+      const lwGeo = scaleBoxUvs(new THREE.BoxGeometry(len, 0.55, 0.36), uvScale, 0.55);
+      lwGeo.translate(cx, 0.635, 48.0);
       lowWallGeos.push(lwGeo);
 
       const tbGeo = new THREE.BoxGeometry(len, 0.06, 0.08);
-      tbGeo.translate(cx, 2.12, 48.0);
+      tbGeo.translate(cx, 2.18, 48.0);
+      const subTopGeo = new THREE.BoxGeometry(len, 0.04, 0.06);
+      subTopGeo.translate(cx, 2.02, 48.0);
       const mbGeo = new THREE.BoxGeometry(len, 0.05, 0.07);
-      mbGeo.translate(cx, 1.04, 48.0);
-      beamGeos.push(tbGeo, mbGeo);
+      mbGeo.translate(cx, 1.08, 48.0);
+      beamGeos.push(tbGeo, subTopGeo, mbGeo);
 
-      const span = Math.max(4, len - 1.2);
-      const pierCount = Math.max(2, Math.floor(span / 8.5));
-      for (let i = 0; i < pierCount; i++) {
-        pierTransforms.push(cx - span * 0.5 + (i / (pierCount - 1)) * span);
+      // Evenly spaced intermediate piers strictly INSIDE each span (avoiding gate piers & guardhouse window [-15.6..-10.5])
+      if (len >= 9.0) {
+        const bays = Math.max(2, Math.round(len / 8.5));
+        for (let i = 1; i < bays; i++) {
+          const px = xStart + (i / bays) * (xEnd - xStart);
+          if (px > -15.8 && px < -10.4) continue; // Keep South panoramic window of Guardhouse unobstructed!
+          pierTransforms.push(px);
+        }
       }
 
-      const barCount = Math.max(10, Math.floor((len - 0.6) / 0.14));
+      const barCount = Math.max(10, Math.floor((len - 0.5) / 0.14));
       for (let i = 0; i < barCount; i++) {
-        barTransforms.push(cx - len * 0.5 + 0.3 + (i / barCount) * (len - 0.6));
+        barTransforms.push(cx - len * 0.5 + 0.25 + (i / barCount) * (len - 0.5));
       }
     }
 
@@ -515,7 +634,7 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     plinth.receiveShadow = true;
     plinthGeos.forEach((g) => g.dispose());
 
-    const lowWall = new THREE.Mesh(mergeGeometries(lowWallGeos, false), wallMat);
+    const lowWall = new THREE.Mesh(mergeGeometries(lowWallGeos, false), wallMatModern);
     lowWall.castShadow = true;
     lowWall.receiveShadow = true;
     lowWallGeos.forEach((g) => g.dispose());
@@ -524,47 +643,69 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
     beamGeos.forEach((g) => g.dispose());
 
     const dummy = new THREE.Object3D();
-    const pierInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(0.46, 2.20, 0.46)), wallMat, pierTransforms.length);
-    const capInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(0.60, 0.12, 0.60)), tileMat, pierTransforms.length);
-    pierTransforms.forEach((wx, i) => {
-      dummy.position.set(wx, 1.10, 48.0);
-      dummy.updateMatrix();
-      pierInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(wx, 2.26, 48.0);
-      dummy.updateMatrix();
-      capInst.setMatrixAt(i, dummy.matrix);
-    });
-    pierInst.castShadow = true;
-    pierInst.instanceMatrix.needsUpdate = true;
-    capInst.instanceMatrix.needsUpdate = true;
+    if (pierTransforms.length > 0) {
+      const pierInst = new THREE.InstancedMesh(scaleBoxUvs(new THREE.BoxGeometry(0.46, 2.28, 0.46), 0.5, 1.0), wallMatModern, pierTransforms.length);
+      const capInst = new THREE.InstancedMesh(scaleBoxUvs(new THREE.BoxGeometry(0.64, 0.14, 0.64), 0.6, 0.4), tileMat, pierTransforms.length);
+      pierTransforms.forEach((wx, i) => {
+        dummy.position.set(wx, 1.14, 48.0);
+        dummy.updateMatrix();
+        pierInst.setMatrixAt(i, dummy.matrix);
+        dummy.position.set(wx, 2.35, 48.0);
+        dummy.updateMatrix();
+        capInst.setMatrixAt(i, dummy.matrix);
+      });
+      pierInst.castShadow = true;
+      pierInst.receiveShadow = true;
+      pierInst.instanceMatrix.needsUpdate = true;
+      capInst.instanceMatrix.needsUpdate = true;
+      modernParent.add(pierInst, capInst);
+    }
 
-    const barInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 1.16, 0.028), railMat, barTransforms.length);
+    const barInst = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 1.20, 0.028), railMat, barTransforms.length);
     barTransforms.forEach((wx, i) => {
-      dummy.position.set(wx, 1.54, 48.0);
+      dummy.position.set(wx, 1.60, 48.0);
       dummy.updateMatrix();
       barInst.setMatrixAt(i, dummy.matrix);
     });
     barInst.instanceMatrix.needsUpdate = true;
 
-    modernParent.add(plinth, lowWall, beams, pierInst, capInst, barInst);
+    modernParent.add(plinth, lowWall, beams, barInst);
+    wallOccluders.modern.push(lowWall);
   }
 
-  // Modern South Ganjiang Rd Frontage Fence (x in [-94, +34]):
-  // West Wing [-94..-10.5] fronts Changyuan Xuezhai West+East courts; Main Gateways at [-10.5..+10.5]; East Gate [20.5..27.5]
+  // Modern South Ganjiang Rd Frontage Fence (x in [-94, +92]):
+  // West Wing [-94..-10.5] fronts Changyuan Xuezhai; Main Gateways [-10.5..+10.5]; Grand SE Iron Gate 大铁门 [48.0..58.0]
   addModernFenceWings([
     [-94.0, -10.5],
-    [10.5, 20.5],
-    [27.5, 34.0],
+    [10.5, 48.0],
+    [58.0, 92.0],
   ]);
 
-  // === ANCIENT ERA (MING JIAJING 1541) FULL RECTANGULAR ENCLOSURE ===
-  addInstancedSolidWalls(ancientParent, [
-    [-2.0, -104.0, 192.0, 0],
-    [94.0, -21.0, 166.0, Math.PI / 2],
-    [-98.0, -21.0, 166.0, Math.PI / 2],
-    [-55.0, 62.0, 86.0, 0],
-    [53.0, 62.0, 82.0, 0],
-  ]);
+  // === ANCIENT ERA (MING JIAJING 1541) AUTHENTIC CONFUCIAN ACADEMY ENCLOSURE (宫墙) ===
+  // South Gongqiang aligns at z = 51.5 with 万仞宫墙 ([-9.2..+9.2]), leaving 4.6m 「义路」[-13.8..-9.2] & 「礼门」[+9.2..+13.8] gateways
+  // onto open 新学前古街 (z in [52.4..65.5])!
+  addCraftedSolidWalls(
+    ancientParent,
+    [
+      [-2.0, -104.0, 192.0, 0],           // North Gongqiang: x in [-98, +94], z = -104
+      [94.0, -26.25, 155.5, Math.PI / 2], // East Gongqiang:  x = +94, z in [-104, +51.5]
+      [-98.0, -26.25, 155.5, Math.PI / 2],// West Gongqiang:  x = -98, z in [-104, +51.5]
+      [-55.9, 51.5, 84.2, 0],             // South-W Gongqiang: x in [-98, -13.8], z = +51.5
+      [53.9, 51.5, 80.2, 0],              // South-E Gongqiang: x in [+13.8, +94], z = +51.5
+    ],
+    [
+      [-98.0, -104.0],
+      [94.0, -104.0],
+      [94.0, 51.5],
+      [-98.0, 51.5],
+      [-13.8, 51.5], // 「义路」 West Side Gate Pier
+      [13.8, 51.5],  // 「礼门」 East Side Gate Pier
+    ],
+    wallMatAncient,
+    wallOccluders.ancient
+  );
+
+  return wallOccluders;
 }
 
 /**
@@ -707,9 +848,8 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   });
   sharedParent.add(oBodyInst, oRoofInst);
 
-  // 4. Modern-Era Embedded Historic District Buildings in the Two Real Exterior Notches:
-  //    a) West-Mid Notch (Pingjiang Rd East shops/houses beside the West track, x in [-93, -78], z in [-74, +12])
-  //    b) SE Notch (Ganjiang Rd frontage shops & FamilyMart east of the South gate, x in [+37, +90], z in [+20, +45])
+  // 4. Modern-Era Embedded Historic District Buildings in the West-Mid Exterior Notch
+  //    (Pingjiang Rd East shops/houses beside the West track, x in [-93, -78], z in [-74, +12]; SE corner is open 大铁门 yard!)
   const notchHouses = [
     // West-Mid Pingjiang Rd houses (backing right up to West track wall x=-76)
     [-85.5, -64, 14, 8.8, 5.8, Math.PI / 2],
@@ -717,11 +857,6 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
     [-85.5, -26, 15, 8.8, 5.8, Math.PI / 2],
     [-85.5, -7,  15, 8.8, 6.0, Math.PI / 2],
     [-85.5, 8,   11, 8.5, 5.6, 0],
-    // SE Ganjiang Rd frontage commercial/heritage block
-    [48.0, 24.5, 22, 9.2, 6.2, 0],
-    [75.0, 24.5, 24, 9.2, 6.0, 0],
-    [50.0, 40.0, 24, 9.6, 6.4, 0],
-    [77.0, 40.0, 22, 9.6, 6.2, 0],
   ];
   const nBodyInst = new THREE.InstancedMesh(withUv1(new THREE.BoxGeometry(1, 1, 1)), oldBodyMat, notchHouses.length);
   const nRoofInst = new THREE.InstancedMesh(gableRoofGeo, roofMat, notchHouses.length);
@@ -982,7 +1117,7 @@ export function createGroundSystem(scene) {
   const modernGround = new THREE.Group();
   scene.add(sharedGroup, ancientGround, modernGround);
 
-  buildSuzhouPerimeterWalls(sharedGroup, modernGround, ancientGround);
+  const perimeterWallOccluders = buildSuzhouPerimeterWalls(sharedGroup, modernGround, ancientGround);
   buildDistantSuzhouBackdrop(sharedGroup, modernGround);
   const water = buildPanchiWater(sharedGroup);
 
@@ -1003,28 +1138,36 @@ export function createGroundSystem(scene) {
 
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x4b3a2b, roughness: 0.94 });
 
-  // Stone/Soil Planters under Bamboo Clumps
+  // Stone/Soil Planters under Shared Bamboo Clumps (off West Road x in [-24.3, -20.1]!)
   addCurbedGardenBeds(
     sharedGroup,
-    [[-22.0, -5.0, 1.7, 1.7], [22.0, -5.0, 1.7, 1.7], [-22.0, -29.0, 1.7, 1.7], [22.0, -29.0, 1.7, 1.7], [-18.5, 22.0, 1.7, 1.7], [18.5, 22.0, 1.7, 1.7]],
+    [[-18.5, -5.0, 1.7, 1.7], [22.0, -5.0, 1.7, 1.7], [-18.5, -31.5, 1.7, 1.7], [22.0, -29.0, 1.7, 1.7], [-18.5, 22.0, 1.7, 1.7], [18.5, 22.0, 1.7, 1.7]],
     soilMat,
     curbMat
   );
 
-  // Shared Bluestone Central Axis Walkway (South Gate -> Panchi -> Dacheng Hall -> North Plaza)
+  // Shared Bluestone Central Axis Walkway (South Gate z=48 -> Panchi -> Dacheng Hall -> North Plaza z=-86)
   const axisMat = createPhotographicPbrMaterial('slate', {
     color: 0x82888d,
     repeatX: 3,
-    repeatY: 44,
+    repeatY: 40,
     roughness: 0.78,
     normalScale: 0.75,
   });
-  const axisWalkway = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 148)), axisMat);
+  const axisWalkway = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 134)), axisMat);
   axisWalkway.rotation.x = -Math.PI / 2;
-  axisWalkway.position.set(0, 0.02, -21);
+  axisWalkway.position.set(0, 0.02, -19.0);
   axisWalkway.receiveShadow = true;
   axisWalkway.renderOrder = 1;
   sharedGroup.add(axisWalkway);
+
+  // Ancient-only short bluestone extension to 万仞宫墙 (z in [48..52], cleanly absent in Modern pickup apron!)
+  const ancientAxisSouth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 4.4)), axisMat);
+  ancientAxisSouth.rotation.x = -Math.PI / 2;
+  ancientAxisSouth.position.set(0, 0.02, 50.0);
+  ancientAxisSouth.receiveShadow = true;
+  ancientAxisSouth.renderOrder = 1;
+  ancientGround.add(ancientAxisSouth);
 
   // === ANCIENT ERA GROUND ===
   const ancientPavingMat = createPhotographicPbrMaterial('paving', {
@@ -1063,9 +1206,9 @@ export function createGroundSystem(scene) {
   const mNwGeo = withUv1(new THREE.PlaneGeometry(8, 26));
   mNwGeo.rotateX(-Math.PI / 2);
   mNwGeo.translate(-80.0, 0, -91.0);
-  const mSwGeo = withUv1(new THREE.PlaneGeometry(128, 32));
+  const mSwGeo = withUv1(new THREE.PlaneGeometry(186, 32));
   mSwGeo.rotateX(-Math.PI / 2);
-  mSwGeo.translate(-30.0, 0, 32.0);
+  mSwGeo.translate(-1.0, 0, 32.0);
   const modernBaseMerged = new THREE.Mesh(mergeGeometries([mMainGeo, mNwGeo, mSwGeo], false), modernGraniteMat);
   mMainGeo.dispose();
   mNwGeo.dispose();
@@ -1097,39 +1240,69 @@ export function createGroundSystem(scene) {
   plazaRing.renderOrder = 1;
   modernGround.add(plazaRing);
 
-  // Authentic Suzhou Courtyard Lawns:
+  // Authentic Suzhou Courtyard Lawns & Sketch-Accurate Gardens:
   // 1) Symmetric formal lawns flanking Central Axis between Panchi & Dacheng Yuetai
-  // 2) Changyuan East Court central landscaped patio (between South Pavilion & North Wing)
-  // 3) Four East-Wing multi-courtyard gardens (between the 5 parallel Suzhou teaching rows!)
+  // 2) 大成殿北侧「小花园」 (immediately North of Dacheng Hall!)
+  // 3) Changyuan East/West landscaped patios
+  // 4) East Wing interleaved「小园 / 小花园」 + 嘉树楼东侧与北侧「小园」 + SE 大铁门绿化岛
   addCurbedGardenBeds(
     modernGround,
     [
       [-11.5, 4.5, 11.5, 13.0],
       [11.5, 4.5, 11.5, 13.0],
+      [-9.2, -47.5, 9.2, 13.5],
+      [9.2, -47.5, 9.2, 13.5],
       [-34.0, 30.2, 20.0, 5.2],
       [-69.5, 31.5, 16.0, 4.2],
-      [63.5, -4.0, 28.0, 7.2],
-      [63.5, -27.5, 28.0, 8.2],
-      [62.0, -52.5, 32.0, 9.5],
-      [62.0, -79.5, 34.0, 11.5],
+      [76.0, 26.0, 18.0, 11.0],
+      // Split East-Wing 小园 & 小花园 flanking Runde Hall & Bldg 11 entrance walks!
+      [52.5, -31.8, 9.5, 5.2],
+      [69.5, -31.8, 9.5, 5.2],
+      [51.5, -51.5, 9.2, 5.2],
+      [66.8, -51.5, 9.2, 5.2],
+      [79.5, -78.0, 15.5, 12.0],
+      [57.0, -94.5, 18.0, 10.0],
+      [79.5, -94.5, 15.5, 10.0],
     ],
     lawnMat,
     curbMat
   );
 
-  // East Gate connector path (x=24, z=48 -> north along East Ginkgo Avenue)
-  const eastGatePath = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(5.2, 92)), axisMat);
+  // West Campus Road (道路: N-S between Sports Field & Dacheng Hall, x=-22.2, 100% clear of trees & stairs!)
+  const westRoad = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(4.2, 96)), axisMat);
+  westRoad.rotation.x = -Math.PI / 2;
+  westRoad.position.set(-22.2, 0.021, -30.0);
+  westRoad.receiveShadow = true;
+  westRoad.renderOrder = 1;
+  modernGround.add(westRoad);
+
+  // Broad East Ginkgo Avenue (银杏大道: x=34.0) linked directly into SE Grand Iron Gate (铁门 x=53) entry apron
+  const ginkgoAvenue = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(6.8, 104)), axisMat);
+  ginkgoAvenue.rotation.x = -Math.PI / 2;
+  ginkgoAvenue.position.set(34.0, 0.022, -14.0);
+  ginkgoAvenue.receiveShadow = true;
+  ginkgoAvenue.renderOrder = 1;
+  modernGround.add(ginkgoAvenue);
+
+  const eastGateLink = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(26.0, 7.6)), axisMat);
+  eastGateLink.rotation.x = -Math.PI / 2;
+  eastGateLink.position.set(43.5, 0.022, 36.0);
+  eastGateLink.receiveShadow = true;
+  eastGateLink.renderOrder = 1;
+  modernGround.add(eastGateLink);
+
+  const eastGatePath = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.6, 46)), axisMat);
   eastGatePath.rotation.x = -Math.PI / 2;
-  eastGatePath.position.set(24.5, 0.022, 2.0);
+  eastGatePath.position.set(53.0, 0.022, 25.0);
   eastGatePath.receiveShadow = true;
   eastGatePath.renderOrder = 1;
   modernGround.add(eastGatePath);
 
-  // 05. Authentic 52m Heritage-Controlled North Ceremonial Plaza behind Dacheng Hall (44m x 39m)
+  // North Courtyard Plaza (cleanly framed between 大成殿北小花园 z=-54.25 and L-shaped Wall z=-69.5!)
   const northPlazaMat = new THREE.MeshStandardMaterial({ map: createNorthPlazaTexture(), roughness: 0.80 });
-  const northPlaza = new THREE.Mesh(new THREE.PlaneGeometry(44, 39), northPlazaMat);
+  const northPlaza = new THREE.Mesh(new THREE.PlaneGeometry(38, 12.6), northPlazaMat);
   northPlaza.rotation.x = -Math.PI / 2;
-  northPlaza.position.set(0.0, 0.024, -65.5);
+  northPlaza.position.set(0.0, 0.024, -62.5);
   northPlaza.receiveShadow = true;
   northPlaza.renderOrder = 1;
   modernGround.add(northPlaza);
@@ -1149,12 +1322,22 @@ export function createGroundSystem(scene) {
   freezeStaticGroup(ancientGround);
   freezeStaticGroup(modernGround);
 
+  for (const list of [perimeterWallOccluders.modern, perimeterWallOccluders.ancient]) {
+    for (const m of list) {
+      m.updateMatrixWorld(true);
+      m.userData.__worldBox = new THREE.Box3().setFromObject(m);
+    }
+  }
+
   const pickupMat = pickupApron.material;
 
   return {
     ancientGround,
     modernGround,
     water,
+    getWallOccluders(era = 'modern') {
+      return perimeterWallOccluders[era] || [];
+    },
     setEra(era) {
       ancientGround.visible = era === 'ancient';
       modernGround.visible = era === 'modern';

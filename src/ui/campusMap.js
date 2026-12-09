@@ -110,9 +110,7 @@ export function createCampusMap({
       const pts = [
         toPt(-84, -104),
         toPt(92, -104),
-        toPt(92, 16),
-        toPt(34, 16),
-        toPt(34, 48),
+        toPt(92, 48),
         toPt(-94, 48),
         toPt(-94, 16),
         toPt(-76, 16),
@@ -126,7 +124,7 @@ export function createCampusMap({
       ctx.stroke();
     } else {
       const pTL = toPt(-98, -104);
-      const pBR = toPt(94, 62);
+      const pBR = toPt(94, 51.5);
       ctx.strokeRect(pTL.x, pTL.y, pBR.x - pTL.x, pBR.y - pTL.y);
     }
 
@@ -202,13 +200,35 @@ export function createCampusMap({
       }
       ctx.fillStyle = 'rgba(220, 228, 236, 0.24)';
       for (const [x1, z1, x2, z2] of [
-        [46, 2.2, 82, 12.8], [46.9, -20.8, 82.1, -10.2], [39, -45, 82, -34], [39, -71, 82, -60], [38.7, -99.2, 82.3, -87.8],
-        [82, -90, 87.6, 8], [-24.5, -99.6, 28.5, -88.4], [-74.9, -98.5, -37.1, -87.5], [-89, 18.5, -51, 44.5], [-50, 15.5, -21, 26.5],
+        [49.0, -27.6, 60.6, 1.6], [61.8, -26.4, 73.6, 0.4], [46.0, -47.0, 75.2, -36.0], [46.0, -67.0, 72.0, -56.0], [46.0, -85.2, 67.6, -73.8],
+        [41.3, -73.8, 44.7, -20.2], [41.3, -10.9, 44.7, 1.9], [-19.2, 34.3, -16.4, 40.1], [-25.1, -91.3, -21.9, -84.7],
+        [-61.0, -90.5, -32.0, -79.5], [2.0, -90.5, 31.0, -79.5], [-28.5, -103.0, 0.5, -92.0],
+        [-89, 18.5, -51, 44.5], [-50, 15.5, -21, 26.5],
       ]) {
         const b1 = toPt(x1, z1);
         const b2 = toPt(x2, z2);
         ctx.fillRect(b1.x, b1.y, b2.x - b1.x, b2.y - b1.y);
       }
+      // North-end Flagpole Podium marker inside north D-zone (-46.5, -67.2)
+      const fp1 = toPt(-49.2, -69.2);
+      const fp2 = toPt(-43.8, -65.2);
+      ctx.fillStyle = 'rgba(248, 210, 96, 0.55)';
+      ctx.fillRect(fp1.x, fp1.y, fp2.x - fp1.x, fp2.y - fp1.y);
+      // Draw L-shaped interior courtyard wall (墙) on 2D floorplan
+      ctx.strokeStyle = 'rgba(240, 212, 130, 0.65)';
+      ctx.lineWidth = isFull ? 2.2 : 1.3;
+      const lw1 = toPt(4.5, -79.5);
+      const lw2 = toPt(4.5, -69.5);
+      const lw3 = toPt(14.5, -69.5);
+      const lw4 = toPt(18.5, -69.5);
+      const lw5 = toPt(41.5, -69.5);
+      ctx.beginPath();
+      ctx.moveTo(lw1.x, lw1.y);
+      ctx.lineTo(lw2.x, lw2.y);
+      ctx.lineTo(lw3.x, lw3.y);
+      ctx.moveTo(lw4.x, lw4.y);
+      ctx.lineTo(lw5.x, lw5.y);
+      ctx.stroke();
     }
 
     // Compass N tag
@@ -247,9 +267,9 @@ export function createCampusMap({
         ctx.stroke();
       }
 
-      const egL = toPt(20.5, 48.0);
-      const egR = toPt(27.5, 48.0);
-      ctx.strokeStyle = '#34d399';
+      const egL = toPt(48.0, 48.0);
+      const egR = toPt(58.0, 48.0);
+      ctx.strokeStyle = gateColor;
       ctx.beginPath();
       ctx.moveTo(egL.x, egL.y);
       ctx.lineTo(egR.x, egR.y);

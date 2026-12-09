@@ -231,7 +231,7 @@ export function initHud({
       if (vpBtnNorth) vpBtnNorth.textContent = '行健操场';
       if (popBtnCls) popBtnCls.textContent = '六(5)班(2F)';
       if (popBtnLib) popBtnLib.textContent = '平江书院内';
-      if (popBtnCy) popBtnCy.textContent = '长元学斋内';
+      if (popBtnCy) popBtnCy.textContent = '长元大报告厅';
       if (popBtnGate) popBtnGate.textContent = '门外接送区';
       btnActEmote.textContent = '举手发言';
       btnActBellClass.textContent = '敲上课铃';

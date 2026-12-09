@@ -158,23 +158,23 @@ export const CAMPUS_SPACES = {
       rect: { xMin: -35.3, xMax: -21.3, zMin: 15.6, zMax: 25.8 },
       camPos: [-33.6, 2.25, 24.4],
       camTarget: [-27.5, 1.65, 18.4],
-      walkTarget: [-31.0, 23.5],
+      walkTarget: [-30.0, 24.6],
       subtitle: '一～三年级 / 四～六年级教研办公区 · 集体备课长桌与档案柜',
       description: '以半透玻璃木格栅划分为低/高年级教研组，配备八组带显示器与作业本摞的教师工位、集体备课长桌、档案柜与饮水机。',
     },
     {
       id: 'mod_library_inside',
-      name: '东翼南厅 · 平江书院阅览大厅',
-      shortName: '平江书院',
+      name: '东翼南厅 · 平江书院图书馆',
+      shortName: '图书馆',
       era: 'modern',
       indoor: true,
       color: '#3f768c',
-      rect: { xMin: 30.8, xMax: 41.6, zMin: -10.8, zMax: 2.8 },
-      camPos: [32.4, 2.15, -9.2],
-      camTarget: [39.2, 1.95, -3.5],
-      walkTarget: [33.8, -5.0],
-      subtitle: '校园东翼一楼南厅 · 传统文化阅读基地',
-      description: '平江书院紧临80米古银杏林带，一楼南厅设为橡木阅览大厅与典籍书架，与东侧五排合院教学楼相映生辉。',
+      rect: { xMin: 49.3, xMax: 60.1, zMin: -12.8, zMax: 0.8 },
+      camPos: [50.9, 2.15, -11.2],
+      camTarget: [57.7, 1.95, -5.5],
+      walkTarget: [52.3, -7.0],
+      subtitle: '东区平江书院图书馆 · 西侧楼梯(上)与银杏大道 · 南临东南大铁门',
+      description: '位于东南大铁门正北，西侧贴邻上行楼梯与银杏大道，一楼南厅为橡木阅览大厅，北厅为国学研习堂，向北经小园与雨棚连通教学楼群。',
     },
     {
       id: 'mod_classroom_inside',
@@ -183,12 +183,12 @@ export const CAMPUS_SPACES = {
       era: 'modern',
       indoor: true,
       color: '#466f9a',
-      rect: { xMin: 47.2, xMax: 68.7, zMin: -20.8, zMax: -10.2 },
-      camPos: [60.6, 5.65, -14.3],
-      camTarget: [48.0, 5.40, -14.3],
-      walkTarget: [60.2, -17.6],
-      subtitle: '平江书院隔壁润德楼 · 楼梯上二楼左手边 · 语文王老师主讲',
-      description: '从右侧平江书院隔壁润德教学楼步上二楼左手边即「六(5)班」智慧教室，王老师于讲台授课，同层右手边即是语数英三位老师的二楼办公室。',
+      rect: { xMin: 46.2, xMax: 59.1, zMin: -46.8, zMax: -36.2 },
+      camPos: [57.4, 5.65, -40.3],
+      camTarget: [46.9, 5.40, -40.3],
+      walkTarget: [57.1, -43.6],
+      subtitle: '东区雨棚北侧第一排3层楼 · 楼梯上二楼左手边 · 语文王老师主讲',
+      description: '沿银杏大道旁雨棚步入润德教学楼，上二楼左手边即「六(5)班」智慧教室，王老师于讲台授课，同层右手边即是语数英三位老师的二楼办公室。',
     },
     {
       id: 'mod_g6_office_2f',
@@ -197,68 +197,82 @@ export const CAMPUS_SPACES = {
       era: 'modern',
       indoor: true,
       color: '#3f6e62',
-      rect: { xMin: 68.7, xMax: 81.8, zMin: -20.8, zMax: -10.2 },
-      camPos: [70.6, 5.65, -16.8],
-      camTarget: [76.2, 5.10, -14.2],
-      walkTarget: [70.9, -17.4],
+      rect: { xMin: 63.8, xMax: 74.9, zMin: -46.8, zMax: -36.2 },
+      camPos: [65.6, 5.65, -42.8],
+      camTarget: [70.2, 5.10, -40.2],
+      walkTarget: [65.9, -43.4],
       subtitle: '润德楼二楼右手边 · 语文王老师 / 数学李老师 / 英语朱老师办公室',
       description: '与六(5)班教室同在润德教学楼二楼，内设班主任语文王老师、副班主任数学李老师、英语朱老师三位老师的专属工位与集体备课桌。',
     },
     {
+      id: 'mod_jiashu_garden',
+      name: '东北 · 嘉树楼与东/北小园',
+      shortName: '嘉树楼/小园',
+      era: 'modern',
+      indoor: false,
+      color: '#4e7c58',
+      rect: { xMin: 46.0, xMax: 90.0, zMin: -102.0, zMax: -70.0 },
+      camPos: [84.0, 14.0, -64.0],
+      camTarget: [60.0, 5.0, -82.0],
+      walkTarget: [75.0, -82.0],
+      subtitle: '三层挑高三格嘉树楼靠西而立 · 东侧与北侧双面环抱苏式小园',
+      description: '嘉树楼为三层挑高三格建筑，靠西紧接雨棚与北侧四层楼，东侧与北侧空出两片幽静苏式小园，点缀百年银杏、太湖峰石与修竹。',
+    },
+    {
       id: 'mod_east_courts',
-      name: '东翼 · 五排多进院落教学楼群',
-      shortName: '东区合院楼群',
+      name: '东翼 · 银杏大道、雨棚、图书馆与东南大铁门',
+      shortName: '东区院落/铁门',
       era: 'modern',
       indoor: false,
       color: '#366f8c',
-      rect: { xMin: 42.5, xMax: 89.5, zMin: -101.0, zMax: 14.5 },
-      camPos: [18, 28.0, 12],
-      camTarget: [64, 4.0, -45],
-      walkTarget: [44.0, -28.0],
-      subtitle: '8/10/11号楼 · 润德楼 · 崇文东北合院 · 四进江南绿化中庭',
-      description: '真实航拍中全校主力教学区：由南至北整齐排布五排东西向苏式黛瓦楼，东侧二层连廊贯通，楼间嵌入四进幽静园林中庭。',
+      rect: { xMin: 31.0, xMax: 90.0, zMin: -69.5, zMax: 47.0 },
+      camPos: [28, 28.0, 32],
+      camTarget: [58, 4.0, -24],
+      walkTarget: [53.0, 20.0],
+      subtitle: '东南大铁门 · 银杏大道 · 西侧雨棚与楼梯(上) · 两进小园与两排3层楼',
+      description: '东南临干将路为开阔大铁门前院，北接图书馆与西侧楼梯(上)、南北雨棚，串起两进小园与两排缩窄对齐的3层教学楼。',
     },
     {
       id: 'mod_north_plaza',
-      name: '殿后 · 52米文保控建开阔广场',
-      shortName: '殿后控建广场',
+      name: '殿后 · 小花园与北院广场',
+      shortName: '殿后小花园',
       era: 'modern',
       indoor: false,
-      color: '#8a8268',
-      rect: { xMin: -23.0, xMax: 24.0, zMin: -86.0, zMax: -46.5 },
-      camPos: [20, 18.0, -42],
-      camTarget: [0, 2.0, -68],
-      walkTarget: [0.0, -65.0],
-      subtitle: '严格遵循市文保“北控50米”红线 · 横条石材礼仪集会广场',
-      description: '大成殿北缘至正北教学楼净距达52米，留出开阔横条纹石材礼仪广场，确保文保建筑北向采光与天际线舒展通透。',
+      color: '#5a8254',
+      rect: { xMin: -20.0, xMax: 24.0, zMin: -78.0, zMax: -36.0 },
+      camPos: [20, 16.0, -34],
+      camTarget: [0, 2.0, -52],
+      walkTarget: [0.0, -48.0],
+      subtitle: '大成殿正北紧邻苏式小花园 · 北接L形院墙与北侧三楼',
+      description: '大成殿北侧留出绿意盎然的苏式小花园与银杏竹石景致，向北过渡至开阔北院广场与L形粉墙黛瓦院墙。',
     },
     {
       id: 'mod_north_teaching',
-      name: '正北 · 启智主教学楼与西北综合楼',
-      shortName: '正北主教学楼',
+      name: '正北 · 平行3层/4层双楼与居中地下室主楼',
+      shortName: '正北教学楼群',
       era: 'modern',
       indoor: false,
       color: '#4f6278',
-      rect: { xMin: -78.0, xMax: 32.0, zMin: -101.5, zMax: -86.5 },
-      camPos: [28, 20.0, -54],
-      camTarget: [-12, 5.0, -93],
-      walkTarget: [2.0, -85.0],
-      subtitle: '北围墙内54m一字型启智主楼 · 西北行健教学综合楼',
-      description: '坐落于殿后52米控建广场最北端与操场北端，以粉墙黛瓦马头墙形成连绵舒展的北界书院天际线。',
+      rect: { xMin: -62.0, xMax: 32.0, zMin: -103.2, zMax: -79.0 },
+      camPos: [26, 24.0, -50],
+      camTarget: [-14, 5.0, -88],
+      walkTarget: [-14.0, -82.0],
+      subtitle: '西北3层楼 + 东北4层行政楼平行靠南 · 最北3层(有地下室)居中偏后',
+      description: '北侧呈错落「品」字格局：西北3层楼坐镇操场升旗台后方，东北4层行政楼平行呼应且南设L形墙，最北带地下室的3层主楼居中偏后。',
     },
     {
       id: 'mod_principal_admin',
-      name: '正北启智行政楼 · 校长室与行政办公区',
+      name: '东北四层楼1F · 校长室与行政办公区',
       shortName: '校长室/行政办',
       era: 'modern',
       indoor: true,
       color: '#7a4838',
-      rect: { xMin: 1.2, xMax: 29.6, zMin: -99.4, zMax: -89.2 },
-      camPos: [15.4, 2.25, -90.6],
-      camTarget: [7.0, 1.75, -96.5],
-      walkTarget: [15.4, -91.2],
-      subtitle: '西厅校长办公室（大班台/书柜/茶席） · 东厅教导德育行政与校务会议室',
-      description: '位于殿后52米控建广场正北启智行政楼一楼，西厅为新苏式校长室及会客茶席，东厅集教导处、德育处、总务处工位与校务会议长桌。',
+      rect: { xMin: 2.3, xMax: 30.7, zMin: -90.4, zMax: -80.2 },
+      camPos: [16.5, 2.25, -81.6],
+      camTarget: [8.1, 1.75, -87.5],
+      walkTarget: [16.5, -82.2],
+      subtitle: '东北四层教学行政楼一楼 · 西厅校长室 / 东厅教导德育行政与校务会议室',
+      description: '位于北侧靠南东平行四层楼一楼，穿过L形院墙拱门即达，西厅为新苏式校长室及会客茶席，东厅集教导处、德育处、总务处工位与校务会议长桌。',
     },
     {
       id: 'mod_pe_room',
@@ -286,7 +300,7 @@ export const CAMPUS_SPACES = {
       camTarget: [-46.5, 2.0, -34],
       walkTarget: [-46.5, -34.0],
       subtitle: '大成殿正西侧 · 200米塑胶环形跑道 · 2×2四片标准室外篮球场',
-      description: '按 Zoom-19 航拍与 OSM 实测1:1复现：南北向100m×45m红跑道内场规整划设四片绿底红线标准篮球场，西侧设升旗台与器材配房。',
+      description: '按 Zoom-19 航拍与 OSM 实测1:1复现：南北向100m×45m红跑道内场规整划设四片绿底红线标准篮球场，北端内场设升旗台，西侧设体育器材配房。',
     },
   ],
   ancient: [
@@ -437,11 +451,11 @@ export const CAMPUS_SPACES = {
 // All Interactive Seats (shared by AI schedule seating & Player click-to-sit!)
 export const INTERACTIVE_SEATS = {
   modern: [
-    // 16 Flagship Grade 6 Class 5 Desks (Runde Hall 2F Left Wing, y = 3.95m, facing West -X toward Blackboard at X=47.54!)
+    // 16 Flagship Grade 6 Class 5 Desks (Runde Hall Row 3 at 60.6,-41.5 scaleX=0.82, 2F Left Wing, y = 3.95m!)
     ...(() => {
       const list = [];
-      const rowXs = [51.5, 53.7, 55.9, 58.1];
-      const colZs = [-12.1, -13.6, -15.1, -16.6];
+      const rowXs = [49.94, 51.74, 53.55, 55.35];
+      const colZs = [-38.1, -39.6, -41.1, -42.6];
       for (let r = 0; r < 4; r++) {
         for (let c = 0; c < 4; c++) {
           list.push({
@@ -449,25 +463,25 @@ export const INTERACTIVE_SEATS = {
             room: 'classroom',
             label: `六(5)班(2F) ${r + 1}排${c + 1}座`,
             era: 'modern',
-            x: rowXs[r] + 0.58,
+            x: rowXs[r] + 0.48,
             z: colZs[c],
-            approachX: rowXs[r] + 1.12,
+            approachX: rowXs[r] + 0.92,
             approachZ: colZs[c],
-            yaw: -Math.PI / 2, // Facing West (-X) straight at 2F blackboard & podium!
+            yaw: -Math.PI / 2,
             seatDrop: 0.24,
-            quote: '入座润德教学楼二楼左手边六(5)班课桌，正前方是讲台黑板，窗外俯瞰平江书院黛瓦与古银杏。',
+            quote: '入座润德教学楼二楼左手边六(5)班课桌，正前方是讲台黑板，窗外俯瞰银杏大道与小花园。',
           });
         }
       }
       return list;
     })(),
-    // 6 Pingjiang Academy Library reading seats (East Wing South Hall, Z in [-10.2, 2.5])
-    { id: 'seat_lib_0', room: 'library', label: '平江书院北桌西席', era: 'modern', x: 35.4, z: -6.62, approachX: 35.4, approachZ: -7.25, yaw: 0, seatDrop: 0.24, quote: '落座平江书院橡木阅览桌，品读苏州地方志与名贤诗文。' },
-    { id: 'seat_lib_1', room: 'library', label: '平江书院北桌东席', era: 'modern', x: 37.0, z: -6.62, approachX: 37.0, approachZ: -7.25, yaw: 0, seatDrop: 0.24, quote: '在书院木香与暖灯下细读《吴门画派与文徵明》。' },
-    { id: 'seat_lib_2', room: 'library', label: '平江书院北桌南席', era: 'modern', x: 36.2, z: -4.98, approachX: 36.2, approachZ: -4.35, yaw: Math.PI, seatDrop: 0.24, quote: '坐于阅览大厅，窗外即是百年古银杏庭院。' },
-    { id: 'seat_lib_3', room: 'library', label: '平江书院南桌北席', era: 'modern', x: 35.4, z: -2.02, approachX: 35.4, approachZ: -2.65, yaw: 0, seatDrop: 0.24, quote: '静心研读，感受书香校园氛围。' },
-    { id: 'seat_lib_4', room: 'library', label: '平江书院南桌西席', era: 'modern', x: 36.0, z: -0.38, approachX: 36.0, approachZ: 0.25, yaw: Math.PI, seatDrop: 0.24, quote: '平江书院南侧阅览长凳，光线通透明亮。' },
-    { id: 'seat_lib_5', room: 'library', label: '平江书院南桌东席', era: 'modern', x: 37.2, z: -0.38, approachX: 37.2, approachZ: 0.25, yaw: Math.PI, seatDrop: 0.24, quote: '落座书院阅览长凳，随时起身漫步风雨连廊。' },
+    // 6 Pingjiang Academy Library reading seats (Moved Library at 54.5, -13.0)
+    { id: 'seat_lib_0', room: 'library', label: '平江书院北桌西席', era: 'modern', x: 53.9, z: -8.62, approachX: 53.9, approachZ: -9.25, yaw: 0, seatDrop: 0.24, quote: '落座平江书院橡木阅览桌，品读苏州地方志与名贤诗文。' },
+    { id: 'seat_lib_1', room: 'library', label: '平江书院北桌东席', era: 'modern', x: 55.5, z: -8.62, approachX: 55.5, approachZ: -9.25, yaw: 0, seatDrop: 0.24, quote: '在书院木香与暖灯下细读《吴门画派与文徵明》。' },
+    { id: 'seat_lib_2', room: 'library', label: '平江书院北桌南席', era: 'modern', x: 54.7, z: -6.98, approachX: 54.7, approachZ: -6.35, yaw: Math.PI, seatDrop: 0.24, quote: '坐于阅览大厅，窗外即是银杏大道与古银杏庭院。' },
+    { id: 'seat_lib_3', room: 'library', label: '平江书院南桌北席', era: 'modern', x: 53.9, z: -4.02, approachX: 53.9, approachZ: -4.65, yaw: 0, seatDrop: 0.24, quote: '静心研读，感受书香校园氛围。' },
+    { id: 'seat_lib_4', room: 'library', label: '平江书院南桌西席', era: 'modern', x: 54.5, z: -2.38, approachX: 54.5, approachZ: -1.75, yaw: Math.PI, seatDrop: 0.24, quote: '平江书院南侧阅览长凳，光线通透明亮。' },
+    { id: 'seat_lib_5', room: 'library', label: '平江书院南桌东席', era: 'modern', x: 55.7, z: -2.38, approachX: 55.7, approachZ: -1.75, yaw: Math.PI, seatDrop: 0.24, quote: '落座书院阅览长凳，随时起身漫步银杏大道。' },
     // 6 Grand 20-Row Derun Auditorium seats distributed from Row 2 to Row 18 (all facing East +X toward Giant Screen & Stage!)
     // World X = -33.0 - (-6.55 + r*0.90) = -26.45 - r*0.90; solid riser height = 0.51 + r*0.15
     { id: 'seat_cy_0', room: 'changyuan', label: '德润大报告厅 第2排北席', era: 'modern', x: -27.35, z: 37.80, approachX: -27.35, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '落座德润大报告厅第2排前区软包椅，近距离聆听大舞台演讲。' },
@@ -488,13 +502,13 @@ export const INTERACTIVE_SEATS = {
     { id: 'seat_guard_desk', room: 'guardhouse', label: '门岗保安值班椅', era: 'modern', x: -13.3, z: 45.82, approachX: -12.3, approachZ: 45.82, yaw: 0, seatDrop: 0.24, quote: '值守南校门保安室，实时查看校园监控大屏与护学动态。' },
     { id: 'seat_mus_room_0', room: 'music_room', label: '音乐教室前排谱架一席', era: 'modern', x: -43.9, z: 21.4, approachX: -43.9, approachZ: 22.3, yaw: Math.PI, seatDrop: 0.24, quote: '端坐音乐教室谱架前，伴随三角钢琴与古筝琴韵练声。' },
     { id: 'seat_mus_room_1', room: 'music_room', label: '音乐教室前排谱架二席', era: 'modern', x: -40.5, z: 21.4, approachX: -40.5, approachZ: 22.3, yaw: Math.PI, seatDrop: 0.24, quote: '在声学木格栅音乐教室排练合唱与江南丝竹。' },
-    { id: 'seat_off_g13', room: 'teacher_offices', label: '长元北楼低年级教师工位', era: 'modern', x: -33.1, z: 20.02, approachX: -33.1, approachZ: 20.9, yaw: Math.PI, seatDrop: 0.24, quote: '坐于一至三年级教研组办公桌前批改作业、筹备课程。' },
-    { id: 'seat_g6_wang', room: 'g6_office_2f', label: '润德楼2F · 语文王老师工位', era: 'modern', x: 72.9, z: -15.52, approachX: 72.9, approachZ: -16.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班班主任兼语文王老师的二楼专属工位，出门左转穿过楼梯厅即达六(5)班讲台。' },
-    { id: 'seat_g6_li', room: 'g6_office_2f', label: '润德楼2F · 数学李老师工位', era: 'modern', x: 75.7, z: -15.52, approachX: 75.7, approachZ: -16.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班副班主任兼数学李老师的二楼工位，桌上整齐叠放着六(5)班数学练习册。' },
-    { id: 'seat_g6_zhu', room: 'g6_office_2f', label: '润德楼2F · 英语朱老师工位', era: 'modern', x: 78.5, z: -15.52, approachX: 78.5, approachZ: -16.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班英语朱老师的二楼工位，随时备课英语情景对话与答疑。' },
-    { id: 'seat_principal', room: 'principal_admin', label: '校长办公室大班椅', era: 'modern', x: 5.8, z: -97.02, approachX: 7.4, approachZ: -96.5, yaw: 0, seatDrop: 0.24, quote: '落座校长室红木大班椅，统筹平江实验百年名校发展与文保传承。' },
-    { id: 'seat_prin_sofa', room: 'principal_admin', label: '校长室苏式茶席沙发', era: 'modern', x: 12.0, z: -96.35, approachX: 12.0, approachZ: -94.2, yaw: 0, seatDrop: 0.24, quote: '于校长室茶席沙发品茗会客，窗外即是52米文保控建开阔广场。' },
-    { id: 'seat_admin_conf', room: 'principal_admin', label: '校务行政会议席', era: 'modern', x: 19.26, z: -94.55, approachX: 19.26, approachZ: -93.6, yaw: Math.PI, seatDrop: 0.24, quote: '参加教导处、德育处与总务处联合校务行政工作会议。' },
+    { id: 'seat_off_g13', room: 'teacher_offices', label: '长元北楼低年级教师工位', era: 'modern', x: -33.1, z: 20.20, approachX: -33.1, approachZ: 20.9, yaw: Math.PI, seatDrop: 0.24, quote: '坐于一至三年级教研组办公桌前批改作业、筹备课程。' },
+    { id: 'seat_g6_wang', room: 'g6_office_2f', label: '润德楼2F · 语文王老师工位', era: 'modern', x: 67.49, z: -41.52, approachX: 67.49, approachZ: -42.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班班主任兼语文王老师的二楼专属工位，出门左转穿过楼梯厅即达六(5)班讲台。' },
+    { id: 'seat_g6_li', room: 'g6_office_2f', label: '润德楼2F · 数学李老师工位', era: 'modern', x: 69.78, z: -41.52, approachX: 69.78, approachZ: -42.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班副班主任兼数学李老师的二楼工位，桌上整齐叠放着六(5)班数学练习册。' },
+    { id: 'seat_g6_zhu', room: 'g6_office_2f', label: '润德楼2F · 英语朱老师工位', era: 'modern', x: 72.08, z: -41.52, approachX: 72.08, approachZ: -42.5, yaw: 0, seatDrop: 0.24, quote: '六(5)班英语朱老师的二楼工位，随时备课英语情景对话与答疑。' },
+    { id: 'seat_principal', room: 'principal_admin', label: '校长办公室大班椅', era: 'modern', x: 6.9, z: -88.02, approachX: 8.5, approachZ: -87.5, yaw: 0, seatDrop: 0.24, quote: '落座校长室红木大班椅，统筹平江实验百年名校发展与文保传承。' },
+    { id: 'seat_prin_sofa', room: 'principal_admin', label: '校长室苏式茶席沙发', era: 'modern', x: 13.1, z: -87.35, approachX: 13.1, approachZ: -85.2, yaw: 0, seatDrop: 0.24, quote: '于校长室茶席沙发品茗会客，窗外即是殿后小花园与古银杏。' },
+    { id: 'seat_admin_conf', room: 'principal_admin', label: '校务行政会议席', era: 'modern', x: 20.36, z: -85.55, approachX: 20.36, approachZ: -84.6, yaw: Math.PI, seatDrop: 0.24, quote: '参加教导处、德育处与总务处联合校务行政工作会议。' },
   ],
   ancient: [
     ...(() => {
@@ -532,16 +546,16 @@ export const INTERACTIVE_SEATS = {
 // Teacher Podiums & Duty Anchors — EVERY teacher has a distinct non-overlapping station!
 export const PODIUMS = {
   modern: [
-    { id: 'pod_classroom', room: 'classroom', label: '六(5)班智慧讲台（润德楼2F左手边）', x: 48.9, z: -14.3, yaw: Math.PI / 2 },
-    { id: 'pod_library', room: 'library', label: '平江书院导读台（东翼南厅）', x: 38.8, z: -8.2, yaw: -Math.PI / 2 },
+    { id: 'pod_classroom', room: 'classroom', label: '六(5)班智慧讲台（润德楼2F左手边）', x: 47.81, z: -40.3, yaw: Math.PI / 2 },
+    { id: 'pod_library', room: 'library', label: '平江书院导读台（图书馆南厅）', x: 57.3, z: -10.2, yaw: -Math.PI / 2 },
     { id: 'pod_changyuan', room: 'changyuan', label: '德润大报告厅主舞台讲台', x: -23.6, z: 39.5, yaw: -Math.PI / 2 },
     { id: 'pod_museum', room: 'museum', label: '大成殿校史馆讲台', x: 0.0, z: -26.4, yaw: 0 },
-    { id: 'pod_sports', room: 'sports', label: '西侧行健操场领操台', x: -67.2, z: -34.0, yaw: Math.PI / 2 },
-    { id: 'pod_pe_room', room: 'pe_room', label: '行健体育室器材管理台', x: -73.0, z: -51.2, yaw: Math.PI / 2 },
+    { id: 'pod_sports', room: 'sports', label: '操场北端升旗台与领操台', x: -46.5, z: -63.5, yaw: 0 },
+    { id: 'pod_pe_room', room: 'pe_room', label: '行健体育室器材管理台', x: -72.6, z: -51.4, yaw: Math.PI / 2 },
     { id: 'pod_music', room: 'music_room', label: '长元北楼音乐钢琴导奏位', x: -46.1, z: 20.4, yaw: 0 },
-    { id: 'pod_office_math', room: 'g6_office_2f', label: '润德楼2F办公室 · 数学李老师工位', x: 75.7, z: -15.8, yaw: 0 },
-    { id: 'pod_office_eng', room: 'g6_office_2f', label: '润德楼2F办公室 · 英语朱老师工位', x: 78.5, z: -15.8, yaw: 0 },
-    { id: 'pod_principal', room: 'principal_admin', label: '启智行政楼 · 金校长办公室', x: 5.8, z: -94.6, yaw: 0 },
+    { id: 'pod_office_math', room: 'g6_office_2f', label: '润德楼2F办公室 · 数学李老师工位', x: 69.78, z: -41.52, yaw: 0, seatId: 'seat_g6_li' },
+    { id: 'pod_office_eng', room: 'g6_office_2f', label: '润德楼2F办公室 · 英语朱老师工位', x: 72.08, z: -41.52, yaw: 0, seatId: 'seat_g6_zhu' },
+    { id: 'pod_principal', room: 'principal_admin', label: '东北四层楼 · 金校长办公室', x: 6.9, z: -88.02, yaw: 0, seatId: 'seat_principal' },
     { id: 'pod_gate_guard', room: 'gate', label: '南校门护学值守岗', x: 5.8, z: 49.6, yaw: 0 },
   ],
   ancient: [
@@ -669,16 +683,16 @@ export const CALISTHENICS_FORMATION = (() => {
   return list;
 })();
 
-// Flag-Raising Ceremony Formation (facing West -X toward Flagpole at x=-71.2, z=-34, hoop-clear!)
+// Flag-Raising Ceremony Formation (facing North Math.PI toward North-End Flagpole at x=-46.5, z=-75.5!)
 export const FLAG_RAISING_FORMATION = (() => {
   const list = [];
   const zRows = [-50.5, -46.0, -41.5, -26.5, -22.0, -17.5];
   for (let col = 0; col < 4; col++) {
     for (let row = 0; row < zRows.length; row++) {
       list.push({
-        x: -56.4 + col * 3.0,
+        x: -51.0 + col * 3.0,
         z: zRows[row],
-        yaw: -Math.PI / 2,
+        yaw: Math.PI,
       });
     }
   }
@@ -709,134 +723,162 @@ const WAYPOINT_NODES = {
   st_c:     { x: 0.0,   z: 54.8 },
   st_e2:    { x: 12.0,  z: 54.8 },
   st_e:     { x: 24.0,  z: 54.8 },
+  st_se_g:  { x: 53.0,  z: 54.8 },
   st_sw:    { x: -14.0, z: 61.5 },
   st_sc:    { x: 0.0,   z: 61.5 },
   st_se:    { x: 14.0,  z: 61.5 },
-  gate_out: { x: 7.4,   z: 50.4 },
-  gate_in:  { x: 7.4,   z: 45.2 },
+  gate_out: { x: 8.0,   z: 51.2 },
+  gate_in:  { x: 8.0,   z: 45.2 },
+  egate_out:{ x: 53.0,  z: 51.2 },
+  egate_in: { x: 53.0,  z: 45.2 },
   anc_w_out:{ x: -11.5, z: 51.5 },
   anc_e_out:{ x: 11.5,  z: 51.5 },
 
   plaza_s:  { x: 0.0,   z: 39.0 },
-  plaza_w:  { x: -14.0, z: 34.0 },
+  plaza_sw: { x: -8.2,  z: 43.2 },
+  plaza_w:  { x: -12.0, z: 35.5 },
   plaza_c:  { x: 0.0,   z: 32.0 },
-  plaza_e:  { x: 14.0,  z: 34.0 },
+  plaza_e:  { x: 12.0,  z: 35.5 },
 
   br_s:     { x: 0.0,   z: 26.2 },
   br_mid:   { x: 0.0,   z: 19.5 },
   br_n:     { x: 0.0,   z: 12.6 },
-  pond_ws:  { x: -13.5, z: 25.5 },
-  pond_wn:  { x: -13.5, z: 11.5 },
-  pond_es:  { x: 13.5,  z: 25.5 },
-  pond_en:  { x: 13.5,  z: 11.5 },
+  pond_ws:  { x: -12.0, z: 25.5 },
+  pond_wn:  { x: -12.0, z: 11.5 },
+  pond_es:  { x: 12.0,  z: 25.5 },
+  pond_en:  { x: 12.0,  z: 11.5 },
 
   dgate_c:  { x: 0.0,   z: 5.5 },
   cy_s:     { x: 0.0,   z: -1.5 },
-  cy_sw:    { x: -18.5, z: 1.0 },
-  cy_se:    { x: 18.5,  z: 1.0 },
+  cy_sw:    { x: -14.5, z: 1.0 },
+  cy_se:    { x: 14.5,  z: 1.0 },
 
   yt_foot:  { x: 0.0,   z: -3.2 },
   yt_top:   { x: 0.0,   z: -7.5 },
   yt_c:     { x: 0.0,   z: -13.2 },
   yt_w:     { x: -14.0, z: -11.8 },
   yt_e:     { x: 14.0,  z: -11.8 },
-  yt_w_out: { x: -22.0, z: -11.8 },
-  yt_e_out: { x: 22.0,  z: -11.8 },
+  yt_w_out: { x: -22.2, z: -11.8 },
+  yt_e_out: { x: 22.8,  z: -11.8 },
   dc_door:  { x: 0.0,   z: -17.2 },
   dc_in_c:  { x: 0.0,   z: -19.4 },
-  dc_in_mw: { x: -3.4,  z: -23.4 },
-  dc_in_me: { x: 3.4,   z: -23.4 },
-  dc_in_w:  { x: -5.2,  z: -22.5 },
-  dc_in_e:  { x: 5.2,   z: -22.5 },
+  dc_in_mid:{ x: 0.0,   z: -21.5 },
+  dc_in_mw: { x: -2.0,  z: -21.8 },
+  dc_in_me: { x: 2.0,   z: -21.8 },
+  dc_in_w:  { x: -6.2,  z: -22.0 },
+  dc_in_e:  { x: 6.2,   z: -22.0 },
+  dc_anc_w: { x: -1.8,  z: -24.4 },
+  dc_anc_e: { x: 1.8,   z: -24.4 },
 
   // SW Corner: Changyuan Xuezhai East Walkable Pavilion & Newly Open West Suzhou Garden Courtyard!
-  cy_w_corr:  { x: -19.0, z: 31.8 },
+  cy_w_mid:   { x: -19.5, z: 32.0 },
+  cy_w_corr:  { x: -22.0, z: 33.4 },
   cy_w_door:  { x: -33.0, z: 33.4 },
   cy_w_in_c:  { x: -33.0, z: 35.6 },
   cy_w_in_n:  { x: -33.0, z: 39.5 },
   cy_w_in_s:  { x: -26.4, z: 39.5 },
   cy_w_in_w:  { x: -41.5, z: 39.5 },
   cy_west_gate: { x: -54.0, z: 31.5 },
-  cy_west_in_e: { x: -62.5, z: 31.5 },
-  cy_west_in_s: { x: -69.5, z: 33.4 },
-  cy_west_in_w: { x: -75.0, z: 31.5 },
+  cy_west_in_e: { x: -65.6, z: 31.5 },
+  cy_west_se:   { x: -65.6, z: 33.5 },
+  cy_west_in_s: { x: -69.5, z: 33.5 },
+  cy_west_sw:   { x: -73.4, z: 33.5 },
+  cy_west_in_w: { x: -73.4, z: 31.5 },
   // South Gate Guardhouse, Changyuan North Wing (Music + Teacher Offices), PE Room & North Principal/Admin Wing!
   guard_door:   { x: -10.2, z: 45.8 },
   guard_in:     { x: -12.4, z: 45.8 },
   cyn_door:     { x: -35.5, z: 26.8 },
-  cyn_in_c:     { x: -35.5, z: 24.0 },
+  cyn_in_c:     { x: -35.5, z: 24.4 },
   cyn_mus:      { x: -42.0, z: 23.8 },
-  cyn_off:      { x: -29.5, z: 23.8 },
+  cyn_off:      { x: -30.0, z: 24.6 },
   pe_door:      { x: -67.5, z: -56.0 },
   pe_in_c:      { x: -70.8, z: -56.0 },
   pe_in_s:      { x: -71.8, z: -51.8 },
-  adm_door:     { x: 15.4,  z: -87.8 },
-  adm_in_c:     { x: 15.4,  z: -91.2 },
-  adm_prin:     { x: 8.6,   z: -91.4 },
-  adm_conf:     { x: 22.0,  z: -91.4 },
-  // West Bypass Corridor between Heritage Axis & West 200m Track (x = -23.0)
-  west_lane_s:{ x: -22.5, z: 10.5 },
-  west_lane_m:{ x: -23.0, z: -14.0 },
-  west_lane_n:{ x: -23.0, z: -42.0 },
+  adm_door:     { x: 16.5,  z: -78.8 },
+  adm_in_c:     { x: 16.5,  z: -82.2 },
+  adm_prin:     { x: 9.7,   z: -82.4 },
+  adm_conf:     { x: 23.1,  z: -82.4 },
+  // West Bypass Road (道路) between Heritage Axis & West 200m Track (x = -22.2, 100% clear!)
+  west_lane_s:{ x: -22.2, z: 10.5 },
+  west_lane_m:{ x: -22.2, z: -20.0 },
+  west_lane_n:{ x: -22.2, z: -42.0 },
 
-  // East Wing: Pingjiang Academy (South) + Grade 5(2) Classroom (North) (X=36.0, West Door X=31.25)
-  e_corr:   { x: 28.2,  z: -11.0 },
-  e_door:   { x: 31.8,  z: -11.0 },
-  e_in_c:   { x: 35.0,  z: -11.0 },
-  e_cls_c:  { x: 35.8,  z: -14.2 },
-  e_cls_n:  { x: 35.8,  z: -21.5 },
-  e_lib_s:  { x: 36.0,  z: -5.0 },
-  e_lib_s2: { x: 36.0,  z: -1.0 },
-  // East Multi-Courtyard Teaching Complex Access Spine & Runde Hall 1F->2F Staircase -> 2F Left-Hand Class 6(5)!
-  e_yard_s:   { x: 44.5,  z: -3.5 },
-  e_yard_m:   { x: 44.5,  z: -24.5 },
-  e_yard_n:   { x: 34.0,  z: -54.0 },
-  e_yard_ne:  { x: 34.0,  z: -80.0 },
-  rd_porch:   { x: 65.5,  z: -8.6 },
-  rd_lob:     { x: 65.5,  z: -11.6 },
-  rd_st_mid:  { x: 65.5,  z: -15.5 },
-  rd_2f_land: { x: 65.5,  z: -19.5 },
-  rd_2f_corr: { x: 60.2,  z: -19.5 },
-  rd_2f_door: { x: 60.2,  z: -17.4 },
-  rd_2f_in_e: { x: 59.4,  z: -14.3 },
-  rd_2f_in_w: { x: 50.2,  z: -14.3 },
-  rd_2f_corr_e: { x: 70.9, z: -19.5 },
-  rd_2f_off_door: { x: 70.9, z: -17.3 },
-  rd_2f_off_c: { x: 75.6, z: -16.8 },
+  // East Wing 银杏大道 (x=34), 图书馆 (54.5,-13), West 雨棚 (x=43), 润德楼 (60.6,-41.5), 11号楼 & 嘉树双小园
+  e_ginkgo_gate: { x: 34.0, z: 36.0 },
+  e_ginkgo_s:    { x: 34.0, z: 26.0 },
+  e_corr:        { x: 34.0, z: -13.0 },
+  e_ginkgo_m:    { x: 34.0, z: -34.6 },
+  e_ginkgo_n:    { x: 34.0, z: -64.0 },
+  e_door:        { x: 50.2, z: -13.0 },
+  e_in_c:        { x: 50.9, z: -13.0 },
+  e_cls_c:       { x: 50.9, z: -16.2 },
+  e_cls_n:       { x: 50.9, z: -23.5 },
+  e_lib_s:       { x: 50.9, z: -7.0 },
+  e_lib_s2:      { x: 50.9, z: -2.5 },
+  e_yard_s:      { x: 53.0, z: 36.0 },
+  e_yard_m:      { x: 43.0, z: -34.6 },
+  e_yard_n:      { x: 43.0, z: -51.5 },
+  e_yard_nw:     { x: 43.0, z: -71.0 },
+  e_yard_ne_s:   { x: 72.5, z: -71.0 },
+  e_yard_ne:     { x: 76.0, z: -83.5 },
+  e_yard_n_top:  { x: 64.0, z: -90.0 },
+  rd_porch:      { x: 61.4, z: -34.6 },
+  rd_lob:        { x: 61.4, z: -37.6 },
+  rd_st_mid:     { x: 61.4, z: -41.5 },
+  rd_2f_land:    { x: 61.4, z: -45.5 },
+  rd_2f_corr:    { x: 57.1, z: -45.5 },
+  rd_2f_door:    { x: 57.1, z: -43.4 },
+  rd_2f_in_e:    { x: 57.1, z: -40.3 },
+  rd_2f_in_nw:   { x: 48.9, z: -43.4 },
+  rd_2f_in_w:    { x: 48.9, z: -40.3 },
+  rd_2f_corr_e:  { x: 65.9, z: -45.5 },
+  rd_2f_off_door:{ x: 65.9, z: -43.3 },
+  rd_2f_off_c:   { x: 69.7, z: -42.8 },
 
   // Ancient Cloisters
   cl_w_in:  { x: -25.2, z: -15.0 },
   cl_e_in:  { x: 25.2,  z: -15.0 },
 
-  // North 52m Heritage Plaza & North Main Teaching Building (Modern) / Mingluntang & Zunjingge (Ancient)
-  cy_nw:    { x: -20.5, z: -34.5 },
-  cy_ne:    { x: 20.5,  z: -34.5 },
+  // North Courtyard, L-Wall Archway & North 「品」字 Three Halls (Modern) / Mingluntang & Zunjingge (Ancient)
+  cy_nw:    { x: -19.5, z: -35.5 },
+  cy_ne:    { x: 19.5,  z: -35.5 },
   north_c:  { x: 0.0,   z: -48.0 },
-  nth_w:    { x: -16.0, z: -68.0 },
-  nth_c:    { x: 2.0,   z: -68.0 },
-  nth_e:    { x: 20.0,  z: -68.0 },
-  nth_hall: { x: 2.0,   z: -84.0 },
+  nth_w:    { x: -16.0, z: -64.0 },
+  nth_c:    { x: 0.0,   z: -64.0 },
+  nth_e:    { x: 16.5,  z: -64.0 },
+  nth_arch: { x: 16.5,  z: -69.5 },
+  nth_hall: { x: 16.5,  z: -74.5 },
+  nth_nw:   { x: -16.0, z: -84.0 },
 
-  ml_foot:  { x: 0.0,   z: -40.0 },
+  ml_nw:    { x: -12.0, z: -39.2 },
+  ml_ne:    { x: 12.0,  z: -39.2 },
+  ml_foot:  { x: 0.0,   z: -39.8 },
   ml_door:  { x: 0.0,   z: -44.8 },
-  ml_in_c:  { x: 0.0,   z: -47.2 },
-  ml_in_w:  { x: -5.5,  z: -47.2 },
-  ml_in_e:  { x: 5.5,   z: -47.2 },
+  ml_in_c:  { x: 0.0,   z: -49.9 },
+  ml_in_w:  { x: -4.0,  z: -49.9 },
+  ml_in_e:  { x: 4.0,   z: -49.9 },
   zj_foot:  { x: 0.0,   z: -66.0 },
+  zj_w:     { x: -13.0, z: -55.0 },
+  zj_e:     { x: 13.0,  z: -55.0 },
 
-  // West Sports Field (Modern: 200m Track & 4 Courts centered at -46.5, -34.0) / Shepu Archery Field (Ancient)
-  sp_bb:    { x: -46.5, z:  -6.5 },
+  // West Sports Field (Modern: 200m Track & 4 Courts centered at -46.5, -34.0 + North Flagpole at -46.5, -67.2)
+  sp_bb:    { x: -46.5, z:  -5.5 },
   sp_s:     { x: -46.5, z: -21.1 },
   sp_c:     { x: -46.5, z: -34.0 },
   sp_nc:    { x: -46.5, z: -46.9 },
-  sp_flag:  { x: -64.0, z: -34.0 },
-  sp_n:     { x: -46.5, z: -63.0 },
-  // Track perimeter & 4-court aisle waypoints (cleanly bypassing all 8 basketball hoops!)
+  sp_flag:  { x: -46.5, z: -62.5 },
+  sp_n:     { x: -46.5, z: -72.0 },
+  // Track perimeter & 4-court aisle waypoints (100% clear of all 8 basketball hoops & north flagpole!)
+  sp_e_sb:  { x: -30.2, z:  -5.5 },
   sp_e_s:   { x: -30.2, z: -16.0 },
   sp_e_m:   { x: -30.2, z: -34.0 },
   sp_e_n:   { x: -30.2, z: -52.0 },
+  sp_e_nb:  { x: -30.2, z: -62.5 },
+  sp_w_sb:  { x: -62.8, z:  -5.5 },
   sp_w_s:   { x: -62.8, z: -16.0 },
+  sp_w_m:   { x: -62.8, z: -34.0 },
   sp_w_n:   { x: -62.8, z: -52.0 },
+  sp_w_nb:  { x: -62.8, z: -62.5 },
   sp_nw_c:  { x: -52.6, z: -46.9 },
   sp_ne_c:  { x: -40.4, z: -46.9 },
   sp_sw_c:  { x: -52.6, z: -21.1 },
@@ -844,7 +886,7 @@ const WAYPOINT_NODES = {
 };
 
 const WAYPOINT_EDGES = [
-  ['st_w', 'st_w2'], ['st_w2', 'st_c'], ['st_c', 'st_e2'], ['st_e2', 'st_e'],
+  ['st_w', 'st_w2'], ['st_w2', 'st_c'], ['st_c', 'st_e2'], ['st_e2', 'st_e'], ['st_e', 'st_se_g', { era: 'modern' }],
   ['st_w', 'st_sw'], ['st_sw', 'st_sc'], ['st_sc', 'st_se'], ['st_se', 'st_e'],
   ['st_c', 'st_sc'], ['st_w2', 'st_sw'], ['st_e2', 'st_se'],
   ['st_c', 'gate_out', { era: 'modern' }],
@@ -852,6 +894,9 @@ const WAYPOINT_EDGES = [
   ['st_e2', 'gate_out', { era: 'modern' }],
   ['gate_out', 'gate_in', { era: 'modern', gate: true }],
   ['gate_in', 'plaza_s', { era: 'modern' }],
+  ['st_se_g', 'egate_out', { era: 'modern' }],
+  ['egate_out', 'egate_in', { era: 'modern', gate: true }],
+  ['egate_in', 'e_yard_s', { era: 'modern' }],
   ['st_w2', 'anc_w_out', { era: 'ancient' }],
   ['st_e2', 'anc_e_out', { era: 'ancient' }],
   ['anc_w_out', 'plaza_s', { era: 'ancient' }],
@@ -859,8 +904,9 @@ const WAYPOINT_EDGES = [
   ['anc_w_out', 'plaza_w', { era: 'ancient' }],
   ['anc_e_out', 'plaza_e', { era: 'ancient' }],
 
-  ['plaza_s', 'plaza_c'], ['plaza_s', 'plaza_w'], ['plaza_s', 'plaza_e'],
+  ['plaza_s', 'plaza_c'], ['plaza_s', 'plaza_w', { era: 'modern' }], ['plaza_s', 'plaza_e', { era: 'modern' }],
   ['plaza_w', 'plaza_c'], ['plaza_e', 'plaza_c'],
+  ['plaza_e', 'e_ginkgo_gate', { era: 'modern' }],
   ['plaza_c', 'br_s'], ['br_s', 'br_mid'], ['br_mid', 'br_n'],
   ['plaza_w', 'pond_ws'], ['pond_ws', 'pond_wn'], ['pond_wn', 'cy_sw'],
   ['plaza_e', 'pond_es'], ['pond_es', 'pond_en'], ['pond_en', 'cy_se'],
@@ -869,17 +915,18 @@ const WAYPOINT_EDGES = [
   ['pond_wn', 'dgate_c', { era: 'modern' }], ['pond_en', 'dgate_c', { era: 'modern' }],
   ['cy_s', 'cy_sw'], ['cy_s', 'cy_se'],
 
-  ['cy_s', 'yt_foot'], ['yt_foot', 'yt_top'], ['yt_top', 'yt_c'],
+  ['cy_s', 'yt_foot'], ['yt_foot', 'yt_top'],
+  ['yt_top', 'yt_c', { era: 'modern' }],
   ['yt_top', 'yt_w'], ['yt_top', 'yt_e'], ['yt_c', 'yt_w'], ['yt_c', 'yt_e'],
   ['yt_w', 'yt_w_out'], ['yt_e', 'yt_e_out'],
-  ['yt_c', 'dc_door'], ['dc_door', 'dc_in_c'],
-  ['dc_in_c', 'dc_in_mw'], ['dc_in_c', 'dc_in_me'],
-  ['dc_in_mw', 'dc_in_w'], ['dc_in_me', 'dc_in_e'],
-  ['dc_in_mw', 'dc_in_me'],
+  ['yt_c', 'dc_door'], ['dc_door', 'dc_in_c'], ['dc_in_c', 'dc_in_mid'],
+  ['dc_in_mid', 'dc_in_mw'], ['dc_in_mid', 'dc_in_me'],
+  ['dc_in_mw', 'dc_in_w', { era: 'modern' }], ['dc_in_me', 'dc_in_e', { era: 'modern' }],
+  ['dc_in_mw', 'dc_anc_w', { era: 'ancient' }], ['dc_in_me', 'dc_anc_e', { era: 'ancient' }],
 
   // SW Corner Changyuan Xuezhai (Modern) & West Cloister (Ancient)
-  ['cy_sw', 'yt_w_out'], ['yt_w_out', 'cy_nw'],
-  ['plaza_w', 'cy_w_corr', { era: 'modern' }],
+  ['plaza_w', 'cy_w_mid', { era: 'modern' }],
+  ['cy_w_mid', 'cy_w_corr', { era: 'modern' }],
   ['cy_w_corr', 'cy_w_door', { era: 'modern' }],
   ['cy_w_door', 'cy_w_in_c', { era: 'modern' }],
   ['cy_w_in_c', 'cy_w_in_n', { era: 'modern' }],
@@ -887,10 +934,12 @@ const WAYPOINT_EDGES = [
   ['cy_w_in_n', 'cy_w_in_w', { era: 'modern' }],
   ['cy_w_door', 'cy_west_gate', { era: 'modern' }],
   ['cy_west_gate', 'cy_west_in_e', { era: 'modern' }],
-  ['cy_west_in_e', 'cy_west_in_s', { era: 'modern' }],
-  ['cy_west_in_s', 'cy_west_in_w', { era: 'modern' }],
-  ['plaza_s', 'guard_door', { era: 'modern' }],
-  ['plaza_w', 'guard_door', { era: 'modern' }],
+  ['cy_west_in_e', 'cy_west_se', { era: 'modern' }],
+  ['cy_west_se', 'cy_west_in_s', { era: 'modern' }],
+  ['cy_west_in_s', 'cy_west_sw', { era: 'modern' }],
+  ['cy_west_sw', 'cy_west_in_w', { era: 'modern' }],
+  ['plaza_s', 'plaza_sw', { era: 'modern' }],
+  ['plaza_sw', 'guard_door', { era: 'modern' }],
   ['guard_door', 'guard_in', { era: 'modern' }],
   ['cy_w_corr', 'cyn_door', { era: 'modern' }],
   ['cy_w_door', 'cyn_door', { era: 'modern' }],
@@ -898,29 +947,29 @@ const WAYPOINT_EDGES = [
   ['cyn_in_c', 'cyn_mus', { era: 'modern' }],
   ['cyn_in_c', 'cyn_off', { era: 'modern' }],
   ['sp_w_n', 'pe_door', { era: 'modern' }],
-  ['sp_flag', 'pe_door', { era: 'modern' }],
+  ['sp_w_nb', 'pe_door', { era: 'modern' }],
   ['pe_door', 'pe_in_c', { era: 'modern' }],
   ['pe_in_c', 'pe_in_s', { era: 'modern' }],
   ['nth_hall', 'adm_door', { era: 'modern' }],
-  ['nth_e', 'adm_door', { era: 'modern' }],
   ['adm_door', 'adm_in_c', { era: 'modern' }],
   ['adm_in_c', 'adm_prin', { era: 'modern' }],
   ['adm_in_c', 'adm_conf', { era: 'modern' }],
   ['yt_w_out', 'cl_w_in', { era: 'ancient' }],
 
-  // East Wing Academy + Classroom + 5 Courtyard Rows (Modern) & East Cloister (Ancient)
-  ['cy_se', 'yt_e_out'], ['yt_e_out', 'cy_ne'],
-  ['yt_e_out', 'e_corr', { era: 'modern' }],
-  ['cy_se', 'e_corr', { era: 'modern' }],
+  // East Wing 银杏大道, 东南铁门, 图书馆, 西沿雨棚, 润德楼2F, 11号楼 & 嘉树双小园 (Modern) / East Cloister (Ancient)
+  ['e_yard_s', 'e_ginkgo_gate', { era: 'modern' }],
+  ['e_ginkgo_gate', 'e_ginkgo_s', { era: 'modern' }],
+  ['pond_es', 'e_ginkgo_s', { era: 'modern' }],
+  ['e_ginkgo_s', 'e_corr', { era: 'modern' }],
   ['e_corr', 'e_door', { era: 'modern' }],
   ['e_door', 'e_in_c', { era: 'modern' }],
   ['e_in_c', 'e_cls_c', { era: 'modern' }],
   ['e_cls_c', 'e_cls_n', { era: 'modern' }],
   ['e_in_c', 'e_lib_s', { era: 'modern' }],
   ['e_lib_s', 'e_lib_s2', { era: 'modern' }],
-  ['e_corr', 'e_yard_s', { era: 'modern' }],
-  ['e_corr', 'e_yard_m', { era: 'modern' }],
-  ['e_yard_s', 'rd_porch', { era: 'modern' }],
+  ['e_corr', 'e_ginkgo_m', { era: 'modern' }],
+  ['e_ginkgo_m', 'e_yard_m', { era: 'modern' }],
+  ['e_ginkgo_m', 'e_ginkgo_n', { era: 'modern' }],
   ['e_yard_m', 'rd_porch', { era: 'modern' }],
   ['rd_porch', 'rd_lob', { era: 'modern' }],
   ['rd_lob', 'rd_st_mid', { era: 'modern' }],
@@ -928,39 +977,63 @@ const WAYPOINT_EDGES = [
   ['rd_2f_land', 'rd_2f_corr', { era: 'modern' }],
   ['rd_2f_corr', 'rd_2f_door', { era: 'modern' }],
   ['rd_2f_door', 'rd_2f_in_e', { era: 'modern' }],
-  ['rd_2f_in_e', 'rd_2f_in_w', { era: 'modern' }],
+  ['rd_2f_door', 'rd_2f_in_nw', { era: 'modern' }],
+  ['rd_2f_in_nw', 'rd_2f_in_w', { era: 'modern' }],
   ['rd_2f_land', 'rd_2f_corr_e', { era: 'modern' }],
   ['rd_2f_corr_e', 'rd_2f_off_door', { era: 'modern' }],
   ['rd_2f_off_door', 'rd_2f_off_c', { era: 'modern' }],
-  ['cy_ne', 'e_yard_m', { era: 'modern' }],
   ['e_yard_m', 'e_yard_n', { era: 'modern' }],
-  ['e_yard_n', 'e_yard_ne', { era: 'modern' }],
-  ['e_yard_n', 'nth_e', { era: 'modern' }],
-  ['e_yard_ne', 'nth_hall', { era: 'modern' }],
+  ['e_yard_n', 'e_yard_nw', { era: 'modern' }],
+  ['e_yard_nw', 'e_yard_ne_s', { era: 'modern' }],
+  ['e_yard_ne_s', 'e_yard_ne', { era: 'modern' }],
+  ['e_yard_ne', 'e_yard_n_top', { era: 'modern' }],
+  ['e_ginkgo_n', 'nth_e', { era: 'modern' }],
+  ['e_ginkgo_n', 'e_yard_n', { era: 'modern' }],
   ['yt_e_out', 'cl_e_in', { era: 'ancient' }],
 
-  // North 52m Plaza, North Main Hall & West Sports Field / Shepu
-  ['cy_nw', 'north_c'], ['cy_ne', 'north_c'],
-  ['pond_wn', 'west_lane_s'], ['cy_sw', 'west_lane_s'], ['west_lane_s', 'west_lane_m'], ['west_lane_m', 'west_lane_n'], ['west_lane_n', 'cy_nw'],
-  ['west_lane_s', 'sp_e_s'], ['west_lane_m', 'sp_e_m'], ['west_lane_n', 'sp_e_n'], ['west_lane_n', 'nth_w', { era: 'modern' }],
-  ['sp_e_s', 'sp_e_m'], ['sp_e_m', 'sp_e_n'], ['sp_e_s', 'sp_bb'], ['sp_e_n', 'sp_n'],
-  ['sp_e_s', 'sp_se_c'], ['sp_e_n', 'sp_ne_c'], ['sp_e_m', 'sp_c'],
-  ['sp_bb', 'sp_s'], ['sp_s', 'sp_c'], ['sp_c', 'sp_nc'], ['sp_nc', 'sp_n'], ['sp_n', 'nth_w', { era: 'modern' }],
+  // West Bypass Road (道路), North Courtyard, L-Wall Archway & West Sports Field / Shepu
+  ['pond_wn', 'west_lane_s', { era: 'modern' }],
+  ['cy_sw', 'west_lane_s', { era: 'modern' }],
+  ['west_lane_s', 'yt_w_out'],
+  ['yt_w_out', 'west_lane_m'],
+  ['west_lane_m', 'west_lane_n'],
+  ['west_lane_n', 'cy_nw'],
+  ['west_lane_s', 'sp_e_sb', { era: 'modern' }],
+  ['west_lane_s', 'sp_e_s', { era: 'modern' }],
+  ['west_lane_m', 'sp_e_m', { era: 'modern' }],
+  ['west_lane_n', 'sp_e_n', { era: 'modern' }],
+  ['west_lane_n', 'nth_w', { era: 'modern' }],
+  ['sp_e_sb', 'sp_e_s'], ['sp_e_s', 'sp_e_m'], ['sp_e_m', 'sp_e_n'], ['sp_e_n', 'sp_e_nb'],
+  ['sp_e_sb', 'sp_bb'], ['sp_e_nb', 'sp_flag'], ['sp_e_nb', 'sp_n'],
+  ['sp_e_s', 'sp_se_c'], ['sp_e_n', 'sp_ne_c'],
+  ['sp_bb', 'sp_s'], ['sp_s', 'sp_c'], ['sp_c', 'sp_nc'], ['sp_nc', 'sp_flag'],
+  ['sp_n', 'nth_w', { era: 'modern' }],
   ['sp_s', 'sp_sw_c'], ['sp_s', 'sp_se_c'], ['sp_nc', 'sp_nw_c'], ['sp_nc', 'sp_ne_c'],
-  ['sp_sw_c', 'sp_w_s'], ['sp_nw_c', 'sp_w_n'], ['sp_w_s', 'sp_flag'], ['sp_w_n', 'sp_flag'],
-  ['sp_w_s', 'sp_bb'], ['sp_w_n', 'sp_n'],
+  ['sp_sw_c', 'sp_w_s'], ['sp_nw_c', 'sp_w_n'],
+  ['sp_w_sb', 'sp_w_s'], ['sp_w_s', 'sp_w_m'], ['sp_w_m', 'sp_w_n'], ['sp_w_n', 'sp_w_nb'],
+  ['sp_w_sb', 'sp_bb'], ['sp_w_nb', 'sp_flag'], ['sp_w_nb', 'sp_n'],
 
-  ['north_c', 'nth_w', { era: 'modern' }], ['north_c', 'nth_c', { era: 'modern' }], ['north_c', 'nth_e', { era: 'modern' }],
-  ['nth_w', 'nth_c', { era: 'modern' }], ['nth_c', 'nth_e', { era: 'modern' }],
-  ['nth_w', 'nth_hall', { era: 'modern' }], ['nth_c', 'nth_hall', { era: 'modern' }], ['nth_e', 'nth_hall', { era: 'modern' }],
+  // Modern North Plaza -> L-Wall Archway -> 4F Admin Hall + West Bypass -> North-Center Hall
+  ['west_lane_n', 'north_c', { era: 'modern' }],
+  ['north_c', 'nth_c', { era: 'modern' }],
+  ['nth_w', 'nth_c', { era: 'modern' }],
+  ['nth_c', 'nth_e', { era: 'modern' }],
+  ['nth_e', 'nth_arch', { era: 'modern' }],
+  ['nth_arch', 'nth_hall', { era: 'modern' }],
+  ['nth_w', 'nth_nw', { era: 'modern' }],
 
-  ['north_c', 'ml_foot', { era: 'ancient' }],
+  // Ancient Mingluntang & Zunjingge (100% obstacle-free exterior bypasses around Mingluntang!)
+  ['west_lane_n', 'zj_w', { era: 'ancient' }],
+  ['west_lane_n', 'ml_nw', { era: 'ancient' }],
+  ['zj_w', 'zj_foot', { era: 'ancient' }],
+  ['ml_ne', 'zj_e', { era: 'ancient' }],
+  ['zj_e', 'zj_foot', { era: 'ancient' }],
+  ['ml_nw', 'ml_foot', { era: 'ancient' }],
+  ['ml_ne', 'ml_foot', { era: 'ancient' }],
   ['ml_foot', 'ml_door', { era: 'ancient' }],
   ['ml_door', 'ml_in_c', { era: 'ancient' }],
   ['ml_in_c', 'ml_in_w', { era: 'ancient' }],
   ['ml_in_c', 'ml_in_e', { era: 'ancient' }],
-  ['ml_in_w', 'zj_foot', { era: 'ancient' }],
-  ['ml_in_e', 'zj_foot', { era: 'ancient' }],
 ];
 
 const GRAPH_ADJ = {};
@@ -1019,15 +1092,14 @@ function createSpatialObstacles(list) {
 }
 
 const SHARED_OBSTACLES = [
-  // Authentic Ginkgo Tree Rings (East 80m Belt + North Grove behind Dacheng Hall + West Framing Ring)
+  // Shared Ancient Ginkgo Tree Rings (strictly clear of Ancient Mingluntang, West Road & Modern L-Wall!)
   ...([
     [20.4, -7.5], [20.6, -15.5], [20.4, -24.5],
     [23.5, 4.0], [22.0, 13.0], [24.5, 22.0], [19.5, 30.0],
-    [25.5, -31.5], [27.0, -40.5], [27.5, -50.5], [27.5, -60.5], [27.5, -70.5],
+    [25.5, -31.5], [27.0, -40.5], [27.5, -50.5], [27.5, -60.5], [27.5, -66.2],
     [-13.5, -36.5], [-5.5, -37.2], [5.5, -37.2], [13.5, -36.5], [-16.5, -45.5], [16.5, -45.5],
-    [-20.4, -9.5], [-20.6, -19.5], [-20.4, -29.5],
+    [-18.2, -3.5], [-18.2, -33.5],
     [-16.5, 6.5], [-16.5, 16.5], [-16.5, 27.5], [-15.5, 41.0], [15.5, 41.0],
-    [-29.5, -83.5], [54.0, -79.5], [68.0, -79.5],
   ].map(([x, z]) => ({ type: 'circle', x, z, r: 1.25 }))),
 
   // Dacheng Hall Exterior & Interior Pillars
@@ -1041,20 +1113,24 @@ const SHARED_OBSTACLES = [
     { type: 'circle', x, z: -26.2, r: 0.40 },
   ])),
 
-  // Taihu Rocks & Bamboo Planter Clumps
-  ...([[-19.2, -6.5], [19.2, -6.5], [-14.0, 27.0], [14.0, 27.0], [60.0, -79.5], [64.0, -52.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.88 }))),
-  ...([[-22.0, -5.0], [22.0, -5.0], [-22.0, -29.0], [22.0, -29.0], [-18.5, 22.0], [18.5, 22.0]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.72 }))),
+  // Shared Taihu Rocks & Bamboo Planter Clumps (strictly clear of Ancient Mingluntang & West Road!)
+  ...([[-19.2, -6.5], [19.2, -6.5], [-14.0, 27.0], [14.0, 27.0]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.88 }))),
+  ...([[-18.5, -5.0], [22.0, -5.0], [-18.5, -31.5], [22.0, -29.0], [-18.5, 22.0], [18.5, 22.0]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.72 }))),
 ];
 
 const MODERN_OBSTACLES = [
   ...SHARED_OBSTACLES,
+  // Modern-Only Garden Ginkgos, Taihu Rocks & Bamboo (Dacheng North 小花园 & East/North 小园 — 0 conflict with Ancient Mingluntang!)
+  ...([[-9.5, -47.5], [9.5, -47.5], [76.0, -78.0], [56.0, -94.5], [79.0, -94.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 1.25 }))),
+  ...([[-8.5, -43.0], [8.5, -52.0], [52.5, -31.8], [67.0, -51.5], [82.0, -77.5], [62.0, -94.5], [82.0, -94.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.88 }))),
+  ...([[-12.5, -52.5], [12.5, -42.5], [84.5, -82.0], [50.0, -96.5], [85.0, -96.5]].map(([x, z]) => ({ type: 'circle', x, z, r: 0.72 }))),
   // Guardhouse interior console desk (-13.3, 46.55)
   { type: 'aabb', xMin: -14.45, xMax: -12.15, zMin: 46.15, zMax: 46.95 },
   { type: 'circle', x: 7.2, z: 50.2, r: 0.25 },
   ...([-5.2, -3.8, 3.8, 5.2].map((x) => ({ type: 'circle', x, z: 50.4, r: 0.20 }))),
   ...([
     [-6.2, 29.0], [6.2, 29.0], [-6.2, 41.0], [6.2, 41.0],
-    [-22.5, -2.0], [22.5, -2.0], [-22.5, -24.0], [22.5, -24.0],
+    [-19.5, -2.0], [22.5, -2.0], [-19.5, -24.0], [22.5, -24.0],
     [-18.0, -48.0], [18.0, -48.0], [-18.0, -76.0], [18.0, -76.0],
     [-26.0, 58.2], [-10.0, 58.2], [10.0, 58.2], [26.0, 58.2],
   ].map(([x, z]) => ({ type: 'circle', x, z, r: 0.26 }))),
@@ -1063,11 +1139,16 @@ const MODERN_OBSTACLES = [
   { type: 'aabb', xMin: -12.4, xMax: -10.6, zMin: -2.3, zMax: -1.3 },
   { type: 'aabb', xMin: -15.35, xMax: -13.65, zMin: 31.15, zMax: 31.85, seatId: 'seat_bench_w' },
   { type: 'aabb', xMin: 13.65, xMax: 15.35, zMin: 31.15, zMax: 31.85, seatId: 'seat_bench_e' },
-  { type: 'aabb', xMin: -21.85, xMax: -21.15, zMin: 13.6, zMax: 15.4 },
+  { type: 'aabb', xMin: -18.15, xMax: -17.45, zMin: 13.6, zMax: 15.4 },
   { type: 'aabb', xMin: 21.15, xMax: 21.85, zMin: 13.6, zMax: 15.4 },
+  { type: 'aabb', xMin: -18.55, xMax: -17.85, zMin: -22.9, zMax: -21.1 },
+  { type: 'aabb', xMin: 21.15, xMax: 21.85, zMin: -21.9, zMax: -20.1 },
 
-  // West Sports Field Flagpole (-71.2, -34.0), Walkable PE Room Furniture (-72.4, -56.0), & 8 Basketball Hoops
-  { type: 'aabb', xMin: -73.8, xMax: -68.8, zMin: -37.2, zMax: -30.8 },
+  // North-End Flagpole (-46.5, -67.2), SW 向下楼梯 (-17.8, 37.2), Library 楼梯(上) (43.0, -4.5) & North Basement Entry (-23.5, -88.0)
+  { type: 'aabb', xMin: -49.2, xMax: -43.8, zMin: -69.2, zMax: -65.2 },
+  { type: 'aabb', xMin: -19.2, xMax: -16.4, zMin: 34.3, zMax: 40.1 },
+  { type: 'aabb', xMin: 41.3, xMax: 44.7, zMin: -10.9, zMax: 1.9 },
+  { type: 'aabb', xMin: -25.2, xMax: -21.8, zMin: -91.4, zMax: -84.6 },
   // PE Room Interior Obstacles (Table-tennis, ball racks, gym mats, vaulting box, PE desk, trophy cabinet)
   { type: 'aabb', xMin: -72.8, xMax: -71.3, zMin: -60.6, zMax: -57.8 },
   { type: 'aabb', xMin: -75.3, xMax: -74.5, zMin: -62.2, zMax: -57.6 },
@@ -1082,37 +1163,35 @@ const MODERN_OBSTACLES = [
     [-52.6,  -9.0], [-40.4,  -9.0],
   ].map(([hx, hz]) => ({ type: 'aabb', xMin: hx - 0.85, xMax: hx + 0.85, zMin: hz - 0.85, zMax: hz + 0.85 }))),
 
-  // East Wing 4 Solid Courtyard Rows (2nd row Runde Hall is now FULL walkable 2F Class 6(5) + 2F Grade 6 Office!)
-  { type: 'aabb', xMin: 45.8, xMax: 82.4, zMin:   1.8, zMax:  13.2 },
-  { type: 'aabb', xMin: 38.6, xMax: 82.4, zMin: -45.4, zMax: -33.6 },
-  { type: 'aabb', xMin: 38.6, xMax: 82.4, zMin: -71.4, zMax: -59.6 },
-  { type: 'aabb', xMin: 38.4, xMax: 82.6, zMin: -99.6, zMax: -87.4 },
-  { type: 'aabb', xMin: 81.8, xMax: 88.2, zMin: -91.0, zMax:   9.0 },
+  // East Wing Solid Buildings: Library East Annex (East-facing porch) + Row 4 11号楼 (4-bay) + Row 5 嘉树楼 (3-bay, West-aligned!)
+  { type: 'aabb', xMin: 61.8, xMax: 74.0, zMin: -26.4, zMax: 0.4 },
+  { type: 'aabb', xMin: 45.8, xMax: 72.2, zMin: -67.3, zMax: -55.7 },
+  { type: 'aabb', xMin: 45.7, xMax: 67.9, zMin: -85.3, zMax: -73.7 },
 
-  // Runde Hall 2F Right-Hand Grade 6 Teacher Office Furniture (Wang / Li / Zhu desks + lesson-prep table + cabinets)
-  { type: 'aabb', xMin: 72.1, xMax: 73.7, zMin: -15.35, zMax: -14.45, seatId: 'seat_g6_wang' },
-  { type: 'aabb', xMin: 74.9, xMax: 76.5, zMin: -15.35, zMax: -14.45, seatId: 'seat_g6_li' },
-  { type: 'aabb', xMin: 77.7, xMax: 79.3, zMin: -15.35, zMax: -14.45, seatId: 'seat_g6_zhu' },
-  { type: 'aabb', xMin: 73.3, xMax: 76.9, zMin: -12.75, zMax: -11.45 },
-  { type: 'aabb', xMin: 80.7, xMax: 81.5, zMin: -17.2, zMax: -11.8 },
+  // Runde Hall (Row 3 at 60.6, -41.5, scaleX=0.82) 2F Right-Hand Grade 6 Teacher Office Furniture
+  { type: 'aabb', xMin: 66.8, xMax: 68.2, zMin: -41.35, zMax: -40.45, seatId: 'seat_g6_wang' },
+  { type: 'aabb', xMin: 69.1, xMax: 70.5, zMin: -41.35, zMax: -40.45, seatId: 'seat_g6_li' },
+  { type: 'aabb', xMin: 71.4, xMax: 72.8, zMin: -41.35, zMax: -40.45, seatId: 'seat_g6_zhu' },
+  { type: 'aabb', xMin: 67.8, xMax: 70.8, zMin: -38.75, zMax: -37.45 },
+  { type: 'aabb', xMin: 73.9, xMax: 74.7, zMin: -43.2, zMax: -37.8 },
 
-  // Runde Hall 2F Left-Hand Class 6(5) Desks (16 desks at X=51.5..58.1, Z=-12.1..-16.6) & Lectern
-  ...([51.5, 53.7, 55.9, 58.1].flatMap((rx, r) =>
-    [-12.1, -13.6, -15.1, -16.6].map((dz, c) => ({
+  // Runde Hall 2F Left-Hand Class 6(5) Desks (16 desks) & Lectern
+  ...([49.94, 51.74, 53.55, 55.35].flatMap((rx, r) =>
+    [-38.1, -39.6, -41.1, -42.6].map((dz, c) => ({
       type: 'aabb',
-      xMin: rx - 0.30,
-      xMax: rx + 0.30,
-      zMin: dz - 0.56,
-      zMax: dz + 0.56,
+      xMin: rx - 0.26,
+      xMax: rx + 0.26,
+      zMin: dz - 0.54,
+      zMax: dz + 0.54,
       seatId: `seat_cls_${r}_${c}`,
     }))
   )),
-  { type: 'aabb', xMin: 48.7, xMax: 49.6, zMin: -13.4, zMax: -12.0 },
-  { type: 'aabb', xMin: 61.7, xMax: 62.3, zMin: -16.9, zMax: -11.1 },
+  { type: 'aabb', xMin: 47.6, xMax: 48.4, zMin: -39.4, zMax: -38.0 },
+  { type: 'aabb', xMin: 58.2, xMax: 58.8, zMin: -42.9, zMax: -37.1 },
 
-  // North Main West Teaching Hall (East Wing at +15.4 is now Walkable Principal/Admin Suite!) & NW Wing
-  { type: 'aabb', xMin: -26.2, xMax:   0.8, zMin: -100.2, zMax: -87.8 },
-  { type: 'aabb', xMin: -75.4, xMax: -36.6, zMin:  -99.0, zMax: -87.0 },
+  // North Side 「品」字形: NW 3F Parallel Hall (-46.5,-85.0) + North-Center 3F Hall w/ Basement (-14.0,-97.5)
+  { type: 'aabb', xMin: -61.2, xMax: -31.8, zMin: -90.8, zMax: -79.2 },
+  { type: 'aabb', xMin: -28.7, xMax: 0.7, zMin: -103.3, zMax: -91.7 },
 
   // Changyuan North Wing Interior Obstacles (-35.5, 21.0): Music Room (West) + Grade 1-6 Teacher Offices (East)
   { type: 'aabb', xMin: -47.0, xMax: -45.2, zMin: 17.5, zMax: 20.1 }, // Grand piano
@@ -1124,19 +1203,19 @@ const MODERN_OBSTACLES = [
   )),
   { type: 'aabb', xMin: -22.4, xMax: -21.6, zMin: 16.5, zMax: 21.8 }, // Filing cabinets
 
-  // North Main Hall East Wing Interior Obstacles (15.4, -94.0): Principal's Office (West) + Admin/Conference Suite (East)
-  { type: 'aabb', xMin: 4.4, xMax: 7.1, zMin: -96.7, zMax: -95.5 },   // Principal executive desk
-  { type: 'aabb', xMin: 3.0, xMax: 8.6, zMin: -99.3, zMax: -98.6 },   // Principal bookcase
-  { type: 'aabb', xMin: 10.8, xMax: 13.2, zMin: -96.9, zMax: -94.5 }, // Principal reception sofa & tea table
-  { type: 'aabb', xMin: 17.5, xMax: 22.1, zMin: -96.4, zMax: -94.8 }, // Executive conference table
-  ...([25.0, 27.4].flatMap((ax) =>
-    [-96.8, -92.8].map((az) => ({ type: 'aabb', xMin: ax - 0.78, xMax: ax + 0.78, zMin: az - 0.42, zMax: az + 0.42 }))
+  // NE 4-Story Admin Hall Interior Obstacles (16.5, -85.0): Principal's Office (West) + Admin/Conference Suite (East)
+  { type: 'aabb', xMin: 5.5, xMax: 8.2, zMin: -87.7, zMax: -86.5, seatId: 'seat_principal' }, // Principal executive desk
+  { type: 'aabb', xMin: 4.1, xMax: 9.7, zMin: -90.3, zMax: -89.6 },   // Principal bookcase
+  { type: 'aabb', xMin: 11.9, xMax: 14.3, zMin: -87.9, zMax: -85.5, seatId: 'seat_prin_sofa' }, // Principal reception sofa & tea table
+  { type: 'aabb', xMin: 18.6, xMax: 23.2, zMin: -87.4, zMax: -85.8 }, // Executive conference table
+  ...([26.1, 28.5].flatMap((ax) =>
+    [-87.8, -83.8].map((az) => ({ type: 'aabb', xMin: ax - 0.78, xMax: ax + 0.78, zMin: az - 0.42, zMax: az + 0.42 }))
   )),
-  { type: 'aabb', xMin: 28.5, xMax: 29.3, zMin: -98.8, zMax: -93.0 }, // Admin copier & archival cabinets
+  { type: 'aabb', xMin: 29.6, xMax: 30.4, zMin: -89.8, zMax: -84.0 }, // Admin copier & archival cabinets
 
-  // Pingjiang Academy North Seminar Hall Desks (formerly Grade 5(2), now open seminar tables) + Lectern
-  ...([-20.6, -18.4, -16.2].flatMap((rz) =>
-    [33.6, 35.2, 36.8, 38.4].map((dx) => ({
+  // Pingjiang Academy / Library (54.5, -13.0) North Seminar Hall Desks + Lectern
+  ...([-22.6, -20.4, -18.2].flatMap((rz) =>
+    [52.1, 53.7, 55.3, 56.9].map((dx) => ({
       type: 'aabb',
       xMin: dx - 0.56,
       xMax: dx + 0.56,
@@ -1144,12 +1223,12 @@ const MODERN_OBSTACLES = [
       zMax: rz + 0.30,
     }))
   )),
-  { type: 'aabb', xMin: 33.8, xMax: 35.2, zMin: -23.3, zMax: -22.3 },
+  { type: 'aabb', xMin: 52.3, xMax: 53.7, zMin: -25.3, zMax: -24.3 },
 
-  // East Wing South Half: Pingjiang Academy Library Tables & Counter
-  { type: 'aabb', xMin: 34.5, xMax: 37.9, zMin: -6.45, zMax: -5.15 },
-  { type: 'aabb', xMin: 34.5, xMax: 37.9, zMin: -1.85, zMax: -0.55 },
-  { type: 'aabb', xMin: 40.3, xMax: 41.3, zMin: -10.5, zMax: 2.5 },
+  // Pingjiang Academy / Library South Half: Library Tables & Counter (exact tabletop depth 0.90m so seated users clear cleanly!)
+  { type: 'aabb', xMin: 53.0, xMax: 56.4, zMin: -8.25, zMax: -7.35 },
+  { type: 'aabb', xMin: 53.0, xMax: 56.4, zMin: -3.65, zMax: -2.75 },
+  { type: 'aabb', xMin: 58.8, xMax: 59.8, zMin: -12.5, zMax: 0.5 },
 
   // SW Corner Grand 20-Row Derun Auditorium Obstacles (Lectern + Stage Screen Wall; Central Red-Carpet Aisle z in [38.7, 40.3] & North Side Aisle z in [35.1, 36.0] WIDE OPEN!)
   { type: 'aabb', xMin: -24.75, xMax: -23.95, zMin: 37.2, zMax: 38.5 }, // Stage lectern
@@ -1304,26 +1383,31 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     x = Math.max(-93.2, Math.min(91.2, x));
     z = Math.max(-103.2, Math.min(64.5, z));
 
-    // East Wing (36.0, -11.0): outer walls + central partition between Seminar Hall (North) & Library (South)
-    ({ x, z } = clampWallSegment(x, z, 41.0, 42.1, -25.6, 3.6));
-    ({ x, z } = clampWallSegment(x, z, 30.5, 42.1, -25.8, -24.8));
-    ({ x, z } = clampWallSegment(x, z, 30.5, 42.1, 2.8, 3.8));
-    ({ x, z } = clampWallSegment(x, z, 30.5, 31.6, -25.4, -13.1));
-    ({ x, z } = clampWallSegment(x, z, 30.5, 31.6, -8.9, 3.4));
-    ({ x, z } = clampWallSegment(x, z, 36.8, 41.4, -11.5, -10.9));
+    // L-shaped Interior Courtyard Wall (墙) south of NE 4F Hall (open 4.0m archway at x in [14.5..18.5], z=-69.5!)
+    ({ x, z } = clampWallSegment(x, z, 4.2, 14.5, -70.0, -69.0));
+    ({ x, z } = clampWallSegment(x, z, 18.5, 41.8, -70.0, -69.0));
+    ({ x, z } = clampWallSegment(x, z, 4.0, 5.0, -79.8, -69.2));
 
-    // Runde Teaching Hall (64.5, -15.5) — Walkable 1F Lobby + 1F->2F Staircase -> 2F Left Class 6(5) + 2F Right Grade 6 Office!
-    ({ x, z } = clampWallSegment(x, z, 46.8, 47.5, -21.0, -10.0)); // West Class 6(5) blackboard wall
-    ({ x, z } = clampWallSegment(x, z, 81.5, 82.2, -21.0, -10.0)); // East Grade 6 Office outer wall
-    ({ x, z } = clampWallSegment(x, z, 46.8, 82.2, -21.0, -20.4)); // Full North corridor & stairwell wall
-    ({ x, z } = clampWallSegment(x, z, 46.8, 63.7, -10.5, -9.9));  // South wall West of 1F lobby door
-    ({ x, z } = clampWallSegment(x, z, 67.3, 82.2, -10.5, -9.9));  // South wall East of 1F lobby door
-    ({ x, z } = clampWallSegment(x, z, 62.2, 62.7, -18.2, -10.2)); // Stairwell / Class 6(5) wall (2F landing left portal OPEN!)
-    ({ x, z } = clampWallSegment(x, z, 68.5, 69.0, -18.2, -10.2)); // Stairwell / Grade 6 Office wall (2F landing right portal OPEN!)
-    ({ x, z } = clampWallSegment(x, z, 47.4, 59.1, -18.4, -18.0)); // 2F Corridor West of Class 6(5) doorway
-    ({ x, z } = clampWallSegment(x, z, 61.3, 62.6, -18.4, -18.0)); // 2F Corridor East of Class 6(5) doorway (open x in [59.1, 61.3]!)
-    ({ x, z } = clampWallSegment(x, z, 68.6, 69.9, -18.4, -18.0)); // 2F Corridor West of Grade 6 Office doorway
-    ({ x, z } = clampWallSegment(x, z, 71.9, 81.8, -18.4, -18.0)); // 2F Corridor East of Grade 6 Office doorway (open x in [69.9, 71.9]!)
+    // East Wing 图书馆 (54.5, -13.0): outer walls + central partition between Seminar Hall (North) & Library (South)
+    ({ x, z } = clampWallSegment(x, z, 59.5, 60.6, -27.6, 1.6));
+    ({ x, z } = clampWallSegment(x, z, 49.0, 60.6, -27.8, -26.8));
+    ({ x, z } = clampWallSegment(x, z, 49.0, 60.6, 0.8, 1.8));
+    ({ x, z } = clampWallSegment(x, z, 49.0, 50.1, -27.4, -15.1));
+    ({ x, z } = clampWallSegment(x, z, 49.0, 50.1, -10.9, 1.4));
+    ({ x, z } = clampWallSegment(x, z, 55.3, 59.9, -13.5, -12.9));
+
+    // Row 3 Runde Teaching Hall (60.6, -41.5, scaleX=0.82) — Walkable 1F Lobby + Staircase -> 2F Left Class 6(5) + 2F Right Office!
+    ({ x, z } = clampWallSegment(x, z, 46.0, 46.7, -47.0, -36.0)); // West Class 6(5) blackboard wall
+    ({ x, z } = clampWallSegment(x, z, 74.5, 75.2, -47.0, -36.0)); // East Grade 6 Office outer wall
+    ({ x, z } = clampWallSegment(x, z, 46.0, 75.2, -47.0, -46.4)); // Full North corridor & stairwell wall
+    ({ x, z } = clampWallSegment(x, z, 46.0, 59.9, -36.5, -35.9)); // South wall West of 1F lobby door
+    ({ x, z } = clampWallSegment(x, z, 62.9, 75.2, -36.5, -35.9)); // South wall East of 1F lobby door
+    ({ x, z } = clampWallSegment(x, z, 58.7, 59.1, -44.2, -36.2)); // Stairwell / Class 6(5) wall
+    ({ x, z } = clampWallSegment(x, z, 63.8, 64.3, -44.2, -36.2)); // Stairwell / Grade 6 Office wall
+    ({ x, z } = clampWallSegment(x, z, 46.6, 56.1, -44.4, -44.0)); // 2F Corridor West of Class 6(5) doorway
+    ({ x, z } = clampWallSegment(x, z, 58.0, 59.1, -44.4, -44.0)); // 2F Corridor East of Class 6(5) doorway
+    ({ x, z } = clampWallSegment(x, z, 63.9, 65.0, -44.4, -44.0)); // 2F Corridor West of Grade 6 Office doorway
+    ({ x, z } = clampWallSegment(x, z, 66.7, 74.8, -44.4, -44.0)); // 2F Corridor East of Grade 6 Office doorway
 
     // SW Corner Changyuan Xuezhai Complex:
     //  a) Walkable Changyuan North Wing (-35.5, 21.0) -> Music Classroom (West) & Grade 1-6 Teacher Offices (East)
@@ -1350,14 +1434,14 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, -69.5, -68.9, -64.0, -57.6));
     ({ x, z } = clampWallSegment(x, z, -69.5, -68.9, -54.4, -48.0));
 
-    //  a4) Walkable North Admin Wing (15.4, -94.0) -> Principal's Office (West) & Admin/Meeting Suite (East)
-    //      Open 4.4m South entrance doorway at x in [13.2, 17.6], z = -89.25
-    ({ x, z } = clampWallSegment(x, z, 0.8, 30.0, -99.9, -99.1));
-    ({ x, z } = clampWallSegment(x, z, 0.8, 1.6, -99.9, -88.9));
-    ({ x, z } = clampWallSegment(x, z, 29.2, 30.0, -99.9, -88.9));
-    ({ x, z } = clampWallSegment(x, z, 0.8, 13.2, -89.7, -88.9));
-    ({ x, z } = clampWallSegment(x, z, 17.6, 30.0, -89.7, -88.9));
-    ({ x, z } = clampWallSegment(x, z, 14.9, 15.5, -99.3, -94.0)); // Principal / Admin divider
+    //  a4) Walkable NE 4-Story Admin Wing (16.5, -85.0) -> Principal's Office (West) & Admin/Meeting Suite (East)
+    //      Open 4.4m South entrance doorway at x in [14.3, 18.7], z = -80.25
+    ({ x, z } = clampWallSegment(x, z, 1.9, 31.1, -90.9, -90.1));
+    ({ x, z } = clampWallSegment(x, z, 1.9, 2.7, -90.9, -79.9));
+    ({ x, z } = clampWallSegment(x, z, 30.3, 31.1, -90.9, -79.9));
+    ({ x, z } = clampWallSegment(x, z, 1.9, 14.3, -80.7, -79.9));
+    ({ x, z } = clampWallSegment(x, z, 18.7, 31.1, -80.7, -79.9));
+    ({ x, z } = clampWallSegment(x, z, 16.0, 16.6, -90.3, -85.0)); // Principal / Admin divider
     //  b) West Courtyard Complex (-70.0, 31.5) — OPEN Ground-Floor East Archway into Central Suzhou Garden!
     //     South Wing (z in [34.2, 44.8]), North Wing (z in [18.2, 28.8]), West Spine (x in [-89.4, -78.8])
     ({ x, z } = clampWallSegment(x, z, -89.4, -50.6, 34.2, 44.8));
@@ -1370,25 +1454,28 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, -45.2, -35.1, 34.5, 35.3));
     ({ x, z } = clampWallSegment(x, z, -30.9, -20.8, 34.5, 35.3));
 
-    // Authentic Stepped Polygon Exterior Notches:
-    //  a) West-Mid Notch (Pingjiang Rd East houses outside West track wall x=-76, z in [-78, +16])
+    // Authentic Stepped Polygon Exterior Notches (West-Mid Pingjiang Rd & NW step; SE yard is OPEN inside campus!)
     ({ x, z } = clampWallSegment(x, z, -98.0, -75.4, -78.0, 16.4));
-    //  b) NW Corner Step (x < -83.5, z < -78)
     ({ x, z } = clampWallSegment(x, z, -98.0, -83.5, -106.0, -77.6));
-    //  c) SE Ganjiang Rd Commercial Notch (x > 33.4, z in [15.6, 47.8])
-    ({ x, z } = clampWallSegment(x, z, 33.4, 96.0, 15.6, 47.8));
 
-    // Modern South Perimeter Fence & Gateways along z = 48.0 ([-94..-10.2], Central Stele [-4.8..4.8], [10.2..20.5], [27.5..92])
+    // Modern South Perimeter Fence & Gateways along z = 48.0 ([-94..-10.2], Stele [-4.8..4.8], [10.2..48.0], SE 大铁门 [48..58], [58..92])
     ({ x, z } = clampWallSegment(x, z, -94.0, -10.2, 47.2, 48.8));
     ({ x, z } = clampWallSegment(x, z, -4.8, 4.8, 47.2, 48.8));
-    ({ x, z } = clampWallSegment(x, z, 10.2, 20.5, 47.2, 48.8));
-    ({ x, z } = clampWallSegment(x, z, 27.5, 92.0, 47.2, 48.8));
+    ({ x, z } = clampWallSegment(x, z, 10.2, 48.0, 47.2, 48.8));
+    ({ x, z } = clampWallSegment(x, z, 58.0, 92.0, 47.2, 48.8));
 
     if (!southGateOpen && !ignoreGateLock) {
       ({ x, z } = clampWallSegment(x, z, -10.2, -4.8, 47.3, 48.7));
       ({ x, z } = clampWallSegment(x, z, 4.8, 10.2, 47.3, 48.7));
+      ({ x, z } = clampWallSegment(x, z, 48.0, 58.0, 47.3, 48.7));
     }
   } else {
+    // Ancient Era outer campus bounds & Ming Gongqiang enclosure at z = 51.5 (open 「义路」[-13.6..-9.2] & 「礼门」[+9.2..+13.6])
+    x = Math.max(-97.2, Math.min(93.2, x));
+    z = Math.max(-103.2, Math.min(64.5, z));
+    ({ x, z } = clampWallSegment(x, z, -98.0, -13.6, 50.8, 52.2));
+    ({ x, z } = clampWallSegment(x, z, 13.6, 94.0, 50.8, 52.2));
+
     ({ x, z } = clampWallSegment(x, z, -8.8, -1.65, 4.9, 6.1));
     ({ x, z } = clampWallSegment(x, z, 1.65, 8.8, 4.9, 6.1));
     ({ x, z } = clampWallSegment(x, z, -9.2, 9.2, 50.8, 52.2));
@@ -1716,26 +1803,26 @@ export function analyticalGroundHeight(x, z, era = 'modern') {
       if (ax >= 21.8 && ax < 22.9) return 0.02 + ((ax - 21.8) / 1.1) * 0.40;
     }
   } else {
-    // Runde Teaching Hall (64.5, -15.5): 1F Lobby (0.50) -> Smooth 1F->2F Staircase (0.50..3.95) -> Full 2F (Class 6(5) Left + Grade 6 Office Right, 3.95)!
-    if (z >= -20.8 && z <= -9.8) {
-      if (x >= 62.5 && x <= 68.7) {
-        if (z >= -13.3) return 0.50;
-        if (z <= -18.7) return 3.95;
-        const t = (-13.3 - z) / 5.4;
+    // Row 3 Runde Teaching Hall (60.6, -41.5, scaleX=0.82): 1F Lobby (0.50) -> Staircase (0.50..3.95) -> Full 2F (3.95)!
+    if (z >= -46.8 && z <= -35.8) {
+      if (x >= 58.9 && x <= 64.0) {
+        if (z >= -39.3) return 0.50;
+        if (z <= -44.7) return 3.95;
+        const t = (-39.3 - z) / 5.4;
         return 0.50 + Math.max(0, Math.min(1, t)) * 3.45;
       }
-      if (x >= 47.1 && x < 62.5) {
-        if (x >= 47.8 && x <= 49.6 && z >= -17.0 && z <= -11.6) return 4.15;
+      if (x >= 46.2 && x < 58.9) {
+        if (x >= 46.9 && x <= 48.4 && z >= -43.0 && z <= -37.6) return 4.15;
         return 3.95;
       }
-      if (x > 68.7 && x <= 81.8) {
+      if (x > 64.0 && x <= 74.9) {
         return 3.95;
       }
     }
-    // East Wing (X in [30.2, 42.0], Z in [-26.2, 4.2]) -> floor 0.55
-    if (z >= -26.2 && z <= 4.2) {
-      if (x >= 30.2 && x <= 42.0) return 0.55;
-      if (x >= 27.2 && x < 30.2) return 0.35 + ((x - 27.2) / 3.0) * 0.20;
+    // East Wing 图书馆 (X in [48.7, 60.5], Z in [-28.2, 2.2]) -> floor 0.55
+    if (z >= -28.2 && z <= 2.2) {
+      if (x >= 48.7 && x <= 60.5) return 0.55;
+      if (x >= 45.7 && x < 48.7) return 0.35 + ((x - 45.7) / 3.0) * 0.20;
     }
     // SW Corner Grand 20-Row Solid-Tiered Derun Auditorium (X in [-45.4, -20.6], Z in [34.2, 44.8])
     //   - East Grand Stage (X in [-25.0, -21.2]): height 1.05m
@@ -1754,8 +1841,8 @@ export function analyticalGroundHeight(x, z, era = 'modern') {
     if (z >= 15.5 && z <= 26.5 && x >= -50.0 && x <= -21.0) {
       return 0.55;
     }
-    // North Admin Wing (Principal's Office & Admin Offices: X in [1.0, 29.8], Z in [-99.6, -89.0]) -> floor 0.55
-    if (z >= -99.6 && z <= -89.0 && x >= 1.0 && x <= 29.8) {
+    // NE 4-Story Admin Wing (Principal's Office & Admin Offices: X in [2.1, 30.9], Z in [-90.6, -80.0]) -> floor 0.55
+    if (z >= -90.6 && z <= -80.0 && x >= 2.1 && x <= 30.9) {
       return 0.55;
     }
     // West Track PE Room (X in [-75.6, -69.0], Z in [-63.8, -48.2]) -> floor 0.40
@@ -1814,8 +1901,8 @@ export function findSparsePath(sx, sz, gx, gz, era = 'modern', { ignoreGateLock 
     let bestId = null;
     let bestD = Infinity;
     for (const [id, n] of Object.entries(WAYPOINT_NODES)) {
-      if (era === 'modern' && (id.startsWith('ml_') || id.startsWith('cl_') || id.startsWith('anc_') || id.startsWith('zj_'))) continue;
-      if (era === 'ancient' && (id.startsWith('cy_w_') || id.startsWith('cy_west_') || id.startsWith('cyn_') || id.startsWith('guard_') || id.startsWith('pe_') || id.startsWith('adm_') || id.startsWith('rd_') || id.startsWith('e_') || id.startsWith('nth_') || id.startsWith('gate_'))) continue;
+      if (era === 'modern' && (id.startsWith('ml_') || id.startsWith('cl_') || id.startsWith('anc_') || id.startsWith('zj_') || id.startsWith('dc_anc_'))) continue;
+      if (era === 'ancient' && (id.startsWith('cy_w_') || id.startsWith('cy_west_') || id.startsWith('cyn_') || id.startsWith('guard_') || id.startsWith('pe_') || id.startsWith('adm_') || id.startsWith('rd_') || id.startsWith('e_') || id.startsWith('nth_') || id.startsWith('gate_') || id.startsWith('egate_') || id === 'plaza_sw' || id === 'st_se_g')) continue;
       if (era === 'modern' && ((pz > 48.0 && n.z < 48.0) || (pz < 48.0 && n.z > 48.0))) continue;
       const pIndoor = isPositionIndoor(px, pz, era);
       const nIndoor = isPositionIndoor(n.x, n.z, era);
@@ -1958,7 +2045,7 @@ function buildWalkableMeshesGroup(era) {
   } else {
     const eastInGeo = new THREE.PlaneGeometry(11.8, 30.2);
     eastInGeo.rotateX(-Math.PI / 2);
-    addSurface(eastInGeo, 36.0, 0.55, -11.0, 'indoor');
+    addSurface(eastInGeo, 54.5, 0.55, -13.0, 'indoor');
 
     // Grand 20-Row Solid-Tiered Derun Auditorium walkable sloped deck + stage
     const cyStageGeo = new THREE.PlaneGeometry(4.2, 9.2);
@@ -1975,7 +2062,7 @@ function buildWalkableMeshesGroup(era) {
 
     const admInGeo = new THREE.PlaneGeometry(28.8, 10.6);
     admInGeo.rotateX(-Math.PI / 2);
-    addSurface(admInGeo, 15.4, 0.55, -94.0, 'indoor');
+    addSurface(admInGeo, 16.5, 0.55, -85.0, 'indoor');
 
     const peInGeo = new THREE.PlaneGeometry(6.6, 15.4);
     peInGeo.rotateX(-Math.PI / 2);
@@ -1985,22 +2072,22 @@ function buildWalkableMeshesGroup(era) {
     gdInGeo.rotateX(-Math.PI / 2);
     addSurface(gdInGeo, -13.1, 0.16, 45.7, 'indoor');
 
-    // Runde Hall 1F Lobby, Climbable Sloped Staircase, 2F Landing & 2F Left-Hand Class 6(5) Floor!
-    const rdLobGeo = new THREE.PlaneGeometry(6.2, 3.5);
+    // Row 3 Runde Hall (60.6, -41.5, scaleX=0.82) 1F Lobby, Staircase, 2F Landing, Class 6(5) & Grade 6 Office Floors!
+    const rdLobGeo = new THREE.PlaneGeometry(5.1, 3.5);
     rdLobGeo.rotateX(-Math.PI / 2);
-    addSurface(rdLobGeo, 65.6, 0.50, -11.6, 'indoor');
-    const rdStairGeo = new THREE.PlaneGeometry(5.6, Math.hypot(5.4, 3.45));
+    addSurface(rdLobGeo, 61.4, 0.50, -37.6, 'indoor');
+    const rdStairGeo = new THREE.PlaneGeometry(4.6, Math.hypot(5.4, 3.45));
     rdStairGeo.rotateX(-Math.PI / 2 + Math.atan2(3.45, 5.4));
-    addSurface(rdStairGeo, 65.6, 2.225, -16.0, 'indoor');
-    const rdLandGeo = new THREE.PlaneGeometry(6.2, 2.2);
+    addSurface(rdStairGeo, 61.4, 2.225, -42.0, 'indoor');
+    const rdLandGeo = new THREE.PlaneGeometry(5.1, 2.2);
     rdLandGeo.rotateX(-Math.PI / 2);
-    addSurface(rdLandGeo, 65.6, 3.95, -19.6, 'indoor');
-    const rd2fGeo = new THREE.PlaneGeometry(15.4, 10.4);
+    addSurface(rdLandGeo, 61.4, 3.95, -45.6, 'indoor');
+    const rd2fGeo = new THREE.PlaneGeometry(12.6, 10.4);
     rd2fGeo.rotateX(-Math.PI / 2);
-    addSurface(rd2fGeo, 54.8, 3.95, -15.5, 'indoor');
-    const rd2fOffGeo = new THREE.PlaneGeometry(13.2, 10.4);
+    addSurface(rd2fGeo, 52.6, 3.95, -41.5, 'indoor');
+    const rd2fOffGeo = new THREE.PlaneGeometry(10.8, 10.4);
     rd2fOffGeo.rotateX(-Math.PI / 2);
-    addSurface(rd2fOffGeo, 75.3, 3.95, -15.5, 'indoor');
+    addSurface(rd2fOffGeo, 69.4, 3.95, -41.5, 'indoor');
   }
 
   grp.updateMatrixWorld(true);

@@ -163,7 +163,7 @@ async function bootstrap() {
   let elapsedRef = 0;
 
   const nav = createNavigation(camera, canvas, scene, {
-    getWallOccluders: (era) => campus.getWallOccluders(era),
+    getWallOccluders: (era) => [...campus.getWallOccluders(era), ...ground.getWallOccluders(era)],
     getActors: (era) => actorSys.getActors(era),
     onSeatChange(seat) {
       if (hud) hud.setSeated(seat);

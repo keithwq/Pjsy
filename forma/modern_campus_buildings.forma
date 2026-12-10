@@ -66,36 +66,43 @@ gym_roof_n = sheet([[(-17.4 + ix*(34.8/8.0), (iy/3.0)*8.8, 10.4 - 2.75*(iy/3.0))
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/gymnasium")
 gym_ridge = box(34.6, 0.42, 0.36, at=(0, 0, 10.52)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/gymnasium")
 
-# ==================== 3. SUZHOU WHITE-WALL RECTANGULAR ARCHWAY RAIN CORRIDOR (bldg/rain_corridor, 18m x 3.0m) ====================
-# Authentic white-plaster side walls pierced by crisp rectangular portal archways (长方形拱门 + 白墙) under dark-tile pitched roof!
-rc_deck = box(18.0, 2.8, 0.14, at=(0, 0, 0.07))
+# ==================== 3. SUZHOU WHITE-WALL RECTANGULAR ARCHWAY RAIN CORRIDOR (bldg/rain_corridor, 16.0m exact modular bay) ====================
+# Seamless tileable 16.0m module: 4 identical 4.0m rectangular portals (2.56m wide x 2.44m tall) with 1.44m interior white wall piers
+# and exact 0.72m half-piers at x=+-7.64 so chained modules form 100% uniform pier rhythm with ZERO double-pier seams & ZERO roof overlap!
+rc_deck = box(16.0, 2.8, 0.14, at=(0, 0, 0.07))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("bldg/rain_corridor")
 
-# Granite base plinths & wide Suzhou white-plaster wall piers flanking 4 crisp rectangular archways on BOTH sides (-Y & +Y)
-_rc_plinth = box(1.58, 0.40, 0.34, z0=0.14) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
-_rc_pier = box(1.56, 0.32, 2.16, z0=0.48) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
-rc_plinth_s = inst(_rc_plinth, at=[(-8.22, -1.22, 0), (-4.11, -1.22, 0), (0.0, -1.22, 0), (4.11, -1.22, 0), (8.22, -1.22, 0)], group="bldg/rain_corridor", name="rcpls")
-rc_plinth_n = inst(_rc_plinth, at=[(-8.22,  1.22, 0), (-4.11,  1.22, 0), (0.0,  1.22, 0), (4.11,  1.22, 0), (8.22,  1.22, 0)], group="bldg/rain_corridor", name="rcpln")
-rc_piers_s = inst(_rc_pier, at=[(-8.22, -1.22, 0), (-4.11, -1.22, 0), (0.0, -1.22, 0), (4.11, -1.22, 0), (8.22, -1.22, 0)], group="bldg/rain_corridor", name="rcps")
-rc_piers_n = inst(_rc_pier, at=[(-8.22,  1.22, 0), (-4.11,  1.22, 0), (0.0,  1.22, 0), (4.11,  1.22, 0), (8.22,  1.22, 0)], group="bldg/rain_corridor", name="rcpn")
+_rc_plinth = box(1.48, 0.40, 0.34, z0=0.14) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
+_rc_plinth_h = box(0.74, 0.40, 0.34, z0=0.14) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
+_rc_pier = box(1.44, 0.32, 2.16, z0=0.48) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+_rc_pier_h = box(0.72, 0.32, 2.16, z0=0.48) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
 
-# Continuous upper white-plaster spandrel beam forming clean rectangular portal headers (z=2.64..3.42m, zero coplanar overlap with piers!)
-rc_header_s = box(18.0, 0.32, 0.78, z0=2.64, at=(0, -1.22, 0))
+rc_plinth_s = inst(_rc_plinth, at=[(-4.0, -1.22, 0), (0.0, -1.22, 0), (4.0, -1.22, 0)], group="bldg/rain_corridor", name="rcpls")
+rc_plinth_n = inst(_rc_plinth, at=[(-4.0,  1.22, 0), (0.0,  1.22, 0), (4.0,  1.22, 0)], group="bldg/rain_corridor", name="rcpln")
+rc_plinth_hs = inst(_rc_plinth_h, at=[(-7.63, -1.22, 0), (7.63, -1.22, 0)], group="bldg/rain_corridor", name="rcplhs")
+rc_plinth_hn = inst(_rc_plinth_h, at=[(-7.63,  1.22, 0), (7.63,  1.22, 0)], group="bldg/rain_corridor", name="rcplhn")
+rc_piers_s = inst(_rc_pier, at=[(-4.0, -1.22, 0), (0.0, -1.22, 0), (4.0, -1.22, 0)], group="bldg/rain_corridor", name="rcps")
+rc_piers_n = inst(_rc_pier, at=[(-4.0,  1.22, 0), (0.0,  1.22, 0), (4.0,  1.22, 0)], group="bldg/rain_corridor", name="rcpn")
+rc_piers_hs = inst(_rc_pier_h, at=[(-7.64, -1.22, 0), (7.64, -1.22, 0)], group="bldg/rain_corridor", name="rcphs")
+rc_piers_hn = inst(_rc_pier_h, at=[(-7.64,  1.22, 0), (7.64,  1.22, 0)], group="bldg/rain_corridor", name="rcphn")
+
+# Continuous upper white-plaster spandrel beam forming clean rectangular portal headers (z=2.64..3.42m, exact 16.0m span)
+rc_header_s = box(16.0, 0.32, 0.78, z0=2.64, at=(0, -1.22, 0))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/rain_corridor")
-rc_header_n = box(18.0, 0.32, 0.78, z0=2.64, at=(0,  1.22, 0))
+rc_header_n = box(16.0, 0.32, 0.78, z0=2.64, at=(0,  1.22, 0))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/rain_corridor")
 
-# Subtle dark stone inner rectangular portal lintel trim framing each 2.55m x 2.44m rectangular archway
+# Subtle dark stone inner rectangular portal lintel trim framing each 2.56m x 2.44m rectangular archway
 _rc_lintel_trim = box(2.60, 0.36, 0.07, z0=2.58) | mat("granite_stone", color=(0.44, 0.45, 0.46), roughness=0.72)
-rc_trim_s = inst(_rc_lintel_trim, at=[(-6.165, -1.22, 0), (-2.055, -1.22, 0), (2.055, -1.22, 0), (6.165, -1.22, 0)], group="bldg/rain_corridor", name="rcts")
-rc_trim_n = inst(_rc_lintel_trim, at=[(-6.165,  1.22, 0), (-2.055,  1.22, 0), (2.055,  1.22, 0), (6.165,  1.22, 0)], group="bldg/rain_corridor", name="rctn")
+rc_trim_s = inst(_rc_lintel_trim, at=[(-6.0, -1.22, 0), (-2.0, -1.22, 0), (2.0, -1.22, 0), (6.0, -1.22, 0)], group="bldg/rain_corridor", name="rcts")
+rc_trim_n = inst(_rc_lintel_trim, at=[(-6.0,  1.22, 0), (-2.0,  1.22, 0), (2.0,  1.22, 0), (6.0,  1.22, 0)], group="bldg/rain_corridor", name="rctn")
 
-# Pitched Suzhou dark-tile roof & ridge cap
-rc_roof_s = sheet([[(-9.2 + ix*(18.4/4.0), -(iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+# Exact 16.0m pitched Suzhou dark-tile roof & ridge cap (zero end overlap -> zero seam Z-fighting!)
+rc_roof_s = sheet([[(-8.0 + ix*(16.0/4.0), -(iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
   | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
-rc_roof_n = sheet([[(-9.2 + ix*(18.4/4.0), (iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
+rc_roof_n = sheet([[(-8.0 + ix*(16.0/4.0), (iy/2.0)*1.75, 3.92 - 0.64*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
   | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/rain_corridor")
-rc_ridge = box(18.2, 0.24, 0.22, at=(0, 0, 3.99)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/rain_corridor")
+rc_ridge = box(16.0, 0.24, 0.22, at=(0, 0, 3.99)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/rain_corridor")
 
 # ==================== 4. 4-BAY 3-STORY SUZHOU TEACHING HALL (bldg/teaching_4bay, 28.8m x 11m x 13.8m) ====================
 t4_plinth = box(29.4, 11.6, 0.50, at=(0, 0, 0.25))
@@ -138,9 +145,13 @@ t4_porch = box(5.2, 2.4, 0.24, at=(0, -6.5, 3.65)) | mat("dark_metal", color=(0.
 t4_porch_cols = inst(box(0.24, 0.24, 3.20, z0=0.50) | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36), at=[(-2.2, -7.4, 0), (2.2, -7.4, 0)], group="bldg/teaching_4bay", name="t4pc")
 
 t4_roof_s = sheet([[(-14.3 + ix*(28.6/8.0), -(iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/teaching_4bay")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/teaching_4bay")
 t4_roof_n = sheet([[(-14.3 + ix*(28.6/8.0), (iy/3.0)*6.2, 13.70 - 3.0*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/teaching_4bay")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/teaching_4bay")
+_t4_rib_s = tube([(0, 0.0, 13.76), (0, -6.15, 10.80)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+_t4_rib_n = tube([(0, 0.0, 13.76), (0,  6.15, 10.80)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+t4_ribs_s = inst(_t4_rib_s, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="bldg/teaching_4bay", name="t4rs")
+t4_ribs_n = inst(_t4_rib_n, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="bldg/teaching_4bay", name="t4rn")
 t4_ridge = box(28.6, 0.34, 0.30, at=(0, 0, 13.80)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/teaching_4bay")
 
 # ==================== 5. JIASHU HALL (嘉树楼, bldg/jiashu_hall, 21.6m x 11m x 15.9m — TALLER 3-STORY, 3 BAYS) ====================
@@ -184,9 +195,13 @@ js_porch = box(5.4, 2.5, 0.26, at=(0, -6.5, 4.25)) | mat("dark_metal", color=(0.
 js_porch_cols = inst(box(0.24, 0.24, 3.80, z0=0.50) | mat("dark_metal", color=(0.20, 0.21, 0.23), metallic=0.65, roughness=0.36), at=[(-2.3, -7.4, 0), (2.3, -7.4, 0)], group="bldg/jiashu_hall", name="jspc")
 
 js_roof_s = sheet([[(-10.7 + ix*(21.4/8.0), -(iy/3.0)*6.3, 15.80 - 3.3*(iy/3.0) + 0.20*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.17)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/jiashu_hall")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/jiashu_hall")
 js_roof_n = sheet([[(-10.7 + ix*(21.4/8.0), (iy/3.0)*6.3, 15.80 - 3.3*(iy/3.0) + 0.20*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.17)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/jiashu_hall")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/jiashu_hall")
+_js_rib_s = tube([(0, 0.0, 15.88), (0, -6.25, 12.60)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+_js_rib_n = tube([(0, 0.0, 15.88), (0,  6.25, 12.60)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+js_ribs_s = inst(_js_rib_s, at=[(-9.6 + i*1.60, 0, 0) for i in range(13)], group="bldg/jiashu_hall", name="jsrs")
+js_ribs_n = inst(_js_rib_n, at=[(-9.6 + i*1.60, 0, 0) for i in range(13)], group="bldg/jiashu_hall", name="jsrn")
 js_ridge = box(21.4, 0.36, 0.32, at=(0, 0, 15.92)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/jiashu_hall")
 
 # ==================== 6. NORTH-EAST 4-STORY WALKABLE ADMIN HALL (bldg/admin_4f, 29.2m x 11.0m x 17.2m) ====================
@@ -234,9 +249,13 @@ _a4_cap = box(0.62, 11.2, 0.22, at=(-14.62, 0.4, 14.86))
 a4_cap_w = _a4_cap | group("bldg/admin_4f")
 a4_cap_e = _a4_cap | mirror(x) | group("bldg/admin_4f")
 a4_roof_s = sheet([[(-14.4 + ix*(28.8/8.0), 0.4 - (iy/3.0)*6.2, 17.15 - 3.1*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/admin_4f")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/admin_4f")
 a4_roof_n = sheet([[(-14.4 + ix*(28.8/8.0), 0.4 + (iy/3.0)*6.2, 17.15 - 3.1*(iy/3.0) + 0.18*p2(-1.0 + ix/4.0)*(iy/3.0)) for ix in range(9)] for iy in range(4)], t=0.16)
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("bldg/admin_4f")
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("bldg/admin_4f")
+_a4_rib_s = tube([(0, 0.4, 17.22), (0, -5.75, 14.15)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+_a4_rib_n = tube([(0, 0.4, 17.22), (0,  6.55, 14.15)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+a4_ribs_s = inst(_a4_rib_s, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="bldg/admin_4f", name="a4rs")
+a4_ribs_n = inst(_a4_rib_n, at=[(-13.2 + i*1.65, 0, 0) for i in range(17)], group="bldg/admin_4f", name="a4rn")
 a4_ridge = box(28.8, 0.36, 0.32, at=(0, 0.4, 17.28)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/admin_4f")
 
 # ==================== 7. EXTERIOR STAIRCASES (bldg/stair_down 向下楼梯 & bldg/stair_up 图书馆西侧楼梯上) ====================
@@ -251,10 +270,20 @@ sd_posts = inst(box(0.16, 0.16, 1.85, z0=0.90) | mat("dark_metal", color=(0.20, 
 sd_well = box(3.0, 6.8, 0.08, at=(0, 0, 0.04)) | mat("golden_brick", color=(0.22, 0.24, 0.27), roughness=0.55) | group("bldg/stair_down")
 sd_steps = inst(box(2.96, 0.56, 0.06) | mat("granite_stone", color=(0.74, 0.73, 0.70), roughness=0.76), at=[(0, -2.7 + i*0.62, 0.36 - i*0.04) for i in range(9)], group="bldg/stair_down", name="sdst")
 
-# 7B. Exterior covered rising staircase (楼梯(上), along West side of Library facing Ginkgo Avenue)
-su_base = box(3.2, 12.4, 0.32, at=(0, 0, 0.16)) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.78) | group("bldg/stair_up")
-su_steps = inst(box(2.6, 0.52, 0.26) | mat("granite_stone", color=(0.76, 0.75, 0.71), roughness=0.74), at=[(0, -5.0 + i*0.58, 0.38 + i*0.24) for i in range(14)], group="bldg/stair_up", name="sust")
-su_land = box(3.0, 2.8, 0.28, at=(0, 4.4, 3.74)) | mat("granite_stone", color=(0.72, 0.71, 0.68), roughness=0.74) | group("bldg/stair_up")
-su_rail_w = box(0.10, 11.8, 0.95, at=(-1.45, 0, 2.35)) | mat("dark_metal", color=(0.22, 0.24, 0.28), metallic=0.70, roughness=0.35) | group("bldg/stair_up")
-su_roof = box(3.6, 13.0, 0.16, at=(0, 0, 5.45)) | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/stair_up")
-su_cols = inst(box(0.20, 0.20, 5.15, z0=0.30) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.70, roughness=0.36), at=[(-1.5, -5.8, 0), (-1.5, 0, 0), (-1.5, 5.8, 0), (1.5, -5.8, 0), (1.5, 5.8, 0)], group="bldg/stair_up", name="suc")
+# 7B. Suzhou White-Wall Covered Rising Staircase (楼梯(上), along West flank of Library facing Ginkgo Avenue)
+# Grounded solid granite stair mass + Suzhou white-plaster parapet walls & pitched dark-tile roof (zero floating black-stick cage!)
+su_base = box(3.2, 12.2, 0.30, at=(0, 0, 0.15)) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.78) | group("bldg/stair_up")
+su_steps = inst(box(2.50, 0.56, 0.24) | mat("granite_stone", color=(0.76, 0.75, 0.71), roughness=0.74), at=[(0, -4.8 + i*0.58, 0.36 + i*0.24) for i in range(14)], group="bldg/stair_up", name="sust")
+su_land = box(2.8, 3.0, 3.45, at=(0, 4.4, 2.02)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/stair_up")
+su_land_top = box(2.9, 3.1, 0.14, at=(0, 4.4, 3.82)) | mat("granite_stone", color=(0.72, 0.71, 0.68), roughness=0.74) | group("bldg/stair_up")
+su_wall_w = box(0.28, 12.0, 1.35, at=(-1.42, 0, 0.98)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/stair_up")
+su_wall_e = box(0.28, 12.0, 1.35, at=( 1.42, 0, 0.98)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/stair_up")
+_su_pier = box(0.32, 0.95, 3.55, z0=1.65) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+su_piers = inst(_su_pier, at=[(-1.42, -5.4, 0), (-1.42, 0.0, 0), (-1.42, 5.4, 0), (1.42, -5.4, 0), (1.42, 5.4, 0)], group="bldg/stair_up", name="sup")
+su_hdr_w = box(0.32, 12.0, 0.56, z0=5.20, at=(-1.42, 0, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/stair_up")
+su_hdr_e = box(0.32, 12.0, 0.56, z0=5.20, at=( 1.42, 0, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("bldg/stair_up")
+su_roof_w = sheet([[(-(ix/2.0)*1.95, -6.3 + iy*(12.6/4.0), 6.26 - 0.62*(ix/2.0)) for ix in range(3)] for iy in range(5)], t=0.12)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/stair_up")
+su_roof_e = sheet([[( (ix/2.0)*1.95, -6.3 + iy*(12.6/4.0), 6.26 - 0.62*(ix/2.0)) for ix in range(3)] for iy in range(5)], t=0.12)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("bldg/stair_up")
+su_ridge = box(0.24, 12.6, 0.20, at=(0, 0, 6.32)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("bldg/stair_up")

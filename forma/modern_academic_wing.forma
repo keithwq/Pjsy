@@ -2,27 +2,22 @@
 # Z-up, meters. Front facade faces -Y; rotated -90 deg in Three.js for East Wing.
 # Cleaned gable geometry (no intersecting AO soot patches or protruding AC boxes).
 
-# 1. Granite Plinth & Ground-Floor Wind-and-Rain Corridor
+# 1. Granite Plinth & Compact Suzhou Cantilevered Entrance Eave (no protruding black posts!)
 plinth = box(30.6, 12.2, 0.55, at=(0, 0, 0.275))
   | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78)
   | group("wing/base")
 
-corridor_deck = box(29.8, 3.2, 0.35, at=(0, -7.2, 0.175))
+corridor_deck = box(29.8, 1.4, 0.35, at=(0, -5.85, 0.175))
   | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76)
   | group("wing/corridor")
 
-_c_base = box(0.46, 0.46, 0.24, z0=0.35) | mat("granite_stone", color=(0.56, 0.56, 0.54), roughness=0.78)
-corridor_bases = inst(_c_base, at=[(-13.5 + i*4.5, -8.5, 0) for i in range(7)], group="wing/corridor", name="cor_b")
-
-_c_post = box(0.28, 0.28, 3.4, z0=0.35) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.68, roughness=0.38)
-corridor_posts = inst(_c_post, at=[(-13.5 + i*4.5, -8.5, 0) for i in range(7)], group="wing/corridor", name="cor_p")
-
-corridor_canopy = box(30.2, 3.6, 0.28, at=(0, -7.2, 3.82))
+# Sleek cantilevered Suzhou timber-louver & dark-tile doorway eave framing the central entrance (zero obstructing posts!)
+corridor_canopy = box(8.8, 1.55, 0.20, at=(0, -5.75, 3.82))
   | mat("timber_louver", color=(0.56, 0.35, 0.19), roughness=0.52)
   | group("wing/corridor")
-_c_slat = box(0.10, 3.3, 0.12) | mat("timber_louver", color=(0.62, 0.40, 0.22), roughness=0.50)
-corridor_slats = inst(_c_slat, at=[(-14.0 + i*0.70, -7.2, 3.62) for i in range(41)], group="wing/corridor", name="cor_s")
-corridor_roof = sheet([[(-15.2 + ix*(30.4/8.0), -5.6 - (iy/2.0)*3.5, 4.55 - 0.65*(iy/2.0)) for ix in range(9)] for iy in range(3)], t=0.14)
+_c_slat = box(0.10, 1.40, 0.10) | mat("timber_louver", color=(0.62, 0.40, 0.22), roughness=0.50)
+corridor_slats = inst(_c_slat, at=[(-4.0 + i*0.50, -5.75, 3.68) for i in range(17)], group="wing/corridor", name="cor_s")
+corridor_roof = sheet([[(-4.6 + ix*(9.2/4.0), -4.90 - (iy/2.0)*1.75, 4.35 - 0.48*(iy/2.0)) for ix in range(5)] for iy in range(3)], t=0.12)
   | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74)
   | group("wing/corridor")
 

@@ -157,9 +157,9 @@ export function createCampusMap({
           const cx = (a.x + b.x) * 0.5;
           const cy = (a.y + b.y) * 0.5;
           if (!isFull) {
-            if (!miniPriority.has(sp.id) && (b.y - a.y) < 15) return;
+            if (!miniPriority.has(sp.id)) return;
             const collides = placedLabels.some(
-              (p) => Math.abs(p.x - cx) < 42 && Math.abs(p.y - cy) < 13
+              (p) => Math.abs(p.x - cx) < 52 && Math.abs(p.y - cy) < 16
             );
             if (collides) return;
           }
@@ -195,15 +195,16 @@ export function createCampusMap({
       ctx.roundRect(trA.x, trA.y, trW, trH, trR);
       ctx.fill();
       ctx.fillStyle = 'rgba(56, 128, 86, 0.72)';
-      for (const [cx, cz] of [[-52.6, -46.9], [-40.4, -46.9], [-52.6, -21.1], [-40.4, -21.1]]) {
-        const c1 = toPt(cx - 5.2, cz - 11.2);
-        const c2 = toPt(cx + 5.2, cz + 11.2);
+      for (const [cx, cz] of [[-52.6, -47.7], [-40.4, -47.7], [-52.6, -20.3], [-40.4, -20.3]]) {
+        const c1 = toPt(cx - 5.1, cz - 10.7);
+        const c2 = toPt(cx + 5.1, cz + 10.7);
         ctx.fillRect(c1.x, c1.y, c2.x - c1.x, c2.y - c1.y);
       }
       ctx.fillStyle = 'rgba(220, 228, 236, 0.24)';
       for (const [x1, z1, x2, z2] of [
-        [53.6, -27.6, 68.4, 1.6], [46.0, -47.0, 75.2, -36.0], [46.0, -67.0, 72.0, -56.0], [46.0, -85.2, 67.6, -73.8],
-        [41.3, -73.8, 44.7, -20.2], [43.9, -10.9, 47.3, 1.9], [-19.2, 34.3, -16.4, 40.1], [-25.1, -91.3, -21.9, -84.7],
+        [57.1, -22.6, 71.8, 6.6], [46.0, -47.0, 75.2, -36.0], [46.0, -67.0, 72.0, -56.0], [46.0, -85.2, 67.6, -73.8],
+        [42.0, -69.5, 45.2, -21.5], [51.0, -5.7, 54.2, 6.7], [-19.2, 34.3, -16.4, 40.1], [-25.1, -91.3, -21.9, -84.7],
+        [28.6, 44.5, 32.8, 47.8],
         [-61.0, -90.5, -32.0, -79.5], [2.0, -90.5, 31.0, -79.5], [-28.5, -103.0, 0.5, -92.0],
         [-89, 18.5, -51, 44.5], [-50, 15.5, -21, 26.5],
       ]) {
@@ -219,11 +220,11 @@ export function createCampusMap({
       // Draw L-shaped interior courtyard wall (墙) on 2D floorplan
       ctx.strokeStyle = 'rgba(240, 212, 130, 0.65)';
       ctx.lineWidth = isFull ? 2.2 : 1.3;
-      const lw1 = toPt(4.5, -79.5);
-      const lw2 = toPt(4.5, -69.5);
+      const lw1 = toPt(1.2, -78.5);
+      const lw2 = toPt(1.2, -69.5);
       const lw3 = toPt(14.5, -69.5);
       const lw4 = toPt(18.5, -69.5);
-      const lw5 = toPt(41.5, -69.5);
+      const lw5 = toPt(42.2, -69.5);
       ctx.beginPath();
       ctx.moveTo(lw1.x, lw1.y);
       ctx.lineTo(lw2.x, lw2.y);

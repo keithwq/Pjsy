@@ -141,11 +141,11 @@ function createSportsFieldTexture() {
   ctx.stroke();
 
   // 2. 2x2 Grid of 4 Standard Outdoor Basketball Courts (exact match to OSM & Zoom-19 aerial!)
-  // Each court: ~11m wide x ~24m tall in world units -> ~126px wide x ~274px tall on 512x1024 canvas
+  // Clean 54px (~4.4m) center divider gap so center hoops NEVER collide back-to-back!
   const courtW = 128;
-  const courtH = 268;
+  const courtH = 252;
   const gapX = 14;
-  const gapY = 26;
+  const gapY = 54;
   const gridW = courtW * 2 + gapX;
   const gridH = courtH * 2 + gapY;
   const startX = (w - gridW) * 0.5;
@@ -240,51 +240,44 @@ function createSportsFieldTexture() {
 }
 
 /**
- * Striped granite ceremonial plaza behind Dacheng Hall (44m x 39m)
- * Faithfully reproduces the iconic horizontal banded stone plaza in the 52m heritage buffer zone.
+ * Striped granite ceremonial plaza behind Dacheng Hall
+ * Soft, refined Suzhou granite bands (low-frequency anti-aliased tones -> ZERO aerial moire/zebra flicker!)
  */
 function createNorthPlazaTexture() {
   const { canvas, ctx, W: w, H: h } = createScaledCanvas(512, 512);
-  ctx.fillStyle = '#c5bfb4';
+  ctx.fillStyle = '#c2bdb3';
   ctx.fillRect(0, 0, w, h);
 
-  // Horizontal light/dark Suzhou granite paving bands matching aerial view
-  const bandCount = 10;
+  // Gentle alternating warm/cool Suzhou granite ashlar courses (no harsh high-contrast thin bars!)
+  const bandCount = 6;
   const bandH = h / bandCount;
   for (let i = 0; i < bandCount; i++) {
     const y = i * bandH;
-    ctx.fillStyle = i % 2 === 0 ? '#ccc6bc' : '#beb8ac';
+    ctx.fillStyle = i % 2 === 0 ? '#c6c1b7' : '#bcb7ad';
     ctx.fillRect(0, y, w, bandH);
-    // Dark granite accent runner strips
-    ctx.fillStyle = 'rgba(104, 102, 96, 0.42)';
-    ctx.fillRect(0, y, w, 5);
+    ctx.fillStyle = 'rgba(116, 112, 105, 0.14)';
+    ctx.fillRect(0, y, w, 3);
   }
 
   // Subtle flagstone joint grid
-  ctx.strokeStyle = 'rgba(80, 78, 72, 0.14)';
+  ctx.strokeStyle = 'rgba(85, 82, 76, 0.08)';
   ctx.lineWidth = 1;
-  for (let x = 0; x < w; x += 32) {
+  for (let x = 0; x < w; x += 64) {
     ctx.beginPath();
     ctx.moveTo(x, 0);
     ctx.lineTo(x, h);
     ctx.stroke();
   }
-  for (let y = 0; y < h; y += 26) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
 
-  // Subtle stone speckle
+  // Subtle natural stone grain
   for (let i = 0; i < 2400; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(60,56,48,0.06)';
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(60,56,48,0.04)';
     ctx.fillRect((i * 67) % w, (i * 113) % h, 2, 2);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -305,14 +298,16 @@ function createPickupApronTexture() {
   }
 
   const drawBay = (x, y, bw, bh, label) => {
-    ctx.fillStyle = 'rgba(42, 108, 128, 0.16)';
+    ctx.fillStyle = 'rgba(28, 86, 108, 0.34)';
     ctx.fillRect(x, y, bw, bh);
-    ctx.strokeStyle = '#f2f0ea';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#f8f6f0';
+    ctx.lineWidth = 3.5;
     ctx.strokeRect(x, y, bw, bh);
-    ctx.fillStyle = 'rgba(246, 244, 236, 0.88)';
-    ctx.font = 'bold 16px "Microsoft YaHei", sans-serif';
+    ctx.font = 'bold 17px "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(18, 34, 46, 0.65)';
+    ctx.fillText(label, x + bw / 2 + 1, y + bh / 2 + 7);
+    ctx.fillStyle = '#ffffff';
     ctx.fillText(label, x + bw / 2, y + bh / 2 + 6);
   };
   drawBay(290, 20, 175, 96, '非机动车护学停放区');
@@ -571,9 +566,9 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
       [-52.42, 48.0, 83.16, 0],          // South-West solid wall x in [-94.0, -10.84]
       [21.84, 48.0, 22.00, 0],           // South-Mid solid wall x in [+10.84, +32.84] (between Stele & Grand Iron Gate)
       // L-shaped Interior Courtyard Wall (墙) separating North 4F Hall forecourt from Central Garden & East Canopy
-      [9.5, -69.5, 10.0, 0],             // L-wall E-W West wing (x in [4.5..14.5], rectangular portal archway at [14.5..18.5]!)
-      [30.0, -69.5, 23.0, 0],            // L-wall E-W East wing (x in [18.5..41.5] meeting East rain canopy!)
-      [4.5, -74.5, 10.0, Math.PI / 2],   // L-wall N-S North return leg (x=4.5, z in [-79.5..-69.5])
+      [7.85, -69.5, 13.3, 0],            // L-wall E-W West wing (x in [1.2..14.5], rectangular portal archway at [14.5..18.5]!)
+      [30.35, -69.5, 23.7, 0],           // L-wall E-W East wing (x in [18.5..42.2] meeting seamless East rain canopy at z=-69.5!)
+      [1.2, -74.0, 9.0, Math.PI / 2],    // L-wall N-S North return leg (x=1.2, z in [-78.5..-69.5], cleanly West of 4F Hall!)
     ],
     [
       [-84.0, -104.0],
@@ -585,11 +580,11 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
       [-76.0, 16.0],
       [-76.0, -78.0],
       [-84.0, -78.0],
-      [4.5, -69.5],
-      [4.5, -79.5],
+      [1.2, -69.5],
+      [1.2, -78.5],
       [14.5, -69.5],
       [18.5, -69.5],
-      [41.5, -69.5],
+      [42.2, -69.5],
     ],
     wallMatModern,
     wallOccluders.modern
@@ -789,9 +784,15 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
     [62.0, 24.5, 22.0, 9.2, 5.8, 0],
     [83.5, 24.5, 16.0, 9.2, 5.8, 0],
   ];
+  const seStreetMat = createPhotographicPbrMaterial('slate', {
+    color: 0x8e9093,
+    repeatX: 12,
+    repeatY: 9,
+    roughness: 0.82,
+  });
   const seNotchPaving = new THREE.Mesh(
     withUv1(new THREE.PlaneGeometry(45.2, 34.2)),
-    streetStoneMat
+    seStreetMat
   );
   seNotchPaving.rotation.x = -Math.PI / 2;
   seNotchPaving.position.set(69.6, 0.008, 31.1);
@@ -1086,20 +1087,33 @@ export function createGroundSystem(scene) {
     curbMat
   );
 
-  // Shared Bluestone Central Axis Walkway (South Gate z=48 -> Panchi -> Dacheng Hall -> North Plaza z=-86)
+  // Shared Bluestone Central Axis Walkway — split cleanly around Modern North Plaza (z in [-69..-56]) to eliminate coplanar Z-fighting!
   const axisMat = createPhotographicPbrMaterial('slate', {
     color: 0x82888d,
     repeatX: 3,
-    repeatY: 40,
+    repeatY: 32,
     roughness: 0.78,
     normalScale: 0.75,
   });
-  const axisWalkway = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 134)), axisMat);
-  axisWalkway.rotation.x = -Math.PI / 2;
-  axisWalkway.position.set(0, 0.02, -19.0);
-  axisWalkway.receiveShadow = true;
-  axisWalkway.renderOrder = 1;
-  sharedGroup.add(axisWalkway);
+  const axisWalkwaySouth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 104)), axisMat);
+  axisWalkwaySouth.rotation.x = -Math.PI / 2;
+  axisWalkwaySouth.position.set(0, 0.02, -4.0);
+  axisWalkwaySouth.receiveShadow = true;
+  axisWalkwaySouth.renderOrder = 1;
+  const axisWalkwayNorth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 17)), axisMat);
+  axisWalkwayNorth.rotation.x = -Math.PI / 2;
+  axisWalkwayNorth.position.set(0, 0.02, -77.5);
+  axisWalkwayNorth.receiveShadow = true;
+  axisWalkwayNorth.renderOrder = 1;
+  sharedGroup.add(axisWalkwaySouth, axisWalkwayNorth);
+
+  // Ancient-only middle segment through z in [-69..-56] (where Modern has northPlaza)
+  const ancientAxisMid = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 13.4)), axisMat);
+  ancientAxisMid.rotation.x = -Math.PI / 2;
+  ancientAxisMid.position.set(0, 0.02, -62.5);
+  ancientAxisMid.receiveShadow = true;
+  ancientAxisMid.renderOrder = 1;
+  ancientGround.add(ancientAxisMid);
 
   // Ancient-only short bluestone extension to 万仞宫墙 (z in [48..52], cleanly absent in Modern pickup apron!)
   const ancientAxisSouth = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(7.4, 4.4)), axisMat);
@@ -1194,9 +1208,9 @@ export function createGroundSystem(scene) {
       [9.2, -47.5, 9.2, 13.5],
       [-34.0, 30.2, 20.0, 5.2],
       [-69.5, 31.5, 16.0, 4.2],
-      // Split East-Wing 小园 & 小花园 flanking Runde Hall & Bldg 11 entrance walks!
-      [52.5, -31.8, 9.5, 5.2],
-      [69.5, -31.8, 9.5, 5.2],
+      // Split East-Wing 小园 (centered at z=-29.2 between recessed Library & Runde Hall!) & 小花园 flanking Bldg 11!
+      [53.0, -29.2, 9.8, 5.8],
+      [69.5, -29.2, 9.8, 5.8],
       [51.5, -51.5, 9.2, 5.2],
       [66.8, -51.5, 9.2, 5.2],
       [79.5, -78.0, 15.5, 12.0],
@@ -1215,33 +1229,33 @@ export function createGroundSystem(scene) {
   westRoad.renderOrder = 1;
   modernGround.add(westRoad);
 
-  // Broad East Ginkgo Avenue (银杏大道: x=34.0) linked directly into Grand Iron Gate (大铁门 x=38.2) & Side Wicket Gate (便门 x=44.7)
-  const ginkgoAvenue = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(6.8, 114)), axisMat);
+  // Broad East Ginkgo Avenue (银杏大道: x=34.0, z in [-66..+14]) & non-overlapping East Gate Forecourt (z in [+14..+48])
+  const ginkgoAvenue = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(6.8, 80)), axisMat);
   ginkgoAvenue.rotation.x = -Math.PI / 2;
-  ginkgoAvenue.position.set(34.0, 0.022, -9.0);
+  ginkgoAvenue.position.set(34.0, 0.022, -26.0);
   ginkgoAvenue.receiveShadow = true;
   ginkgoAvenue.renderOrder = 1;
   modernGround.add(ginkgoAvenue);
 
-  const eastGatePath = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(13.6, 52)), axisMat);
+  const eastGatePath = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(13.6, 34)), axisMat);
   eastGatePath.rotation.x = -Math.PI / 2;
-  eastGatePath.position.set(39.8, 0.022, 22.0);
+  eastGatePath.position.set(39.8, 0.022, 31.0);
   eastGatePath.receiveShadow = true;
   eastGatePath.renderOrder = 1;
   modernGround.add(eastGatePath);
 
-  const eastGateLink = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(20.0, 7.6)), axisMat);
+  const eastGateLink = new THREE.Mesh(withUv1(new THREE.PlaneGeometry(20.0, 6.8)), axisMat);
   eastGateLink.rotation.x = -Math.PI / 2;
-  eastGateLink.position.set(47.0, 0.022, 8.0);
+  eastGateLink.position.set(47.4, 0.022, 10.2);
   eastGateLink.receiveShadow = true;
   eastGateLink.renderOrder = 1;
   modernGround.add(eastGateLink);
 
-  // North Courtyard Plaza (cleanly framed between 大成殿北小花园 z=-54.25 and L-shaped Wall z=-69.5!)
-  const northPlazaMat = new THREE.MeshStandardMaterial({ map: createNorthPlazaTexture(), roughness: 0.80 });
-  const northPlaza = new THREE.Mesh(new THREE.PlaneGeometry(38, 12.6), northPlazaMat);
+  // North Courtyard Plaza (cleanly framed between 大成殿北小花园 z=-56 and L-shaped Wall z=-69 -> ZERO overlap with axisWalkway!)
+  const northPlazaMat = new THREE.MeshStandardMaterial({ map: createNorthPlazaTexture(), roughness: 0.82 });
+  const northPlaza = new THREE.Mesh(new THREE.PlaneGeometry(38, 13.0), northPlazaMat);
   northPlaza.rotation.x = -Math.PI / 2;
-  northPlaza.position.set(0.0, 0.024, -62.5);
+  northPlaza.position.set(0.0, 0.034, -62.5);
   northPlaza.receiveShadow = true;
   northPlaza.renderOrder = 1;
   modernGround.add(northPlaza);
@@ -1251,7 +1265,7 @@ export function createGroundSystem(scene) {
   const sportsMat = new THREE.MeshStandardMaterial({ map: createSportsFieldTexture(), roughness: 0.86 });
   const sportsField = new THREE.Mesh(new THREE.PlaneGeometry(44, 90), sportsMat);
   sportsField.rotation.x = -Math.PI / 2;
-  sportsField.position.set(-46.5, 0.025, -34.0);
+  sportsField.position.set(-46.5, 0.035, -34.0);
   sportsField.receiveShadow = true;
   sportsField.renderOrder = 1;
   modernGround.add(sportsField);

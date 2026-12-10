@@ -203,7 +203,7 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
       const coords = [
         [0, 4.4, -22.5],     // Dacheng Hall interior
         [0, 4.2, 48.0],      // South Gate
-        [36.0, 3.3, -14.0],  // East Wing (Pingjiang Academy & Classroom)
+        [64.0, 3.3, -8.0],   // East Wing (Unified Recessed Library & Seminar Hall)
         [-33.0, 5.4, 39.5],  // SW Corner Changyuan Xuezhai Grand 20-Row Double-Height Derun Auditorium
       ];
       highTierLights = coords.map(([x, y, z]) => {

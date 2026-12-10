@@ -1048,7 +1048,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernGroup.add(ledScreen.mesh);
 
     modernExtPlaques.add('护学通道', 1.04, 0.52, 'guard_blue', { pos: [11.2, 1.95, 48.0 + 1.86] });
-    modernExtPlaques.add('平江实验 · 门岗保安室', 2.25, 0.42, 'guard_blue', { pos: [-13.1, 2.52, 47.24] });
+    modernExtPlaques.add('平江实验 · 门岗保安室', 2.25, 0.42, 'guard_blue', { pos: [-13.1, 2.72, 47.24] });
     modernExtPlaques.add('干将东路 · 姑苏区', 1.65, 0.46, 'guard_blue', { pos: [-24.0, 2.35, 60.2] });
 
     const guardHit = new THREE.Mesh(new THREE.BoxGeometry(3.8, 2.4, 2.8), hiddenProxyMat);
@@ -1099,12 +1099,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     });
     const egDummy = new THREE.Object3D();
 
-    // 3 Monumental Suzhou White-Plaster & Dark-Tile Gate Piers:
+    // 3 Monumental Suzhou White-Plaster & Dark-Tile Gate Piers (scaled cleanly to the 3.68m perimeter white wall!):
     // West Main Pier (-4.90 -> world 33.30), Middle Divider Pier (+4.90 -> world 43.10), East Wicket Pier (+8.80 -> world 47.00, meets SE stepped wall!)
     const pierSpecs = [
-      { x: -4.90, w: 1.18, h: 3.35, baseW: 1.40, capW: 1.56, lantern: true },
-      { x:  4.90, w: 1.16, h: 3.35, baseW: 1.38, capW: 1.54, lantern: true },
-      { x:  8.80, w: 0.98, h: 2.82, baseW: 1.16, capW: 1.32, lantern: false },
+      { x: -4.90, w: 1.24, h: 3.65, baseW: 1.46, capW: 1.64, lantern: true },
+      { x:  4.90, w: 1.22, h: 3.65, baseW: 1.44, capW: 1.62, lantern: true },
+      { x:  8.80, w: 1.04, h: 3.32, baseW: 1.22, capW: 1.38, lantern: false },
     ];
     for (const ps of pierSpecs) {
       const base = new THREE.Mesh(new THREE.BoxGeometry(ps.baseW, 0.50, ps.baseW), egBaseMat);
@@ -1137,8 +1137,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     const egGuardPlinth = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.22, 3.2), egBaseMat);
     egGuardPlinth.position.set(0, 0.11, 0);
     egGuardPlinth.receiveShadow = true;
-    const egGuardBody = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.66, 2.95), egPierMat);
-    egGuardBody.position.set(0, 1.55, 0);
+    const egGuardBody = new THREE.Mesh(new THREE.BoxGeometry(4.0, 2.96, 2.95), egPierMat);
+    egGuardBody.position.set(0, 1.70, 0);
     egGuardBody.castShadow = true;
     egGuardBody.receiveShadow = true;
     const egGuardWinMat = new THREE.MeshStandardMaterial({
@@ -1167,9 +1167,9 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     egGuardSillE.position.set(2.04, 1.08, 0);
     const egGuardSillS = new THREE.Mesh(new THREE.BoxGeometry(2.26, 0.08, 0.58), egMetalMat);
     egGuardSillS.position.set(0, 0.98, 1.75);
-    // True Suzhou pitched dark-tile gable roof over East Gate Guardhouse (eave y=2.86 -> ridge y=3.82!)
+    // True Suzhou pitched dark-tile gable roof over East Gate Guardhouse (eave y=3.14 -> ridge y=4.06!)
     const egRoofGeo = new THREE.BufferGeometry();
-    const rx = 2.45, rz = 1.98, ry0 = 2.86, ry1 = 3.78;
+    const rx = 2.45, rz = 1.98, ry0 = 3.14, ry1 = 4.06;
     const egRoofVerts = new Float32Array([
       -rx, ry0,  rz,   rx, ry0,  rz,   rx, ry1, 0,
       -rx, ry0,  rz,   rx, ry1, 0,    -rx, ry1, 0,
@@ -1187,7 +1187,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     egGuardRoof.castShadow = true;
     egGuardRoof.receiveShadow = true;
     const egGuardRidge = new THREE.Mesh(new THREE.BoxGeometry(4.96, 0.16, 0.24), egCapMat);
-    egGuardRidge.position.set(0, 3.83, 0.05);
+    egGuardRidge.position.set(0, 4.11, 0.05);
     egGuardGroup.add(
       egGuardPlinth, egGuardBody,
       egGuardWinE, egGuardWinN, egGuardWinSFrame, egGuardWinS,
@@ -1198,15 +1198,15 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     eastGateGroup.add(egGuardGroup);
 
     // 图3: Wide Side Pedestrian & E-Bike Wicket Gate (宽2.85m 电动车可直入便门, x_local in [+5.48..+8.32] -> world x in [43.68..46.52])
-    const wicketLintel = new THREE.Mesh(new THREE.BoxGeometry(3.90, 0.44, 0.54), egPierMat);
-    wicketLintel.position.set(6.85, 2.94, 0);
+    const wicketLintel = new THREE.Mesh(new THREE.BoxGeometry(3.94, 0.56, 0.56), egPierMat);
+    wicketLintel.position.set(6.85, 3.24, 0);
     wicketLintel.castShadow = true;
     wicketLintel.receiveShadow = true;
-    const wicketEave = new THREE.Mesh(new THREE.BoxGeometry(4.28, 0.22, 1.12), egCapMat);
-    wicketEave.position.set(6.85, 3.24, 0);
+    const wicketEave = new THREE.Mesh(new THREE.BoxGeometry(4.32, 0.22, 1.14), egCapMat);
+    wicketEave.position.set(6.85, 3.60, 0);
     wicketEave.castShadow = true;
-    const wicketRidge = new THREE.Mesh(new THREE.BoxGeometry(4.16, 0.14, 0.32), egCapMat);
-    wicketRidge.position.set(6.85, 3.41, 0);
+    const wicketRidge = new THREE.Mesh(new THREE.BoxGeometry(4.20, 0.14, 0.32), egCapMat);
+    wicketRidge.position.set(6.85, 3.77, 0);
     eastGateGroup.add(wicketLintel, wicketEave, wicketRidge);
 
     // Steel Ground Thresholds + Smooth Flat E-Bike Ramp Apron through the Side Wicket Gate!
@@ -1337,10 +1337,10 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernGroup.add(eastGateGroup);
 
     // Clear Signage & Clickable POIs for East Gate Guardhouse (门卫), Grand Iron Gate (大铁门) & Wide E-Bike Wicket Gate (便门)
-    modernExtPlaques.add('门卫室', 1.25, 0.36, 'guard_blue', { pos: [32.74, 2.58, 46.25], rotY: Math.PI / 2 });
-    modernExtPlaques.add('门卫室', 1.45, 0.34, 'guard_blue', { pos: [30.7, 2.50, 48.24] });
-    modernExtPlaques.add('平江实验 · 大铁门', 1.12, 0.44, 'school_stele_front', { pos: [33.30, 2.15, 48.62] });
-    modernExtPlaques.add('便门 · 电动车/人行通道', 2.85, 0.36, 'guard_blue', { pos: [45.05, 2.94, 48.30] });
+    modernExtPlaques.add('门卫室', 1.25, 0.36, 'guard_blue', { pos: [32.74, 2.82, 46.25], rotY: Math.PI / 2 });
+    modernExtPlaques.add('门卫室', 1.45, 0.34, 'guard_blue', { pos: [30.7, 2.74, 48.26] });
+    modernExtPlaques.add('平江实验 · 大铁门', 1.12, 0.44, 'school_stele_front', { pos: [33.30, 2.25, 48.66] });
+    modernExtPlaques.add('便门 · 电动车/人行通道', 2.85, 0.36, 'guard_blue', { pos: [45.05, 3.24, 48.32] });
 
     const eastGuardHit = new THREE.Mesh(new THREE.BoxGeometry(4.2, 3.2, 3.2), hiddenProxyMat);
     eastGuardHit.position.set(30.7, 1.6, 46.0);

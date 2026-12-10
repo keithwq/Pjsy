@@ -1,171 +1,196 @@
-# Real-World Changyuan Xuezhai (长元学斋) — Grand Double-Height 20-Row Derun Auditorium (德润报告厅)
-# Z-up, meters. Front faces -Y; mounted at (-33.0, 0, 39.5) with rotation.y = PI (front faces North into courtyard).
-# World mapping: World X = -33.0 - x_f, World Y = z_f, World Z = 39.5 + y_f.
-# Upgraded per real-world layout:
-#   - Full DOUBLE-HEIGHT unobstructed auditorium hall (clear height ~7.1m, NO solid 2F floor blocking the ceiling, NO stairs underneath!)
-#   - SOLID full-depth stepped stadium risers (实心阶梯看台, ZERO hollow under-stair void!)
-#   - 20 FULL ROWS (20排 × 左右双区 = 200+ 礼堂软包座椅) rising from z=0.45m (Row 1) to z=3.50m (Row 20)
-#   - Grand double-height stage, massive 7.0m x 3.6m LED screen, acoustic timber-slat walls, overhead lighting truss & AV booth!
+# Real-World Changyuan Xuezhai (长元学斋) — North Entrance -> Exhibition Gallery -> 2 Right Turns -> Grand Auditorium Descending to Standard Stage!
+# Z-up, meters. Mounted at (-33.0, 0, 39.5) with rotation.y = PI:
+#   World X = -33.0 - x_f   (-x_f = East, +x_f = West)
+#   World Y = z_f
+#   World Z = 39.5 + y_f    (-y_f = North facing courtyard, +y_f = South toward Ganjiang Rd)
+# Authentic Real-World Walkable Sequence (门口朝北 -> 一路展览 -> 2次右拐 -> 大礼堂后排高区 -> 一路往下标准舞台):
+#   1) North-Facing Entrance Doorway (y_f = -5.45, x_f in [-12.0, -9.2] -> World X in [-23.8, -21.0], Z = 34.05, flat y = 0.45m!)
+#   2) Walk SOUTH (+y_f) through East Exhibition Foyer (x_f in [-12.3, -9.2], exhibitions + 6 gentle steps rising 0.45m -> 1.35m)
+#   3) RIGHT TURN #1 (turn WEST +x_f) along 21m South Exhibition Gallery (y_f in [+3.0, +5.3], 4 exhibition displays + vitrines, climbing 1.35m -> 2.85m!)
+#   4) RIGHT TURN #2 (turn NORTH -y_f) at West Upper Landing (x_f in [+9.7, +12.3], y = 2.85m) through double acoustic doors into REAR TOP of Grand Auditorium!
+#   5) Walk ALL THE WAY DOWN central red-carpet stepped aisle (16 solid rows descending 2.85m -> 0.45m) to the Standard Proscenium Stage (x_f in [-9.0, -5.4], y = 1.05m)!
 
-# 1. Granite Plinth
-plinth = box(25.2, 10.6, 0.45, at=(0, 0, 0.225))
-  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76)
-  | group("changyuan/base")
+# ==================== 1. GRANITE PLINTH & NORTH ENTRY STEPS ====================
+plinth = box(25.8, 11.8, 0.45, at=(0, 0, 0.225))
+  | mat("granite_stone", color=(0.62, 0.61, 0.59), roughness=0.76) | group("changyuan/base")
+entry_step_n = box(3.2, 0.75, 0.22, at=(-10.6, -6.05, 0.11))
+  | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.74) | group("changyuan/base")
 
-# 2. Full Double-Height Pure Warm-White Exterior Envelope (z in [0.45, 7.75], HOLLOW ALL THE WAY TO ROOF!)
-# Open 4.2m North Entrance Doorway on front wall (y_f = -4.62, x_f in [-2.1, +2.1], z in [0.45, 3.60])
-wall_back = box(24.4, 0.36, 7.30, at=(0, 4.62, 4.10))   | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
-wall_east = box(0.38, 9.6, 7.30, at=(-12.02, 0.0, 4.10)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
-wall_west = box(0.38, 9.6, 7.30, at=(12.02, 0.0, 4.10))  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+# ==================== 2. SOLID DOUBLE-HEIGHT SUZHOU EXTERIOR SHELL (z in [0.45, 7.80], ZERO WALL HOLES!) ====================
+wall_south = box(25.2, 0.36, 7.35, at=(0, 5.45, 4.125))    | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+wall_east  = box(0.38, 11.2, 7.35, at=(-12.42, 0.0, 4.125)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+wall_west  = box(0.38, 11.2, 7.35, at=( 12.42, 0.0, 4.125)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
 
-# Front North Wall framing the wide entrance doorway + upper double-height curtain glazing
-front_pier_l = box(10.0, 0.36, 7.30, at=(-7.2, -4.62, 4.10)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
-front_pier_r = box(10.0, 0.36, 7.30, at=(7.2, -4.62, 4.10))  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
-front_over_door = box(4.4, 0.38, 4.15, at=(0, -4.62, 5.675)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+# North Facade Wall (y_f = -5.45): 100% SOLID along entire Auditorium (x_f in [-9.2, +12.6]), OPEN ONLY at North-East Foyer Doorway (x_f in [-12.0, -9.2], z in [0.45, 3.65])!
+north_aud_wall  = box(21.8, 0.36, 7.35, at=(1.70, -5.45, 4.125))  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+north_east_pier = box(0.60, 0.36, 7.35, at=(-12.30, -5.45, 4.125)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+north_door_hdr  = box(3.00, 0.38, 4.15, at=(-10.60, -5.45, 5.725)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.82) | group("changyuan/walls")
+north_door_canopy = box(3.8, 1.35, 0.16, at=(-10.60, -6.20, 3.75)) | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("changyuan/walls")
 
-# Cantilevered Upper West Architectural Box (outside the West wall x_f > 12.2, preserves signature exterior silhouette!)
-uf_cantilever = box(4.2, 8.2, 3.20, at=(14.3, -0.6, 5.95))
+# Open Glazed Timber Entrance Double Doors at North-Facing Doorway (x_f in [-12.0, -9.2])
+ndoor_l = box(1.25, 0.08, 2.75) | rot(0, 0,  78) | move(-11.88, -4.85, 1.85)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.40, metallic=0.14, roughness=0.07) | group("changyuan/windows")
+ndoor_r = box(1.25, 0.08, 2.75) | rot(0, 0, -78) | move(-9.32,  -4.85, 1.85)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.40, metallic=0.14, roughness=0.07) | group("changyuan/windows")
+
+# Cantilevered Upper West Architectural Accent & Exterior Suzhou Curtain Glazing
+uf_cantilever = box(4.0, 8.6, 3.20, at=(14.6, -0.4, 5.95))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82) | group("changyuan/walls")
+curtain_n = box(19.6, 0.10, 6.60, at=(1.6, -5.66, 4.15)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.24, roughness=0.07) | group("changyuan/windows")
+curtain_s = box(18.0, 0.10, 6.20, at=(1.0,  5.66, 4.15)) | mat("reflective_glass", color=(0.16, 0.22, 0.28), metallic=0.24, roughness=0.07) | group("changyuan/windows")
+_v_mull = box(0.08, 0.20, 6.75) | mat("dark_metal", color=(0.16, 0.18, 0.20), metallic=0.72, roughness=0.34)
+front_mulls = inst(_v_mull, at=[(-7.8 + i*1.15, -5.72, 4.15) for i in range(17)], group="changyuan/windows", name="cyvmn")
+back_mulls  = inst(_v_mull, at=[(-7.4 + i*1.20,  5.72, 4.15) for i in range(15)], group="changyuan/windows", name="cyvms")
+h_band_n = box(20.0, 0.22, 0.14, at=(1.6, -5.72, 4.00)) | mat("dark_metal", color=(0.16, 0.18, 0.20), metallic=0.72, roughness=0.34) | group("changyuan/windows")
+
+# Sculptural East Entrance Wall + Timber Slats + LED Frame (World Z = 39.5 + 1.8 = 41.30!)
+curve_wall_a = box(0.28, 3.6, 3.20, at=(-12.76, -2.6, 1.60)) | mat("suzhou_white_plaster", color=(0.95, 0.94, 0.91), roughness=0.82) | group("changyuan/walls")
+curve_wall_b = box(0.28, 4.2, 2.55, at=(-12.76,  1.8, 1.275)) | mat("suzhou_white_plaster", color=(0.95, 0.94, 0.91), roughness=0.82) | group("changyuan/walls")
+curve_cap_a  = box(0.42, 3.8, 0.10, at=(-12.76, -2.6, 3.24)) | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.72) | group("changyuan/walls")
+curve_cap_b  = box(0.42, 4.4, 0.10, at=(-12.76,  1.8, 2.59)) | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.72) | group("changyuan/walls")
+_slat = box(0.10, 0.12, 2.85) | mat("timber_louver", color=(0.64, 0.42, 0.24), roughness=0.52)
+timber_slats = inst(_slat, at=[(-12.88, -1.6 + i*0.24, 1.45) for i in range(6)], group="changyuan/walls", name="cyts")
+led_frame = box(0.14, 3.0, 1.75, at=(-12.88, 1.8, 1.25)) | mat("dark_metal", color=(0.14, 0.16, 0.18), metallic=0.68, roughness=0.30) | group("changyuan/walls")
+
+# Suzhou Stepped Matouqiang Gables & Dark-Tile Pitched Roof (rising cleanly above eaves z >= 7.75!)
+roof_slab = box(25.2, 11.2, 0.20, at=(0, 0.0, 7.80)) | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84) | group("changyuan/roof")
+def cy_gable(xp) = box(0.42, 11.6, 0.95, at=(xp, 0.0, 8.225))
+  | add(box(0.42, 7.8, 1.25, at=(xp, 0.0, 9.325)))
+  | add(box(0.42, 4.0, 1.15, at=(xp, 0.0, 10.525)))
   | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82)
-  | group("changyuan/walls")
-
-# Suzhou Stepped Matouqiang Gables & Dark-Tile Pitched Roof crowning the Double-Height Derun Auditorium (matching Esri aerial!)
-# Gables rise cleanly above the eaves (z >= 7.75) directly atop wall_east/wall_west (+-12.02), leaving curve_wall & LED screen 100% unobstructed!
-roof_slab = box(24.4, 9.8, 0.20, at=(0, 0.0, 7.80))
-  | mat("suzhou_white_plaster", color=(0.91, 0.90, 0.87), roughness=0.84)
-  | group("changyuan/roof")
-def cy_gable(xp) = box(0.42, 10.2, 0.95, at=(xp, 0.0, 8.225))
-  | add(box(0.42, 6.8, 1.25, at=(xp, 0.0, 9.325)))
-  | add(box(0.42, 3.6, 1.15, at=(xp, 0.0, 10.525)))
-  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.82)
-cy_gable_e = cy_gable(-12.02) | group("changyuan/walls")
-cy_gable_w = cy_gable( 12.02) | group("changyuan/walls")
-_cy_gcap = box(0.62, 10.4, 0.18, at=(-12.02, 0.0, 8.79))
-  | add(box(0.62, 7.0, 0.18, at=(-12.02, 0.0, 10.04)))
-  | add(box(0.62, 3.8, 0.18, at=(-12.02, 0.0, 11.19)))
+cy_gable_e = cy_gable(-12.42) | group("changyuan/walls")
+cy_gable_w = cy_gable( 12.42) | group("changyuan/walls")
+_cy_gcap = box(0.62, 11.8, 0.18, at=(-12.42, 0.0, 8.79))
+  | add(box(0.62, 8.0, 0.18, at=(-12.42, 0.0, 10.04)))
+  | add(box(0.62, 4.2, 0.18, at=(-12.42, 0.0, 11.19)))
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74)
 cy_gcap_e = _cy_gcap | group("changyuan/roof")
 cy_gcap_w = _cy_gcap | mirror(x) | group("changyuan/roof")
-cy_roof_s = sheet([[(-11.82 + ix*(23.64/6.0), -(iy/3.0)*5.55, 10.82 - 2.92*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+cy_roof_s = sheet([[(-12.22 + ix*(24.44/6.0), -(iy/3.0)*6.25, 10.95 - 3.05*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("changyuan/roof")
-cy_roof_n = sheet([[(-11.82 + ix*(23.64/6.0),  (iy/3.0)*5.55, 10.82 - 2.92*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
+cy_roof_n = sheet([[(-12.22 + ix*(24.44/6.0),  (iy/3.0)*6.25, 10.95 - 3.05*(iy/3.0)) for ix in range(7)] for iy in range(4)], t=0.16)
   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("changyuan/roof")
-_cy_rib_s = tube([(0, 0.0, 10.89), (0, -5.50, 7.98)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
-_cy_rib_n = tube([(0, 0.0, 10.89), (0,  5.50, 7.98)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
-cy_ribs_s = inst(_cy_rib_s, at=[(-10.5 + i*1.75, 0, 0) for i in range(13)], group="changyuan/roof", name="cyrs")
-cy_ribs_n = inst(_cy_rib_n, at=[(-10.5 + i*1.75, 0, 0) for i in range(13)], group="changyuan/roof", name="cyrn")
-cy_ridge = box(23.64, 0.34, 0.28, at=(0, 0.0, 10.95))
-  | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("changyuan/roof")
-cant_trim = box(4.5, 8.5, 0.16, at=(14.3, -0.6, 7.62))
-  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74)
-  | group("changyuan/roof")
+_cy_rib_s = tube([(0, 0.0, 11.02), (0, -6.20, 8.00)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+_cy_rib_n = tube([(0, 0.0, 11.02), (0,  6.20, 8.00)], r=0.05) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+cy_ribs_s = inst(_cy_rib_s, at=[(-10.8 + i*1.8, 0, 0) for i in range(13)], group="changyuan/roof", name="cyrs")
+cy_ribs_n = inst(_cy_rib_n, at=[(-10.8 + i*1.8, 0, 0) for i in range(13)], group="changyuan/roof", name="cyrn")
+cy_ridge = box(24.44, 0.34, 0.28, at=(0, 0.0, 11.08)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("changyuan/roof")
+cant_trim = box(4.3, 8.9, 0.16, at=(14.6, -0.4, 7.62)) | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.74) | group("changyuan/roof")
 
-# 3. Exterior Two-Story Architectural Curtain Glass Cladding & Dense Vertical Mullions
-curtain_l = box(8.8, 0.10, 6.80, at=(-6.6, -4.84, 4.05)) | mat("reflective_glass", color=(0.14, 0.18, 0.22), metallic=0.25, roughness=0.07) | group("changyuan/windows")
-curtain_r = box(8.8, 0.10, 6.80, at=(6.6, -4.84, 4.05))  | mat("reflective_glass", color=(0.14, 0.18, 0.22), metallic=0.25, roughness=0.07) | group("changyuan/windows")
-curtain_c_up = box(4.4, 0.10, 3.25, at=(0.0, -4.84, 5.82)) | mat("reflective_glass", color=(0.14, 0.18, 0.22), metallic=0.25, roughness=0.07) | group("changyuan/windows")
-curtain_back = box(16.0, 0.10, 6.40, at=(2.0, 4.84, 4.15)) | mat("reflective_glass", color=(0.14, 0.18, 0.22), metallic=0.25, roughness=0.07) | group("changyuan/windows")
+# ==================== 3. INTERIOR EXHIBITION GALLERY & GRAND AUDITORIUM (changyuan_in) ====================
+# ---- A) FULL-HEIGHT ACOUSTIC PARTITION WALLS SEPARATING EXHIBITION GALLERY FROM AUDITORIUM ----
+# East partition behind Stage (x_f = -9.15, y_f in [-5.3, +2.8]) — leaves SE Turn #1 open at y_f in [+2.8, +5.3]!
+part_east_stg = box(0.24, 8.15, 7.25, at=(-9.15, -1.25, 4.075))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan_in/gallery")
+# South partition along Exhibition Corridor (y_f = +2.85, x_f in [-9.15, +9.65]) — leaves SW Turn #2 open at x_f in [+9.65, +12.2]!
+part_south_gal = box(18.80, 0.24, 7.25, at=(0.25, 2.85, 4.075))
+  | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("changyuan_in/gallery")
+# West Rear Auditorium Wall (x_f = +9.65, y_f in [-5.3, +2.85]) with WIDE OPEN DOUBLE-DOOR PORTAL at y_f in [-2.35, -0.15], z in [2.85, 5.45]!
+part_west_n   = box(0.24, 3.00, 7.25, at=(9.65, -3.85, 4.075)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("changyuan_in/gallery")
+part_west_s   = box(0.24, 3.00, 7.25, at=(9.65,  1.35, 4.075)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("changyuan_in/gallery")
+part_west_low = box(0.24, 2.25, 2.40, at=(9.65, -1.25, 1.65))  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("changyuan_in/gallery")
+part_west_top = box(0.24, 2.25, 2.25, at=(9.65, -1.25, 6.575)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("changyuan_in/gallery")
 
-_v_mull = box(0.08, 0.22, 6.90) | mat("dark_metal", color=(0.16, 0.18, 0.20), metallic=0.72, roughness=0.34)
-front_mulls_l = inst(_v_mull, at=[(-10.8 + i*0.90, -4.90, 4.05) for i in range(10)], group="changyuan/windows", name="cyvml")
-front_mulls_r = inst(_v_mull, at=[(2.4 + i*0.90, -4.90, 4.05) for i in range(10)], group="changyuan/windows", name="cyvmr")
-back_mulls = inst(_v_mull, at=[(-5.8 + i*1.10, 4.90, 4.15) for i in range(15)], group="changyuan/windows", name="cybm")
-_h_band = box(22.2, 0.24, 0.14, at=(0, -4.90, 4.00)) | mat("dark_metal", color=(0.16, 0.18, 0.20), metallic=0.72, roughness=0.34) | group("changyuan/windows")
+# Swung-open Walnut Acoustic Double Doors entering Auditorium Top Rear (x_f = +9.65, y_f = -1.25, z = 2.85..5.35)
+aud_door_n = box(0.95, 0.08, 2.42) | rot(0, 0, -25) | move(9.18, -2.28, 4.08) | mat("aged_timber", color=(0.34, 0.18, 0.10), roughness=0.44) | group("changyuan_in/gallery")
+aud_door_s = box(0.95, 0.08, 2.42) | rot(0, 0,  25) | move(9.18, -0.22, 4.08) | mat("aged_timber", color=(0.34, 0.18, 0.10), roughness=0.44) | group("changyuan_in/gallery")
 
-# 4. Sculptural Curved-Eave White Suzhou Entrance Wall + Warm Timber Slats + LED Frame (East/Plaza side)
-# NOTE: World Z = 39.5 + y_f -> led_frame at y_f = 1.8 is at World Z = 41.30!
-curve_wall_a = box(0.28, 3.6, 3.20, at=(-12.38, -2.6, 1.60)) | mat("suzhou_white_plaster", color=(0.95, 0.94, 0.91), roughness=0.82) | group("changyuan/walls")
-curve_wall_b = box(0.28, 4.2, 2.55, at=(-12.38, 1.8, 1.275)) | mat("suzhou_white_plaster", color=(0.95, 0.94, 0.91), roughness=0.82) | group("changyuan/walls")
-curve_cap_a = box(0.42, 3.8, 0.10, at=(-12.38, -2.6, 3.24))  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.72) | group("changyuan/walls")
-curve_cap_b = box(0.42, 4.4, 0.10, at=(-12.38, 1.8, 2.59))   | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.72) | group("changyuan/walls")
+# ---- B) EXHIBITION GALLERY FLOORS, RISING STEPS & MUSEUM VITRINES (一路上是一些展览 -> 2次右拐!) ----
+# Leg 1: East Exhibition Foyer (x_f in [-12.25, -9.25], y_f in [-5.3, +5.3]) — flat entry 0.45m -> 6 steps -> SE Turn Landing 1.35m!
+gal_e_entry = box(3.0, 5.1, 0.08, at=(-10.75, -2.75, 0.43)) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.46) | group("changyuan_in/gallery")
+_gal_step_e = box(2.96, 0.50, 0.18) | mat("terrazzo_floor", color=(0.84, 0.82, 0.78), roughness=0.46)
+gal_e_steps = inst(_gal_step_e, at=[(-10.75, 0.05 + i*0.48, 0.52 + i*0.15) for i in range(6)], group="changyuan_in/gallery", name="ges")
+gal_e_sub   = box(2.96, 2.8, 0.75, at=(-10.75, 1.8, 0.82)) | mat("granite_stone", color=(0.72, 0.71, 0.68), roughness=0.72) | group("changyuan_in/gallery")
+gal_se_land = box(3.0, 2.6, 0.92, at=(-10.75, 4.05, 0.89)) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.46) | group("changyuan_in/gallery")
 
-_slat = box(0.10, 0.12, 2.85) | mat("timber_louver", color=(0.64, 0.42, 0.24), roughness=0.52)
-timber_slats = inst(_slat, at=[(-12.50, -1.6 + i*0.24, 1.45) for i in range(6)], group="changyuan/walls", name="cyts")
+# Leg 2 (After RIGHT TURN #1 -> Heading WEST +x_f): South Exhibition Corridor (y_f in [+2.98, +5.28], x_f from -9.25 to +9.65)
+gal_s_a = box(3.2, 2.32, 0.92, at=(-7.65, 4.13, 0.89)) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.46) | group("changyuan_in/gallery")
+_gal_step_s = box(0.65, 2.30, 0.18) | mat("terrazzo_floor", color=(0.84, 0.82, 0.78), roughness=0.46)
+gal_s_st1 = inst(_gal_step_s, at=[(-5.70 + i*0.64, 4.13, 1.42 + i*0.15) for i in range(5)], group="changyuan_in/gallery", name="gs1")
+gal_s_b   = box(6.0, 2.32, 1.66, at=( 0.20, 4.13, 1.27)) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.46) | group("changyuan_in/gallery")
+gal_s_st2 = inst(_gal_step_s, at=[( 3.55 + i*0.64, 4.13, 2.18 + i*0.15) for i in range(5)], group="changyuan_in/gallery", name="gs2")
+gal_s_c   = box(3.2, 2.32, 2.42, at=( 8.15, 4.13, 1.64)) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.46) | group("changyuan_in/gallery")
+gal_s_sub1 = box(3.2, 2.28, 1.40, at=(-4.4, 4.13, 1.15)) | mat("granite_stone", color=(0.72, 0.71, 0.68), roughness=0.72) | group("changyuan_in/gallery")
+gal_s_sub2 = box(3.2, 2.28, 2.15, at=( 4.9, 4.13, 1.52)) | mat("granite_stone", color=(0.72, 0.71, 0.68), roughness=0.72) | group("changyuan_in/gallery")
 
-led_frame = box(0.14, 3.0, 1.75, at=(-12.50, 1.8, 1.25))
-  | mat("dark_metal", color=(0.14, 0.16, 0.18), metallic=0.68, roughness=0.30)
-  | group("changyuan/walls")
+# Leg 3 (After RIGHT TURN #2 -> Heading NORTH -y_f): West Upper Entrance Landing (x_f in [+9.77, +12.22], y_f in [-5.25, +5.28], z_top = 2.85!)
+gal_w_upper = box(2.50, 10.55, 2.42, at=(11.0, 0.02, 1.64)) | mat("oak_floor", color=(0.56, 0.37, 0.22), roughness=0.46) | group("changyuan_in/gallery")
 
-# ==================== 5. GRAND DOUBLE-HEIGHT 20-ROW SOLID-TIERED DERUN AUDITORIUM (changyuan_in) ====================
-# Base Oak Floor Deck across entire hall (z_top = 0.45)
-cy_floor = box(23.6, 8.8, 0.06, at=(0, 0.0, 0.42))
-  | mat("oak_floor", color=(0.54, 0.36, 0.22), roughness=0.46) | group("changyuan_in/floor")
+# Exhibition Vitrines & Museum Display Plinths lining East Foyer & South Exhibition Corridor!
+_vit_base = box(0.68, 1.45, 0.88, z0=0.0) | mat("aged_timber", color=(0.34, 0.19, 0.11), roughness=0.44)
+_vit_glass = box(0.60, 1.36, 0.86, z0=0.88) | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.34, metallic=0.10, roughness=0.06)
+_vit_art = cyl(0.14, 0.36, segs=12, z0=0.92) | mat("gold_ornament", color=(0.82, 0.66, 0.28), metallic=0.72, roughness=0.32)
+gal_v_b = inst(_vit_base,  at=[(-9.65, -3.2, 0.45), (-9.65, -1.4, 0.45), (0.2, 4.88, 2.10)], rot=[(0,0,0),(0,0,0),(0,0,90)], group="changyuan_in/gallery", name="gvb")
+gal_v_g = inst(_vit_glass, at=[(-9.65, -3.2, 0.45), (-9.65, -1.4, 0.45), (0.2, 4.88, 2.10)], rot=[(0,0,0),(0,0,0),(0,0,90)], group="changyuan_in/gallery", name="gvg")
+gal_v_a = inst(_vit_art,   at=[(-9.65, -3.2, 0.45), (-9.65, -1.4, 0.45), (0.2, 4.88, 2.10)], group="changyuan_in/gallery", name="gva")
 
-# A) GRAND DOUBLE-HEIGHT STAGE (East End, x_f in [-11.8, -8.0], top at z = 1.05m)
-stage_deck = box(3.8, 8.8, 0.60, at=(-9.9, 0.0, 0.75))
-  | mat("oak_floor", color=(0.56, 0.36, 0.20), roughness=0.42) | group("changyuan_in/stage")
-stage_step_1 = box(0.40, 2.2, 0.38, at=(-7.82, -3.1, 0.64)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
-stage_step_2 = box(0.40, 2.2, 0.18, at=(-7.44, -3.1, 0.54)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
+# Warm Gallery Ceiling Strip Lights along East Foyer, South Exhibition Corridor & West Upper Lobby
+_gal_led = box(0.36, 2.0, 0.05) | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.94, 0.82), emissive_strength=1.7)
+gal_leds_e = inst(_gal_led, at=[(-10.75, -3.2, 7.56), (-10.75, 0.4, 7.56), (-10.75, 4.0, 7.56), (11.0, 3.2, 7.56), (11.0, -1.2, 7.56)], group="changyuan_in/lights", name="gle")
+gal_leds_s = inst(_gal_led | rot(0, 0, 90), at=[(-6.4, 4.13, 7.56), (-1.4, 4.13, 7.56), (3.6, 4.13, 7.56), (8.2, 4.13, 7.56)], group="changyuan_in/lights", name="gls")
 
-# Towering Acoustic Timber-Slat Stage Backdrop Wall (z in [1.05, 7.45]!) & Giant 6.8m x 3.5m LED Screen Frame
+# ---- C) GRAND AUDITORIUM (德润大礼堂: x_f in [-9.0, +9.5], y_f in [-5.25, +2.72], 100% SOLID ACOUSTIC WALLS!) ----
+aud_floor = box(18.6, 8.0, 0.06, at=(0.25, -1.25, 0.42)) | mat("oak_floor", color=(0.54, 0.36, 0.22), roughness=0.46) | group("changyuan_in/floor")
+
+# STANDARD GRAND PROSCENIUM STAGE (标准舞台 at East End, x_f in [-9.0, -5.4], y_f in [-5.25, +2.72], top z = 1.05m!)
+stage_deck = box(3.6, 8.0, 0.60, at=(-7.20, -1.25, 0.75)) | mat("oak_floor", color=(0.58, 0.38, 0.22), roughness=0.40) | group("changyuan_in/stage")
+stage_apron_trim = box(0.16, 8.0, 0.62, at=(-5.38, -1.25, 0.76)) | mat("aged_timber", color=(0.34, 0.18, 0.10), roughness=0.46) | group("changyuan_in/stage")
+stage_step_1 = box(0.42, 1.6, 0.38, at=(-5.15, -4.2, 0.64)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
+stage_step_2 = box(0.42, 1.6, 0.18, at=(-4.75, -4.2, 0.54)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
+stage_step_3 = box(0.42, 1.6, 0.38, at=(-5.15,  1.7, 0.64)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
+stage_step_4 = box(0.42, 1.6, 0.18, at=(-4.75,  1.7, 0.54)) | mat("aged_timber", color=(0.44, 0.26, 0.14), roughness=0.48) | group("changyuan_in/stage")
+
+# Classic Crimson Velvet Proscenium Stage Curtains (标准舞台红丝绒大幕: 顶幕檐 + 左右侧幕!)
+curt_top = box(0.32, 7.9, 1.15, at=(-5.60, -1.25, 6.25)) | mat("carved_lacquer_red", color=(0.54, 0.11, 0.10), roughness=0.82) | group("changyuan_in/stage")
+curt_n   = box(0.36, 1.15, 5.75, at=(-5.60, -4.65, 3.92)) | mat("carved_lacquer_red", color=(0.50, 0.10, 0.09), roughness=0.84) | group("changyuan_in/stage")
+curt_s   = box(0.36, 1.15, 5.75, at=(-5.60,  2.15, 3.92)) | mat("carved_lacquer_red", color=(0.50, 0.10, 0.09), roughness=0.84) | group("changyuan_in/stage")
+
+# Acoustic Timber-Slat Stage Backdrop Wall & Giant 5.8m x 3.2m HD LED Screen Frame (x_f = -8.72 -> World X = -24.28)
 _stg_slat = box(0.12, 0.16, 6.40) | mat("timber_louver", color=(0.56, 0.36, 0.20), roughness=0.48)
-stg_backdrop = inst(_stg_slat, at=[(-11.72, -4.1 + i*0.30, 4.25) for i in range(28)], group="changyuan_in/stage", name="stgb")
-
-derun_screen_frame = box(0.16, 7.0, 3.60, at=(-11.52, 0.0, 4.15))
-  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.62, roughness=0.32) | group("changyuan_in/stage")
-
-derun_lectern = box(0.68, 1.25, 1.02, at=(-8.65, -1.65, 1.56))
-  | add(cyl(0.015, 0.30, segs=6, at=(-8.65, -1.65, 2.20)))
+stg_backdrop = inst(_stg_slat, at=[(-8.94, -4.95 + i*0.30, 4.25) for i in range(25)], group="changyuan_in/stage", name="stgb")
+derun_screen_frame = box(0.16, 6.0, 3.30, at=(-8.72, -1.25, 4.05)) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.62, roughness=0.32) | group("changyuan_in/stage")
+derun_lectern = box(0.68, 1.20, 1.02, at=(-6.25, -2.85, 1.56))
+  | add(cyl(0.015, 0.30, segs=6, at=(-6.25, -2.85, 2.20)))
   | mat("aged_timber", color=(0.38, 0.19, 0.10), roughness=0.44) | group("changyuan_in/stage")
-
-# Towering Line-Array Stage Speaker Columns flanking the giant LED screen
-_spk = box(0.42, 0.48, 2.40) | mat("dark_metal", color=(0.13, 0.14, 0.17), metallic=0.58, roughness=0.38)
-stage_speakers = inst(_spk, at=[(-11.2, -3.95, 2.40), (-11.2, 3.95, 2.40)], group="changyuan_in/stage", name="spkr")
-
-# Overhead Stage Lighting Truss & Spotlights (z = 6.95)
-stage_truss = box(0.24, 8.4, 0.24, at=(-8.4, 0.0, 6.95)) | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.72, roughness=0.34) | group("changyuan_in/stage")
+_spk = box(0.40, 0.46, 2.25) | mat("dark_metal", color=(0.13, 0.14, 0.17), metallic=0.58, roughness=0.38)
+stage_speakers = inst(_spk, at=[(-8.45, -4.55, 2.35), (-8.45, 2.05, 2.35)], group="changyuan_in/stage", name="spkr")
+stage_truss = box(0.24, 7.6, 0.24, at=(-5.95, -1.25, 7.02)) | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.72, roughness=0.34) | group("changyuan_in/stage")
 _spot = cyl(0.11, 0.24, segs=10) | rot(0, 40, 0) | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.70, roughness=0.32)
-stage_spots = inst(_spot, at=[(-8.4, -3.2 + i*1.28, 6.72) for i in range(6)], group="changyuan_in/stage", name="sspt")
+stage_spots = inst(_spot, at=[(-5.95, -4.2 + i*1.18, 6.78) for i in range(6)], group="changyuan_in/stage", name="sspt")
 
-# B) 20 FULL ROWS OF SOLID-TIERED AUDITORIUM SEATING (实心阶梯看台, ZERO hollow void under stairs!)
-# Rows r = 0..19 span x_f from -6.60 to +10.50 (step = 0.90m, 20 FULL ROWS!).
-# Every tier's floor height rises +0.15m per row: z_floor(r) = 0.45 + r * 0.15 (Row 1 = 0.45m -> Row 20 = 3.30m!).
-# Each tier is a SOLID full-depth riser block going ALL THE WAY DOWN to z = 0.45 -> 100% solid stepped stadium!
-# Note: Front North Entrance Doorway is at x_f in [-2.1, +2.1], y_f = -4.62 -> we keep a clean entry landing
-# along y_f in [-4.4, -3.5] with solid side-stair steps connecting smoothly from the door down to front and up to Row 20!
+# ---- D) 16 SOLID STEPPED AUDITORIUM ROWS DESCENDING FROM WEST REAR (2.85m) ALL THE WAY DOWN TO STAGE (0.45m)! ----
+# Row r = 0..15 spans x_f from -4.20 (Row 1, z=0.45m) up to +9.00 (Row 16, z=2.85m, flush with West Upper Landing!)
+tier_mass_1 = box(3.60, 7.9, 0.60, at=(-2.40, -1.25, 0.75)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
+tier_mass_2 = box(3.60, 7.9, 1.24, at=( 1.20, -1.25, 1.07)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
+tier_mass_3 = box(3.60, 7.9, 1.88, at=( 4.80, -1.25, 1.39)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
+tier_mass_4 = box(3.10, 7.9, 2.40, at=( 8.05, -1.25, 1.65)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
 
-# Solid Stepped Stadium Deck (4 solid stepped tier blocks covering the 20-row slope smoothly to z=0.45, plus per-row step lips!)
-tier_mass_1 = box(4.50, 8.8, 0.60, at=(-4.35, 0.0, 0.75))  | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
-tier_mass_2 = box(4.50, 8.8, 1.35, at=(0.15,  0.0, 1.125)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
-tier_mass_3 = box(4.50, 8.8, 2.10, at=(4.65,  0.0, 1.50))  | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
-tier_mass_4 = box(5.00, 8.8, 2.85, at=(9.40,  0.0, 1.875)) | mat("aged_timber", color=(0.34, 0.20, 0.12), roughness=0.56) | group("changyuan_in/tiers")
+_row_tread = box(0.90, 7.9, 0.76) | mat("aged_timber", color=(0.38, 0.22, 0.13), roughness=0.54)
+row_treads = inst(_row_tread, at=[(-4.05 + r*0.88, -1.25, 0.11 + r*0.16) for r in range(16)], group="changyuan_in/tiers", name="rtrd")
 
-# Individual Solid Per-Row Step Treads for all 20 rows (exact 0.15m rise per row -> smooth solid stadium stairs!)
-_row_tread = box(0.92, 8.8, 0.78) | mat("aged_timber", color=(0.38, 0.22, 0.13), roughness=0.54)
-row_treads = inst(_row_tread, at=[(-6.60 + r*0.90, 0.0, 0.12 + r*0.15) for r in range(20)], group="changyuan_in/tiers", name="rtrd")
+# Central Red-Carpet Stepped Aisle Descending All The Way to the Stage (y_f = -1.25 -> World Z = 38.25!)
+_aisle_carpet = box(0.90, 1.32, 0.04) | mat("red_scarf", color=(0.56, 0.14, 0.12), roughness=0.84)
+aisle_carpets = inst(_aisle_carpet, at=[(-4.05 + r*0.88, -1.25, 0.51 + r*0.16) for r in range(16)], group="changyuan_in/tiers", name="acrp")
 
-# Central Red-Carpet Stepped Aisle Runner across all 20 rows (y_f in [-0.70, +0.70])
-_aisle_carpet = box(0.92, 1.32, 0.04) | mat("red_scarf", color=(0.56, 0.14, 0.12), roughness=0.84)
-aisle_carpets = inst(_aisle_carpet, at=[(-6.60 + r*0.90, 0.0, 0.53 + r*0.15) for r in range(20)], group="changyuan_in/tiers", name="acrp")
-
-# 20 ROWS x 2 BANKS (North Bank y_f=-2.15, South Bank y_f=+2.15) = 200+ Plush Crimson Auditorium Seats!
-# Each bank represents 5 plush theater seats with sculpted walnut armrests & high crimson backs!
-_seat_bank = box(0.46, 2.75, 0.10, at=(0, 0, 0.44))
-  | add(box(0.09, 2.75, 0.52, at=(0.20, 0, 0.72)))
+# 16 ROWS x 2 BANKS of Plush Crimson Auditorium Seats (North Bank y_f=-3.35, South Bank y_f=+0.85)
+_seat_bank = box(0.46, 2.50, 0.10, at=(0, 0, 0.44))
+  | add(box(0.09, 2.50, 0.52, at=(0.20, 0, 0.72)))
   | mat("carved_lacquer_red", color=(0.54, 0.14, 0.12), roughness=0.72)
-  | add(box(0.42, 0.06, 0.46, at=(0.0, -1.38, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
-  | add(box(0.42, 0.06, 0.46, at=(0.0, -0.83, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
-  | add(box(0.42, 0.06, 0.46, at=(0.0, -0.28, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
-  | add(box(0.42, 0.06, 0.46, at=(0.0,  0.28, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
-  | add(box(0.42, 0.06, 0.46, at=(0.0,  0.83, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
-  | add(box(0.42, 0.06, 0.46, at=(0.0,  1.38, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+  | add(box(0.42, 0.06, 0.46, at=(0.0, -1.25, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+  | add(box(0.42, 0.06, 0.46, at=(0.0, -0.62, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+  | add(box(0.42, 0.06, 0.46, at=(0.0,  0.00, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+  | add(box(0.42, 0.06, 0.46, at=(0.0,  0.62, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+  | add(box(0.42, 0.06, 0.46, at=(0.0,  1.25, 0.34)) | mat("aged_timber", color=(0.36, 0.19, 0.11), roughness=0.46))
+aud_banks_n = inst(_seat_bank, at=[(-4.00 + r*0.88, -3.35, 0.49 + r*0.16) for r in range(15)], group="changyuan_in/seats", name="abn")
+aud_banks_s = inst(_seat_bank, at=[(-4.00 + r*0.88,  0.85, 0.49 + r*0.16) for r in range(15)], group="changyuan_in/seats", name="abs")
 
-# All 20 rows on North bank (y_f = -2.18) and South bank (y_f = +2.18), rising cleanly +0.15m per row!
-aud_banks_n = inst(_seat_bank, at=[(-6.55 + r*0.90, -2.18, 0.51 + r*0.15) for r in range(20)], group="changyuan_in/seats", name="abn")
-aud_banks_s = inst(_seat_bank, at=[(-6.55 + r*0.90,  2.18, 0.51 + r*0.15) for r in range(20)], group="changyuan_in/seats", name="abs")
-
-# C) REAR UPPER AV CONTROL BOOTH (音控室观察窗 at top behind Row 20, x_f = 11.75, z = 5.25)
-av_booth_frm = box(0.18, 4.4, 1.35, at=(11.75, 0.0, 5.25)) | mat("dark_metal", color=(0.16, 0.18, 0.22), metallic=0.65, roughness=0.34) | group("changyuan_in/structure")
-av_booth_win = box(0.20, 4.1, 1.15, at=(11.73, 0.0, 5.25)) | mat("reflective_glass", color=(0.14, 0.20, 0.26), metallic=0.25, roughness=0.06) | group("changyuan_in/structure")
-
-# D) DOUBLE-HEIGHT ACOUSTIC WALL PANELS, COFFERED OAK CEILING BAFFLES & 16 WARM AUDITORIUM CEILING LIGHTS (z = 7.45!)
+# Acoustic Timber-Slat Side Walls (North & South inside Auditorium), Overhead Coffered Baffles & Warm Ceiling LEDs!
 _side_ac = box(0.16, 0.14, 5.60) | mat("timber_louver", color=(0.58, 0.38, 0.22), roughness=0.50)
-ac_wall_n = inst(_side_ac, at=[(-9.6 + i*1.2, -4.38, 4.55) for i in range(17)], group="changyuan_in/structure", name="acn")
-ac_wall_s = inst(_side_ac, at=[(-9.6 + i*1.2,  4.38, 4.55) for i in range(17)], group="changyuan_in/structure", name="acs")
-
-_ceil_baf = box(0.12, 8.4, 0.26, z0=7.38) | mat("timber_louver", color=(0.60, 0.40, 0.22), roughness=0.48)
-ceil_baffles = inst(_ceil_baf, at=[(-10.4 + i*1.5, 0.0, 0) for i in range(15)], group="changyuan_in/structure", name="cbaf")
-
-_aud_led = box(2.2, 0.42, 0.06, z0=7.58)
+ac_wall_n = inst(_side_ac, at=[(-7.2 + i*1.15, -5.20, 4.55) for i in range(15)], group="changyuan_in/structure", name="acn")
+ac_wall_s = inst(_side_ac, at=[(-7.2 + i*1.15,  2.65, 4.55) for i in range(15)], group="changyuan_in/structure", name="acs")
+_ceil_baf = box(0.12, 7.6, 0.26, z0=7.38) | mat("timber_louver", color=(0.60, 0.40, 0.22), roughness=0.48)
+ceil_baffles = inst(_ceil_baf, at=[(-8.0 + i*1.45, -1.25, 0) for i in range(13)], group="changyuan_in/structure", name="cbaf")
+_aud_led = box(2.0, 0.42, 0.06, z0=7.58)
   | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.94, 0.82), emissive_strength=1.8)
-aud_leds_n = inst(_aud_led, at=[(-9.0 + i*3.4, -2.2, 0) for i in range(7)], group="changyuan_in/lights", name="aldn")
-aud_leds_s = inst(_aud_led, at=[(-9.0 + i*3.4,  2.2, 0) for i in range(7)], group="changyuan_in/lights", name="alds")
+aud_leds_n = inst(_aud_led, at=[(-6.8 + i*3.2, -3.2, 0) for i in range(6)], group="changyuan_in/lights", name="aldn")
+aud_leds_s = inst(_aud_led, at=[(-6.8 + i*3.2,  0.7, 0) for i in range(6)], group="changyuan_in/lights", name="alds")

@@ -38,6 +38,7 @@ BAKE_LIST = {
     "modern_campus_buildings": 512,
     "modern_campus_interiors": 512,
     "modern_runde_hall": 512,
+    "modern_library_hall": 512,
     "ancient_zunjingge": 512,
     "prop_ebike": 256,
 }
@@ -56,6 +57,7 @@ PROTECTED_BUCKETS = (
     "campus_in/teacher_offices",
     "campus_in/principal_admin",
     "runde_in",
+    "library_in",
     "bldg/teaching_hall",
     "bldg/teaching_4bay",
     "bldg/jiashu_hall",

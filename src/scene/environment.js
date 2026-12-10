@@ -203,8 +203,8 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
       const coords = [
         [0, 4.4, -22.5],     // Dacheng Hall interior
         [0, 4.2, 48.0],      // South Gate
-        [64.0, 3.3, -8.0],   // East Wing (Unified Recessed Library & Seminar Hall)
-        [-33.0, 5.4, 39.5],  // SW Corner Changyuan Xuezhai Grand 20-Row Double-Height Derun Auditorium
+        [64.0, 6.2, -8.0],   // East Wing (2F Grand Library)
+        [-33.0, 5.4, 38.25], // SW Corner Changyuan Exhibition Gallery & Grand Auditorium
       ];
       highTierLights = coords.map(([x, y, z]) => {
         const pt = new THREE.PointLight(0xffc278, 0, 30, 1.45);

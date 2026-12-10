@@ -1,0 +1,215 @@
+# Real-World Suzhou Pingjiang Experimental School Library (平江书院 · 图书馆)
+# Dedicated 1:1 metric 2-story walkable building — ZERO non-uniform scaling distortion!
+# Z-up, meters. Mounted at (64.0, 0, -8.0), rotY = 0, scale = (1, 1, 1):
+#   World X = 64.0 + x_f  (-x_f = West facing Ginkgo Avenue, +x_f = East rear)
+#   World Y = z_f         (1F narrow foyer = 0.50, 2F grand library = 3.95, 2F ceiling = 7.45)
+#   World Z = -8.0 - y_f  (+y_f = North toward 小园, -y_f = South toward SE wall)
+# Authentic Real-World Spatial Sequence:
+#   - 1F (z=0.50): Narrow West public hall (x_f in [-7.1, -1.5], 5.6m wide; East half enclosed archive core)
+#     with open 3.6m West entrance (y_f in [-1.8, +1.8]), book-return kiosk & wide 18-step staircase rising North!
+#   - 2F (z=3.95): Full-width spacious Grand Library (14.2m x 28.0m) with walnut bookstacks, central islands,
+#     circulation desk, self-checkout kiosk, South sunlit reading hall + window lounge, North quiet study hall!
+
+# ==================== 1. PLINTH & EXTERIOR WEST ENTRY STEPS ====================
+lib_plinth = box(15.4, 29.4, 0.50, at=(0.0, 0.0, 0.25))
+  | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.78) | group("library/base")
+lib_step_1 = box(1.2, 4.2, 0.24, at=(-8.0, 0.0, 0.12))
+  | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.76) | group("library/base")
+lib_step_2 = box(0.65, 4.0, 0.42, at=(-7.65, 0.0, 0.21))
+  | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.76) | group("library/base")
+
+# Sleek Cantilevered Suzhou Entrance Eave over West Main Doorway (no obstructing black posts!)
+lib_eave_trim = box(1.65, 7.6, 0.20, at=(-8.15, 0.0, 3.82))
+  | mat("timber_louver", color=(0.56, 0.35, 0.19), roughness=0.52) | group("library/base")
+lib_eave_roof = sheet([[(-7.30 - (ix/2.0)*1.80, -4.0 + iy*(8.0/4.0), 4.38 - 0.50*(ix/2.0)) for ix in range(3)] for iy in range(5)], t=0.12)
+  | mat("dark_roof_tile", color=(0.19, 0.21, 0.24), roughness=0.74) | group("library/base")
+
+# ==================== 2. 1F NARROW PUBLIC FOYER & ARCHIVE CORE (z in [0.50, 3.95]) ====================
+# Enclosed East half (x_f in [-1.50, +7.20]) makes 1F authentically narrow (public hall x_f in [-7.1, -1.5] = 5.6m wide!)
+lib_1f_archive_core = box(8.70, 28.4, 3.45, at=(2.85, 0.0, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+
+# 1F North & South end walls for narrow West foyer (x_f in [-7.2, -1.5])
+lib_1f_n = box(6.0, 0.36, 3.45, at=(-4.35, 14.12, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+lib_1f_s = box(6.0, 0.36, 3.45, at=(-4.35, -14.12, 2.225))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+
+# 1F West Exterior Wall (x_f = -7.20) with wide open 3.6m entrance doorway at y_f in [-1.8, +1.8]
+lib_1f_ws = box(0.36, 12.6, 1.05, at=(-7.20, -8.1, 1.025)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+lib_1f_wn = box(0.36, 12.6, 1.05, at=(-7.20,  8.1, 1.025)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+lib_1f_whdr = box(0.38, 28.4, 0.65, at=(-7.20, 0.0, 3.625)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+_lib_1f_pier = box(0.36, 1.25, 1.85) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84)
+lib_1f_wpiers = inst(_lib_1f_pier, at=[(-7.20, -13.6, 2.40), (-7.20, -8.2, 2.40), (-7.20, -2.4, 2.40), (-7.20, 2.4, 2.40), (-7.20, 8.2, 2.40), (-7.20, 13.6, 2.40)], group="library/walls", name="l1wp")
+
+# Open swung glass entrance doors & 1F translucent windows on West wall
+lib_door_s = box(0.08, 1.65, 2.65) | rot(0, 0, -75) | move(-6.50, -1.78, 1.88)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.40, metallic=0.14, roughness=0.07) | group("library/windows")
+lib_door_n = box(0.08, 1.65, 2.65) | rot(0, 0,  75) | move(-6.50,  1.78, 1.88)
+  | mat("reflective_glass", color=(0.68, 0.82, 0.90), alpha=0.40, metallic=0.14, roughness=0.07) | group("library/windows")
+_lib_1f_glass = box(0.08, 4.4, 1.82) | mat("reflective_glass", color=(0.65, 0.80, 0.88), alpha=0.34, metallic=0.14, roughness=0.06)
+lib_1f_wglass = inst(_lib_1f_glass, at=[(-7.20, -10.9, 2.40), (-7.20, -5.3, 2.40), (-7.20, 5.3, 2.40), (-7.20, 10.9, 2.40)], group="library/windows", name="l1wg")
+
+# ==================== 3. FULL-WIDTH HOLLOW 2F GRAND LIBRARY ENVELOPE (z in [3.95, 7.45]) ====================
+lib_2f_n = box(14.8, 0.36, 3.50, at=(0.0,  14.12, 5.70)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+lib_2f_s = box(14.8, 0.36, 3.50, at=(0.0, -14.12, 5.70)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+
+# West & East 2F panoramic window walls (6 crisp sunlit bays each side!)
+lib_2f_wsill = box(0.36, 28.4, 1.00, at=(-7.20, 0.0, 4.45)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+lib_2f_whdr  = box(0.36, 28.4, 0.56, at=(-7.20, 0.0, 7.17)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+lib_2f_esill = box(0.36, 28.4, 1.00, at=( 7.20, 0.0, 4.45)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+lib_2f_ehdr  = box(0.36, 28.4, 0.56, at=( 7.20, 0.0, 7.17)) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84) | group("library/walls")
+
+_lib_2f_pier = box(0.36, 1.15, 1.98) | mat("suzhou_white_plaster", color=(0.94, 0.93, 0.90), roughness=0.84)
+lib_2f_wpiers = inst(_lib_2f_pier, at=[(-7.20, -13.5 + i*4.5, 5.92) for i in range(7)], group="library/walls", name="l2wp")
+lib_2f_epiers = inst(_lib_2f_pier, at=[( 7.20, -13.5 + i*4.5, 5.92) for i in range(7)], group="library/walls", name="l2ep")
+
+_lib_2f_glass = box(0.08, 3.45, 1.95) | mat("reflective_glass", color=(0.72, 0.84, 0.90), alpha=0.26, metallic=0.14, roughness=0.06)
+lib_2f_wglass = inst(_lib_2f_glass, at=[(-7.20, -11.25 + i*4.5, 5.92) for i in range(6)], group="library/windows", name="l2wg")
+lib_2f_eglass = inst(_lib_2f_glass, at=[( 7.20, -11.25 + i*4.5, 5.92) for i in range(6)], group="library/windows", name="l2eg")
+
+# ==================== 4. 3F ATTIC CORE, MATOUQIANG GABLES & SUZHOU PITCHED ROOF (z in [7.45, 14.4]) ====================
+lib_3f_core = box(14.8, 28.6, 3.30, at=(0.0, 0.0, 9.10))
+  | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.89), roughness=0.84) | group("library/walls")
+lib_c1 = box(15.2, 29.0, 0.18, at=(0.0, 0.0, 3.92)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("library/walls")
+lib_c2 = box(15.2, 29.0, 0.18, at=(0.0, 0.0, 7.42)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("library/walls")
+lib_c3 = box(15.4, 29.2, 0.24, at=(0.0, 0.0, 10.72)) | mat("dark_metal", color=(0.22, 0.23, 0.25), metallic=0.6, roughness=0.4) | group("library/walls")
+
+# Decorative 3F windows & vertical cedar fins
+_lib_3f_win = box(0.08, 3.20, 1.85) | mat("reflective_glass", color=(0.24, 0.36, 0.46), metallic=0.22, roughness=0.07)
+_lib_3f_frm = box(0.14, 3.40, 2.02) | mat("dark_metal", color=(0.18, 0.20, 0.22), metallic=0.65, roughness=0.35)
+lib_3f_ww = inst(_lib_3f_win, at=[(-7.44, -11.25 + i*4.5, 9.10) for i in range(6)], group="library/windows", name="l3ww")
+lib_3f_ew = inst(_lib_3f_win, at=[( 7.44, -11.25 + i*4.5, 9.10) for i in range(6)], group="library/windows", name="l3ew")
+lib_3f_wf = inst(_lib_3f_frm, at=[(-7.41, -11.25 + i*4.5, 9.10) for i in range(6)], group="library/windows", name="l3wf")
+lib_3f_ef = inst(_lib_3f_frm, at=[( 7.41, -11.25 + i*4.5, 9.10) for i in range(6)], group="library/windows", name="l3ef")
+_lib_fin = box(0.36, 0.14, 10.2) | mat("timber_louver", color=(0.58, 0.36, 0.20), roughness=0.52)
+lib_fins_w = inst(_lib_fin, at=[(-7.48, -13.5 + i*4.5, 5.65) for i in range(7)], group="library/walls", name="lfw")
+
+# North & South Stepped Suzhou Matouqiang End Gables
+def lib_gable(yp) = box(15.2, 0.42, 10.8, at=(0.0, yp, 5.90))
+  | add(box(10.6, 0.42, 1.45, at=(0.0, yp, 12.02)))
+  | add(box(5.6,  0.42, 1.35, at=(0.0, yp, 13.42)))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84)
+lib_gable_s = lib_gable(-14.52) | group("library/walls")
+lib_gable_n = lib_gable( 14.52) | group("library/walls")
+_lib_gcap = box(15.4, 0.62, 0.22, at=(0.0, -14.52, 11.42))
+  | add(box(10.8, 0.62, 0.22, at=(0.0, -14.52, 12.84)))
+  | add(box(5.8,  0.62, 0.22, at=(0.0, -14.52, 14.18)))
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.75)
+lib_gcap_s = _lib_gcap | group("library/roof")
+lib_gcap_n = _lib_gcap | mirror(y) | group("library/roof")
+
+# Pitched Dark-Tile Roof with Crisp Tile Ribs & Ridge Cap (runs N-S along Y!)
+def p2(u) = u * u
+lib_roof_w = sheet([[(-(ix/3.0)*8.4, -14.3 + iy*(28.6/8.0), 14.05 - 3.35*(ix/3.0) + 0.16*p2(-1.0 + iy/4.0)*(ix/3.0)) for ix in range(4)] for iy in range(9)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("library/roof")
+lib_roof_e = sheet([[( (ix/3.0)*8.4, -14.3 + iy*(28.6/8.0), 14.05 - 3.35*(ix/3.0) + 0.16*p2(-1.0 + iy/4.0)*(ix/3.0)) for ix in range(4)] for iy in range(9)], t=0.18)
+  | mat("dark_roof_tile", color=(0.18, 0.20, 0.23), roughness=0.76) | group("library/roof")
+_l_rib_w = tube([(0.0, 0, 14.12), (-8.35, 0, 10.80)], r=0.055) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+_l_rib_e = tube([(0.0, 0, 14.12), ( 8.35, 0, 10.80)], r=0.055) | mat("ridge_tile", color=(0.21, 0.23, 0.26), roughness=0.70)
+lib_ribs_w = inst(_l_rib_w, at=[(0, -13.2 + i*1.65, 0) for i in range(17)], group="library/roof", name="lrw")
+lib_ribs_e = inst(_l_rib_e, at=[(0, -13.2 + i*1.65, 0) for i in range(17)], group="library/roof", name="lre")
+lib_ridge = box(0.38, 28.6, 0.34, at=(0.0, 0.0, 14.18)) | mat("ridge_tile", color=(0.24, 0.25, 0.28), roughness=0.66) | group("library/roof")
+
+# ==================== 5. PROTECTED INTERIOR BUCKET (library_in): NARROW 1F + STAIRS + FULL 2F LIBRARY ====================
+# ---- A) NARROW 1F PUBLIC FOYER & 18-STEP CLIMBABLE STAIRCASE (z = 0.50 -> 3.95) ----
+f1_floor = box(5.8, 28.0, 0.06, at=(-4.3, 0.0, 0.50))
+  | mat("terrazzo_floor", color=(0.78, 0.77, 0.74), roughness=0.50) | group("library_in/foyer1f")
+f1_bookdrop = box(0.75, 2.2, 1.05, at=(-1.95, -5.5, 1.04))
+  | mat("aged_timber", color=(0.36, 0.20, 0.12), roughness=0.46) | group("library_in/foyer1f")
+f1_bench = box(0.55, 3.2, 0.44, at=(-1.95, -9.8, 0.74))
+  | mat("timber_louver", color=(0.56, 0.37, 0.21), roughness=0.48) | group("library_in/foyer1f")
+_f1_led = box(0.45, 2.2, 0.05, z0=3.84) | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.6)
+f1_leds = inst(_f1_led, at=[(-4.3, -9.5, 0), (-4.3, -4.5, 0), (-4.3, 0.0, 0), (-4.3, 10.5, 0)], group="library_in/lights", name="f1ld")
+
+# Wide 18-Step Staircase inside Narrow 1F rising North (y_f: +1.8 -> +7.56, z: 0.50 -> 3.95, x_f in [-5.4, -1.8])
+_l_step = box(3.55, 0.34, 0.20) | mat("terrazzo_floor", color=(0.82, 0.80, 0.76), roughness=0.48)
+lib_stairs = inst(_l_step, at=[(-3.60, 1.96 + i*0.32, 0.60 + i*0.19) for i in range(18)], group="library_in/stairs", name="lst")
+lib_stair_under = box(3.55, 3.0, 1.85, at=(-3.60, 6.0, 1.42))
+  | mat("suzhou_white_plaster", color=(0.92, 0.91, 0.88), roughness=0.84) | group("library_in/stairs")
+lib_rail_w = tube([(-5.32, 1.8, 1.46), (-5.32, 7.56, 4.90)], r=0.04) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.72, roughness=0.34) | group("library_in/stairs")
+lib_rail_e = tube([(-1.88, 1.8, 1.46), (-1.88, 7.56, 4.90)], r=0.04) | mat("dark_metal", color=(0.20, 0.22, 0.26), metallic=0.72, roughness=0.34) | group("library_in/stairs")
+
+# ---- B) FULL-FLOOR 2F GRAND LIBRARY DECK (z_top = 3.95, 4 clean slabs framing stairwell void x in [-5.5,-1.7], y in [1.6,7.56]) ----
+f2_deck_s = box(14.2, 15.6, 0.10, at=(0.0, -6.20, 3.90)) | mat("oak_floor", color=(0.68, 0.50, 0.32), roughness=0.46) | group("library_in/floor2f")
+f2_deck_n = box(14.2,  6.44, 0.10, at=(0.0, 10.78, 3.90)) | mat("oak_floor", color=(0.68, 0.50, 0.32), roughness=0.46) | group("library_in/floor2f")
+f2_deck_e = box( 8.80, 5.96, 0.10, at=(2.70, 4.58, 3.90)) | mat("oak_floor", color=(0.68, 0.50, 0.32), roughness=0.46) | group("library_in/floor2f")
+f2_deck_w = box( 1.60, 5.96, 0.10, at=(-6.30, 4.58, 3.90)) | mat("oak_floor", color=(0.68, 0.50, 0.32), roughness=0.46) | group("library_in/floor2f")
+
+# Glass Stairwell Safety Balustrades on West, East & South edges of 2F stairwell opening (North edge y=7.56 WIDE OPEN!)
+bal_w = box(0.06, 6.0, 1.02, at=(-5.50, 4.58, 4.46)) | mat("reflective_glass", color=(0.74, 0.86, 0.92), alpha=0.34, roughness=0.06) | group("library_in/floor2f")
+bal_e = box(0.06, 6.0, 1.02, at=(-1.70, 4.58, 4.46)) | mat("reflective_glass", color=(0.74, 0.86, 0.92), alpha=0.34, roughness=0.06) | group("library_in/floor2f")
+bal_s = box(3.86, 0.06, 1.02, at=(-3.60, 1.60, 4.46)) | mat("reflective_glass", color=(0.74, 0.86, 0.92), alpha=0.34, roughness=0.06) | group("library_in/floor2f")
+bal_cap_w = box(0.10, 6.06, 0.06, at=(-5.50, 4.58, 4.99)) | mat("timber_louver", color=(0.48, 0.30, 0.16), roughness=0.44) | group("library_in/floor2f")
+bal_cap_e = box(0.10, 6.06, 0.06, at=(-1.70, 4.58, 4.99)) | mat("timber_louver", color=(0.48, 0.30, 0.16), roughness=0.44) | group("library_in/floor2f")
+bal_cap_s = box(3.90, 0.10, 0.06, at=(-3.60, 1.60, 4.99)) | mat("timber_louver", color=(0.48, 0.30, 0.16), roughness=0.44) | group("library_in/floor2f")
+
+# ---- C) 2F LIBRARY CIRCULATION DESK, SELF-CHECKOUT KIOSK & BOOKSTACKS (TRUE 1:1 SCALE!) ----
+circ_desk = box(0.82, 3.2, 0.98, at=(0.4, 5.2, 4.44))
+  | mat("aged_timber", color=(0.34, 0.19, 0.11), roughness=0.44) | group("library_in/furniture")
+circ_pc = box(0.06, 0.54, 0.34, at=(0.35, 5.0, 5.18))
+  | add(box(0.14, 0.14, 0.14, at=(0.35, 5.0, 5.00)))
+  | mat("dark_metal", color=(0.14, 0.16, 0.20), metallic=0.65, roughness=0.30) | group("library_in/furniture")
+kiosk_2f = box(0.56, 0.62, 1.48, at=(0.4, 2.2, 4.69))
+  | mat("dark_metal", color=(0.20, 0.24, 0.30), metallic=0.62, roughness=0.34) | group("library_in/furniture")
+kiosk_scr = box(0.06, 0.46, 0.38, at=(0.09, 2.2, 5.10))
+  | mat("classroom_interior", color=(0.80, 0.94, 0.98), emissive=(0.45, 0.78, 0.92), emissive_strength=1.2) | group("library_in/furniture")
+
+# Tall Walnut Bookstacks along East Wall (x_f = +6.55) + 4 Double-Sided Central Island Stacks (x_f = +3.2)
+_tall_stack = box(0.52, 3.3, 2.35, z0=3.95)
+  | add(box(0.50, 0.06, 2.30, at=(0, -0.82, 5.10)))
+  | add(box(0.50, 0.06, 2.30, at=(0,  0.82, 5.10)))
+  | mat("aged_timber", color=(0.36, 0.21, 0.13), roughness=0.48)
+_island_stack = box(0.68, 3.2, 1.38, z0=3.95)
+  | add(box(0.72, 3.24, 0.06, z0=5.33))
+  | mat("aged_timber", color=(0.40, 0.23, 0.13), roughness=0.46)
+_bk_blue = box(0.32, 0.95, 0.28) | mat("cloth_indigo", color=(0.18, 0.28, 0.48), roughness=0.72)
+_bk_red  = box(0.32, 0.88, 0.26) | mat("red_scarf", color=(0.64, 0.18, 0.16), roughness=0.72)
+_bk_gold = box(0.32, 0.92, 0.28) | mat("timber_louver", color=(0.72, 0.54, 0.30), roughness=0.68)
+
+east_stacks = inst(_tall_stack, at=[(6.55, -10.5, 0), (6.55, -5.5, 0), (6.55, -0.5, 0), (6.55, 4.5, 0), (6.55, 9.5, 0)], group="library_in/shelves", name="estk")
+island_stacks = inst(_island_stack, at=[(3.10, -9.8, 0), (3.10, -4.6, 0), (3.10, 0.6, 0), (3.10, 9.6, 0)], group="library_in/shelves", name="istk")
+
+books_b = inst(_bk_blue, at=[(6.45, -11.1, 4.60), (6.45, -5.5, 5.25), (6.45, 0.1, 4.60), (6.45, 4.5, 5.25), (6.45, 8.9, 4.60), (3.10, -9.8, 4.75), (3.10, 0.6, 4.75)], group="library_in/shelves", name="bkb")
+books_r = inst(_bk_red,  at=[(6.45, -9.9,  5.25), (6.45, -4.9, 4.60), (6.45, -1.1, 5.25), (6.45, 5.1, 4.60), (6.45, 10.1, 5.25), (3.10, -4.6, 4.75), (3.10, 9.6, 4.75)], group="library_in/shelves", name="bkr")
+books_g = inst(_bk_gold, at=[(6.45, -10.5, 5.88), (6.45, -5.5, 5.88), (6.45, -0.5, 5.88), (6.45, 4.5, 5.88), (6.45, 9.5, 5.88)], group="library_in/shelves", name="bkg")
+
+# Low Credenza along North Wall (height 0.95m -> leaves upper North wall 100% unobstructed for murals & plaques!)
+north_credenza = box(9.2, 0.52, 0.95, at=(0.0, 13.55, 4.425))
+  | mat("aged_timber", color=(0.36, 0.20, 0.12), roughness=0.46) | group("library_in/shelves")
+
+# ---- D) 2F READING TABLES, BENCHES, BRASS LAMPS & WINDOW LOUNGE (5 TABLES TOTAL!) ----
+_read_tbl = box(3.2, 1.25, 0.07, at=(0, 0, 4.70))
+  | add(box(0.10, 1.00, 0.72, at=(-1.30, 0, 4.32)))
+  | add(box(0.10, 1.00, 0.72, at=( 1.30, 0, 4.32)))
+  | add(box(2.70, 0.36, 0.05, at=(0, -0.82, 4.38)))
+  | add(box(0.08, 0.30, 0.42, at=(-1.10, -0.82, 4.16)))
+  | add(box(0.08, 0.30, 0.42, at=( 1.10, -0.82, 4.16)))
+  | add(box(2.70, 0.36, 0.05, at=(0,  0.82, 4.38)))
+  | add(box(0.08, 0.30, 0.42, at=(-1.10,  0.82, 4.16)))
+  | add(box(0.08, 0.30, 0.42, at=( 1.10,  0.82, 4.16)))
+  | mat("timber_louver", color=(0.58, 0.39, 0.22), roughness=0.46)
+# South Reading Hall (3 sunlit tables at x_f=-3.2, y_f=-10.6, -7.0, -3.4 -> World Z=+2.6, -1.0, -4.6, 100% clear of 1F entry!) + North Quiet Study Hall (2 tables at y_f=+10.6)
+read_tables = inst(_read_tbl, at=[(-3.2, -10.6, 0), (-3.2, -7.0, 0), (-3.2, -3.4, 0), (-3.0, 10.6, 0), (1.8, 10.6, 0)], group="library_in/furniture", name="rtbl")
+
+_brass_lamp = cyl(0.06, 0.32, segs=8, z0=4.74) | add(cone(0.16, 0.06, 0.14, segs=10, z0=5.04))
+  | mat("lantern_silk", color=(1.0, 0.90, 0.65), emissive=(1.0, 0.84, 0.50), emissive_strength=1.5)
+read_lamps = inst(_brass_lamp, at=[(-3.9, -10.6, 0), (-2.5, -10.6, 0), (-3.9, -7.0, 0), (-2.5, -7.0, 0), (-3.9, -3.4, 0), (-2.5, -3.4, 0), (-3.0, 10.6, 0), (1.8, 10.6, 0)], group="library_in/furniture", name="rlmp")
+
+# Cozy South Reading Lounge Sofas & Low Tea Table (x_f=+0.5, y_f=-12.8)
+lounge_sofa = box(2.2, 0.78, 0.36, at=(0.5, -12.9, 4.15))
+  | add(box(2.2, 0.14, 0.46, at=(0.5, -13.24, 4.52)))
+  | add(box(0.14, 0.78, 0.28, at=(-0.53, -12.9, 4.41)))
+  | add(box(0.14, 0.78, 0.28, at=( 1.53, -12.9, 4.41)))
+  | mat("cloth_indigo", color=(0.24, 0.36, 0.48), roughness=0.80) | group("library_in/furniture")
+lounge_tbl = box(1.25, 0.60, 0.05, at=(0.5, -11.8, 4.35))
+  | add(box(0.06, 0.48, 0.38, at=(0.02, -11.8, 4.15)))
+  | add(box(0.06, 0.48, 0.38, at=(0.98, -11.8, 4.15)))
+  | mat("timber_louver", color=(0.56, 0.37, 0.21), roughness=0.46) | group("library_in/furniture")
+
+# Warm 2F Ceiling Acoustic Baffles & 12 Recessed LED Panels (z = 7.34)
+_f2_baf = box(13.6, 0.12, 0.22, z0=7.22) | mat("timber_louver", color=(0.60, 0.40, 0.22), roughness=0.48)
+f2_baffles = inst(_f2_baf, at=[(0.0, -12.0 + i*2.4, 0) for i in range(11)], group="library_in/lights", name="f2bf")
+_f2_led = box(0.46, 2.2, 0.05, z0=7.36)
+  | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.65)
+f2_leds = inst(_f2_led, at=[(-3.6, -10.0, 0), (-3.6, -5.0, 0), (-3.6, 0.0, 0), (-3.6, 10.6, 0), (2.4, -10.0, 0), (2.4, -5.0, 0), (2.4, 0.0, 0), (2.4, 5.2, 0), (2.4, 10.6, 0), (5.4, -5.0, 0), (5.4, 5.0, 0)], group="library_in/lights", name="f2ld")

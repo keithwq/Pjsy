@@ -121,18 +121,18 @@ export const CAMPUS_SPACES = {
     },
     {
       id: 'mod_changyuan_inside',
-      name: '西南区 · 长元学斋（20排德润大报告厅）',
-      shortName: '长元学斋(报告厅)',
+      name: '西南区 · 长元学斋（文化展廊与德润大礼堂）',
+      shortName: '长元学斋(礼堂)',
       era: 'modern',
       indoor: true,
       color: '#6b5b95',
-      rect: { xMin: -45.0, xMax: -21.0, zMin: 34.6, zMax: 44.5 },
-      extraRect: { xMin: -90.0, xMax: -21.0, zMin: 15.5, zMax: 45.0 },
-      camPos: [-42.2, 4.95, 39.5],
-      camTarget: [-22.0, 3.30, 39.5],
-      walkTarget: [-33.0, 39.5],
-      subtitle: '两层挑空实心20排阶梯大报告厅 · 200+礼堂座椅 · 西院开放水景庭院',
-      description: '整栋两层挑空实心阶梯式德润大报告厅，设20排200余席红绒软包礼堂椅、中央红毯步梯、巨幅高清主屏与高空音控室，西院开放苏式镜面水景庭院。',
+      rect: { xMin: -45.4, xMax: -20.6, zMin: 34.0, zMax: 45.0 },
+      extraRect: { xMin: -90.0, xMax: -20.6, zMin: 15.5, zMax: 45.2 },
+      camPos: [-41.8, 4.65, 38.25],
+      camTarget: [-24.5, 2.85, 38.25],
+      walkTarget: [-34.8, 38.25],
+      subtitle: '门口朝北 · 一路文化展廊两次右拐步入大礼堂高区 · 一路往下直抵标准舞台',
+      description: '北侧主入口平步入东展厅，右拐穿行21米江南文化与美育展览长廊逐级缓升，再次右拐穿过双开隔音门步入德润大礼堂后排高区，沿中央红毯阶梯一路向下直抵红丝绒大幕标准舞台。',
     },
     {
       id: 'mod_music_room',
@@ -164,17 +164,17 @@ export const CAMPUS_SPACES = {
     },
     {
       id: 'mod_library_inside',
-      name: '东翼南厅 · 平江书院图书馆',
-      shortName: '图书馆',
+      name: '东翼 · 平江书院图书馆（一楼门厅楼梯 · 二楼阅览大厅）',
+      shortName: '图书馆(2F)',
       era: 'modern',
       indoor: true,
       color: '#3f768c',
-      rect: { xMin: 57.2, xMax: 71.7, zMin: -7.8, zMax: 5.8 },
-      camPos: [59.0, 2.25, -6.2],
-      camTarget: [68.3, 1.95, -0.5],
-      walkTarget: [61.0, -2.0],
-      subtitle: '东区单体平江书院图书馆（明显退让于后排两栋教学楼之东）· 西侧苏式楼梯(上)与银杏大道',
-      description: '位于大铁门正北，整栋单体苏式建筑较后排润德楼与11号楼明显向东退后，西侧配苏式白墙黛瓦上行楼梯，北留宽敞小园；一楼南厅为橡木阅览大厅，北厅为国学研习堂。',
+      rect: { xMin: 56.8, xMax: 71.2, zMin: -22.2, zMax: 6.2 },
+      camPos: [59.2, 5.75, 4.4],
+      camTarget: [66.2, 5.20, -10.5],
+      walkTarget: [65.2, -4.6],
+      subtitle: '一楼狭长门厅与18级直通楼梯 · 二楼全幅通透阅览大厅与胡桃木藏书区',
+      description: '单体退让于后排两栋教学楼之东，一楼东半为封闭书库、西半为狭长门厅并设宽阔直通楼梯（室外西侧亦配苏式楼梯上），拾级而上即达全幅宽敞的二楼图书馆阅览大厅与静读自习区。',
     },
     {
       id: 'mod_classroom_inside',
@@ -476,21 +476,21 @@ export const INTERACTIVE_SEATS = {
       }
       return list;
     })(),
-    // 6 Pingjiang Academy Library reading seats (Unified Recessed Library at 64.0, -8.0, scaleZ=1.38)
-    { id: 'seat_lib_0', room: 'library', label: '平江书院北桌西席', era: 'modern', x: 63.2, z: -3.62, approachX: 63.2, approachZ: -4.25, yaw: 0, seatDrop: 0.24, quote: '落座平江书院橡木阅览桌，品读苏州地方志与名贤诗文。' },
-    { id: 'seat_lib_1', room: 'library', label: '平江书院北桌东席', era: 'modern', x: 65.4, z: -3.62, approachX: 65.4, approachZ: -4.25, yaw: 0, seatDrop: 0.24, quote: '在书院木香与暖灯下细读《吴门画派与文徵明》。' },
-    { id: 'seat_lib_2', room: 'library', label: '平江书院北桌南席', era: 'modern', x: 64.3, z: -1.98, approachX: 64.3, approachZ: -1.35, yaw: Math.PI, seatDrop: 0.24, quote: '坐于阅览大厅，窗外即是银杏大道与古银杏庭院。' },
-    { id: 'seat_lib_3', room: 'library', label: '平江书院南桌北席', era: 'modern', x: 63.2, z: 0.98, approachX: 63.2, approachZ: 0.35, yaw: 0, seatDrop: 0.24, quote: '静心研读，感受书香校园氛围。' },
-    { id: 'seat_lib_4', room: 'library', label: '平江书院南桌西席', era: 'modern', x: 64.0, z: 2.62, approachX: 64.0, approachZ: 3.25, yaw: Math.PI, seatDrop: 0.24, quote: '平江书院南侧阅览长凳，光线通透明亮。' },
-    { id: 'seat_lib_5', room: 'library', label: '平江书院南桌东席', era: 'modern', x: 65.7, z: 2.62, approachX: 65.7, approachZ: 3.25, yaw: Math.PI, seatDrop: 0.24, quote: '落座书院阅览长凳，随时起身漫步银杏大道。' },
-    // 6 Grand 20-Row Derun Auditorium seats distributed from Row 2 to Row 18 (all facing East +X toward Giant Screen & Stage!)
-    // World X = -33.0 - (-6.55 + r*0.90) = -26.45 - r*0.90; solid riser height = 0.51 + r*0.15
-    { id: 'seat_cy_0', room: 'changyuan', label: '德润大报告厅 第2排北席', era: 'modern', x: -27.35, z: 37.80, approachX: -27.35, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '落座德润大报告厅第2排前区软包椅，近距离聆听大舞台演讲。' },
-    { id: 'seat_cy_1', room: 'changyuan', label: '德润大报告厅 第2排南席', era: 'modern', x: -27.35, z: 41.20, approachX: -27.35, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '坐于两层挑空20排大报告厅前排，音响与声学吊顶浑然一体。' },
-    { id: 'seat_cy_2', room: 'changyuan', label: '德润大报告厅 第8排中区北席', era: 'modern', x: -32.75, z: 37.80, approachX: -32.75, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '位于实心阶梯看台第8排中区黄金视点，平视巨幅LED主屏。' },
-    { id: 'seat_cy_3', room: 'changyuan', label: '德润大报告厅 第8排中区南席', era: 'modern', x: -32.75, z: 41.20, approachX: -32.75, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '参加平江教育集团教师大会与古城文化大讲堂。' },
-    { id: 'seat_cy_4', room: 'changyuan', label: '德润大报告厅 第15排高区北席', era: 'modern', x: -39.05, z: 37.80, approachX: -39.05, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '登上15排高区阶梯看台，俯瞰整座20排200余席宏伟礼堂全景！' },
-    { id: 'seat_cy_5', room: 'changyuan', label: '德润大报告厅 第18排高区南席', era: 'modern', x: -41.75, z: 41.20, approachX: -41.75, approachZ: 39.5, yaw: Math.PI / 2, seatDrop: 0.24, quote: '坐于后排高处，紧邻音控室眺望挑空木格栅大礼堂与巨幕舞台。' },
+    // 6 Pingjiang Academy 2F Grand Library reading seats (Dedicated 2-story Library at 64.0, -8.0, 2F floor y = 3.95m!)
+    { id: 'seat_lib_0', room: 'library', label: '二楼图书馆北桌西席', era: 'modern', x: 59.8, z: -5.42, approachX: 59.8, approachZ: -5.90, yaw: 0, seatDrop: 0.24, quote: '沿一楼楼梯登上二楼平江书院图书馆，落座阳光橡木阅览桌品读苏州地方志。' },
+    { id: 'seat_lib_1', room: 'library', label: '二楼图书馆北桌东席', era: 'modern', x: 61.8, z: -5.42, approachX: 61.8, approachZ: -5.90, yaw: 0, seatDrop: 0.24, quote: '在二楼宽敞通透的书院阅览大厅细读《吴门画派与文徵明》。' },
+    { id: 'seat_lib_2', room: 'library', label: '二楼图书馆中桌北席', era: 'modern', x: 60.8, z: -1.82, approachX: 60.8, approachZ: -2.45, yaw: 0, seatDrop: 0.24, quote: '窗外即是银杏大道与小园景致，书香伴秋光。' },
+    { id: 'seat_lib_3', room: 'library', label: '二楼图书馆中桌南席', era: 'modern', x: 60.8, z: -0.18, approachX: 60.8, approachZ: 0.45, yaw: Math.PI, seatDrop: 0.24, quote: '静心研读，身旁即是四组中岛胡桃木书架与五面通顶书墙。' },
+    { id: 'seat_lib_4', room: 'library', label: '二楼图书馆南桌北席', era: 'modern', x: 59.8, z: 1.78, approachX: 59.8, approachZ: 1.15, yaw: 0, seatDrop: 0.24, quote: '落座二楼南窗阅览长凳，暖灯柔和、视野开阔。' },
+    { id: 'seat_lib_5', room: 'library', label: '二楼图书馆静读区东席', era: 'modern', x: 65.8, z: -17.78, approachX: 65.8, approachZ: -17.15, yaw: Math.PI, seatDrop: 0.24, quote: '坐于二楼北厅静读自习桌，仰望「平江书院 · 博学笃行」书香长墙。' },
+    // 6 Grand Derun Auditorium seats (16 solid rows descending East from West Rear 2.85m down to Standard Stage 0.45m!)
+    // Row r center X = -29.00 - r*0.88; North Bank Z = 36.15, South Bank Z = 40.35, Central Aisle Z = 38.25
+    { id: 'seat_cy_0', room: 'changyuan', label: '德润大礼堂 第2排北席', era: 'modern', x: -29.88, z: 36.15, approachX: -29.88, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '一路向下落座德润大礼堂前排红绒椅，近距离观赏红丝绒大幕标准舞台。' },
+    { id: 'seat_cy_1', room: 'changyuan', label: '德润大礼堂 第2排南席', era: 'modern', x: -29.88, z: 40.35, approachX: -29.88, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '坐于标准舞台正前方，巨幅主屏、声学木格栅与灯光桁架尽收眼底。' },
+    { id: 'seat_cy_2', room: 'changyuan', label: '德润大礼堂 第7排中区北席', era: 'modern', x: -34.28, z: 36.15, approachX: -34.28, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '经北入口展廊两次右拐入礼堂，中区黄金视点俯瞰标准大舞台。' },
+    { id: 'seat_cy_3', room: 'changyuan', label: '德润大礼堂 第7排中区南席', era: 'modern', x: -34.28, z: 40.35, approachX: -34.28, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '参加平江教育集团教师大会与江南文化学术讲堂。' },
+    { id: 'seat_cy_4', room: 'changyuan', label: '德润大礼堂 第12排高区北席', era: 'modern', x: -38.68, z: 36.15, approachX: -38.68, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '落座高区阶梯看台，俯瞰整座红毯步梯一路向下通往大舞台。' },
+    { id: 'seat_cy_5', room: 'changyuan', label: '德润大礼堂 第14排高区南席', era: 'modern', x: -40.44, z: 40.35, approachX: -40.44, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '紧邻后排高区双开隔音门，俯瞰整个双层挑空大礼堂全景！' },
     // 4 Dacheng Hall Museum sunlit oak reading benches (grounded with legs at x = +/-4.4, z = -20.6!)
     { id: 'seat_mus_0', room: 'museum', label: '校史馆西桌南席', era: 'modern', x: -4.95, z: -19.82, approachX: -4.95, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '在大成殿校史馆窗畔长桌歇脚，仰望重檐扁作梁架与中心古城沙盘。' },
     { id: 'seat_mus_1', room: 'museum', label: '校史馆西桌内席', era: 'modern', x: -3.85, z: -19.82, approachX: -3.85, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '细览长洲县学史料，透过落地格扇遥赏银杏金叶。' },
@@ -548,8 +548,8 @@ export const INTERACTIVE_SEATS = {
 export const PODIUMS = {
   modern: [
     { id: 'pod_classroom', room: 'classroom', label: '六(5)班智慧讲台（润德楼2F左手边）', x: 47.81, z: -40.3, yaw: Math.PI / 2 },
-    { id: 'pod_library', room: 'library', label: '平江书院导读台（图书馆南厅）', x: 67.9, z: -5.2, yaw: -Math.PI / 2 },
-    { id: 'pod_changyuan', room: 'changyuan', label: '德润大报告厅主舞台讲台', x: -23.6, z: 39.5, yaw: -Math.PI / 2 },
+    { id: 'pod_library', room: 'library', label: '平江书院二楼借阅导读台', x: 63.3, z: -13.2, yaw: Math.PI / 2 },
+    { id: 'pod_changyuan', room: 'changyuan', label: '德润大礼堂标准舞台讲台', x: -26.75, z: 38.25, yaw: -Math.PI / 2 },
     { id: 'pod_museum', room: 'museum', label: '大成殿校史馆讲台', x: 0.0, z: -26.4, yaw: 0 },
     { id: 'pod_sports', room: 'sports', label: '操场北端升旗台与领操台', x: -46.5, z: -63.5, yaw: 0 },
     { id: 'pod_pe_room', room: 'pe_room', label: '行健体育室器材管理台', x: -72.6, z: -51.4, yaw: Math.PI / 2 },
@@ -773,14 +773,18 @@ const WAYPOINT_NODES = {
   dc_anc_w: { x: -1.8,  z: -24.4 },
   dc_anc_e: { x: 1.8,   z: -24.4 },
 
-  // SW Corner: Changyuan Xuezhai East Walkable Pavilion & Newly Open West Suzhou Garden Courtyard!
+  // SW Corner: Changyuan Xuezhai (North-facing entrance -> East Exhibition Foyer -> Right Turn #1 South Gallery -> Right Turn #2 West Upper -> Descend to Stage!)
   cy_w_mid:   { x: -19.5, z: 32.0 },
-  cy_w_corr:  { x: -22.0, z: 33.4 },
-  cy_w_door:  { x: -33.0, z: 33.4 },
-  cy_w_in_c:  { x: -33.0, z: 35.6 },
-  cy_w_in_n:  { x: -33.0, z: 39.5 },
-  cy_w_in_s:  { x: -26.4, z: 39.5 },
-  cy_w_in_w:  { x: -41.5, z: 39.5 },
+  cy_w_corr:  { x: -22.4, z: 32.8 },
+  cy_w_door:  { x: -22.4, z: 34.4 },
+  cy_w_in_c:  { x: -22.4, z: 37.2 },
+  cy_gal_se:  { x: -22.4, z: 43.6 },
+  cy_gal_s:   { x: -33.0, z: 43.6 },
+  cy_gal_sw:  { x: -43.9, z: 43.6 },
+  cy_gal_w:   { x: -43.9, z: 38.25 },
+  cy_w_in_w:  { x: -41.2, z: 38.25 },
+  cy_w_in_n:  { x: -34.8, z: 38.25 },
+  cy_w_in_s:  { x: -28.4, z: 38.25 },
   cy_west_gate: { x: -54.0, z: 31.5 },
   cy_west_in_e: { x: -65.6, z: 31.5 },
   cy_west_se:   { x: -65.6, z: 33.5 },
@@ -806,18 +810,21 @@ const WAYPOINT_NODES = {
   west_lane_m:{ x: -22.2, z: -20.0 },
   west_lane_n:{ x: -22.2, z: -42.0 },
 
-  // East Wing 银杏大道 (x=34), 东南铁门, 图书馆 (64.0,-8.0), West 雨棚 (x=43.6), 润德楼 (60.6,-41.5), 11号楼 & 嘉树双小园
+  // East Wing 银杏大道 (x=34), 东南铁门, 2F 图书馆 (64.0,-8.0: 1F narrow foyer + stairs -> 2F full library!), West 雨棚 (x=43.6), 润德楼 & 嘉树双小园
   e_ginkgo_gate: { x: 34.0, z: 36.0 },
   e_ginkgo_s:    { x: 34.0, z: 26.0 },
   e_corr:        { x: 34.0, z: -8.0 },
   e_ginkgo_m:    { x: 34.0, z: -34.6 },
   e_ginkgo_n:    { x: 34.0, z: -64.0 },
-  e_door:        { x: 58.3, z: -8.0 },
-  e_in_c:        { x: 59.7, z: -8.0 },
-  e_cls_c:       { x: 59.7, z: -11.2 },
-  e_cls_n:       { x: 59.7, z: -18.5 },
-  e_lib_s:       { x: 59.7, z: -2.0 },
-  e_lib_s2:      { x: 59.7, z: 2.5 },
+  e_door:        { x: 56.2, z: -8.0 },
+  e_in_c:        { x: 60.4, z: -8.0 },
+  e_st_mid:      { x: 60.4, z: -12.6 },
+  e_2f_land:     { x: 60.4, z: -16.6 },
+  e_cls_c:       { x: 63.4, z: -16.6 },
+  e_cls_n:       { x: 65.4, z: -16.6 },
+  e_lib_aisle:   { x: 65.4, z: -11.5 },
+  e_lib_s:       { x: 65.4, z: -4.6 },
+  e_lib_s2:      { x: 65.4, z: 2.0 },
   e_yard_s:      { x: 38.2, z: 36.0 },
   e_yard_m:      { x: 43.0, z: -34.6 },
   e_yard_n:      { x: 43.0, z: -51.5 },
@@ -930,15 +937,19 @@ const WAYPOINT_EDGES = [
   ['dc_in_mw', 'dc_in_w', { era: 'modern' }], ['dc_in_me', 'dc_in_e', { era: 'modern' }],
   ['dc_in_mw', 'dc_anc_w', { era: 'ancient' }], ['dc_in_me', 'dc_anc_e', { era: 'ancient' }],
 
-  // SW Corner Changyuan Xuezhai (Modern) & West Cloister (Ancient)
+  // SW Corner Changyuan Xuezhai (North Door -> East Exhibition Foyer -> Right Turn #1 South Gallery -> Right Turn #2 West Upper -> Descend to Stage!)
   ['plaza_w', 'cy_w_mid', { era: 'modern' }],
   ['cy_w_mid', 'cy_w_corr', { era: 'modern' }],
   ['cy_w_corr', 'cy_w_door', { era: 'modern' }],
   ['cy_w_door', 'cy_w_in_c', { era: 'modern' }],
-  ['cy_w_in_c', 'cy_w_in_n', { era: 'modern' }],
+  ['cy_w_in_c', 'cy_gal_se', { era: 'modern' }],
+  ['cy_gal_se', 'cy_gal_s', { era: 'modern' }],
+  ['cy_gal_s', 'cy_gal_sw', { era: 'modern' }],
+  ['cy_gal_sw', 'cy_gal_w', { era: 'modern' }],
+  ['cy_gal_w', 'cy_w_in_w', { era: 'modern' }],
+  ['cy_w_in_w', 'cy_w_in_n', { era: 'modern' }],
   ['cy_w_in_n', 'cy_w_in_s', { era: 'modern' }],
-  ['cy_w_in_n', 'cy_w_in_w', { era: 'modern' }],
-  ['cy_w_door', 'cy_west_gate', { era: 'modern' }],
+  ['cy_w_corr', 'cy_west_gate', { era: 'modern' }],
   ['cy_west_gate', 'cy_west_in_e', { era: 'modern' }],
   ['cy_west_in_e', 'cy_west_se', { era: 'modern' }],
   ['cy_west_se', 'cy_west_in_s', { era: 'modern' }],
@@ -969,9 +980,12 @@ const WAYPOINT_EDGES = [
   ['e_ginkgo_s', 'e_corr', { era: 'modern' }],
   ['e_corr', 'e_door', { era: 'modern' }],
   ['e_door', 'e_in_c', { era: 'modern' }],
-  ['e_in_c', 'e_cls_c', { era: 'modern' }],
+  ['e_in_c', 'e_st_mid', { era: 'modern' }],
+  ['e_st_mid', 'e_2f_land', { era: 'modern' }],
+  ['e_2f_land', 'e_cls_c', { era: 'modern' }],
   ['e_cls_c', 'e_cls_n', { era: 'modern' }],
-  ['e_in_c', 'e_lib_s', { era: 'modern' }],
+  ['e_cls_n', 'e_lib_aisle', { era: 'modern' }],
+  ['e_lib_aisle', 'e_lib_s', { era: 'modern' }],
   ['e_lib_s', 'e_lib_s2', { era: 'modern' }],
   ['e_corr', 'e_ginkgo_m', { era: 'modern' }],
   ['e_ginkgo_m', 'e_yard_m', { era: 'modern' }],
@@ -1220,26 +1234,22 @@ const MODERN_OBSTACLES = [
   )),
   { type: 'aabb', xMin: 29.6, xMax: 30.4, zMin: -89.8, zMax: -84.0 }, // Admin copier & archival cabinets
 
-  // Pingjiang Academy / Library (64.0, -8.0, scaleZ=1.38) North Seminar Hall Desks + Lectern
-  ...([-17.6, -15.4, -13.2].flatMap((rz) =>
-    [60.7, 62.9, 65.1, 67.3].map((dx) => ({
-      type: 'aabb',
-      xMin: dx - 0.72,
-      xMax: dx + 0.72,
-      zMin: rz - 0.30,
-      zMax: rz + 0.30,
-    }))
-  )),
-  { type: 'aabb', xMin: 61.0, xMax: 62.9, zMin: -20.3, zMax: -19.3 },
+  // Dedicated 2-Story Pingjiang Library (64.0, -8.0): 2F Circulation Desk, Kiosk, 4 Island Stacks, East Bookstacks & 5 Reading Tables
+  { type: 'aabb', xMin: 63.95, xMax: 64.85, zMin: -14.85, zMax: -11.55 }, // 2F Circulation desk
+  { type: 'aabb', xMin: 64.10, xMax: 64.75, zMin: -10.55, zMax: -9.85 },  // 2F Self-checkout kiosk
+  ...([1.8, -3.4, -8.6, -17.6].map((iz) => ({ type: 'aabb', xMin: 66.7, xMax: 67.5, zMin: iz - 1.65, zMax: iz + 1.65 }))), // 4 Island bookstacks
+  { type: 'aabb', xMin: 70.2, xMax: 71.0, zMin: -19.3, zMax: 4.3 },      // East wall tall walnut bookstacks
+  // 3 South Reading Tables (Z = +2.6, -1.0, -4.6) + 2 North Study Tables (Z = -18.6) — core table legs box leaves benches cleanly sittable!
+  ...([2.6, -1.0, -4.6].map((tz) => ({ type: 'aabb', xMin: 59.3, xMax: 62.3, zMin: tz - 0.44, zMax: tz + 0.44 }))),
+  { type: 'aabb', xMin: 59.5, xMax: 62.5, zMin: -19.04, zMax: -18.16 },
+  { type: 'aabb', xMin: 64.3, xMax: 67.3, zMin: -19.04, zMax: -18.16 },
+  { type: 'aabb', xMin: 63.4, xMax: 65.6, zMin: 3.4, zMax: 5.3 },        // South lounge sofa & tea table
 
-  // Pingjiang Academy / Library South Half: Library Tables & Counter (scaled 1.38 around x=64.0, z=-8.0)
-  { type: 'aabb', xMin: 61.9, xMax: 66.6, zMin: -3.25, zMax: -2.35 },
-  { type: 'aabb', xMin: 61.9, xMax: 66.6, zMin: 1.35, zMax: 2.25 },
-  { type: 'aabb', xMin: 69.9, xMax: 71.3, zMin: -7.5, zMax: 5.5 },
-
-  // SW Corner Grand 20-Row Derun Auditorium Obstacles (Lectern + Stage Screen Wall; Central Red-Carpet Aisle z in [38.7, 40.3] & North Side Aisle z in [35.1, 36.0] WIDE OPEN!)
-  { type: 'aabb', xMin: -24.75, xMax: -23.95, zMin: 37.2, zMax: 38.5 }, // Stage lectern
-  { type: 'aabb', xMin: -21.8, xMax: -21.1, zMin: 35.4, zMax: 43.6 },   // Giant LED backdrop wall
+  // SW Corner Changyuan Exhibition Gallery Vitrines & Standard Stage Lectern / Backdrop
+  { type: 'aabb', xMin: -23.75, xMax: -22.95, zMin: 35.5, zMax: 38.9 },  // East foyer exhibition vitrines
+  { type: 'aabb', xMin: -33.9, xMax: -32.5, zMin: 44.0, zMax: 44.8 },    // South gallery mid vitrine
+  { type: 'aabb', xMin: -27.15, xMax: -26.35, zMin: 36.0, zMax: 37.3 },  // Standard stage lectern
+  { type: 'aabb', xMin: -24.6, xMax: -23.9, zMin: 35.0, zMax: 41.5 },    // Giant LED backdrop wall
   // Changyuan West Courtyard Mirror Pool & Planters (x_world = -70.0 + x_f, z_world = 31.5 - y_f)
   { type: 'aabb', xMin: -72.3, xMax: -66.7, zMin: 30.2, zMax: 32.8 },
   { type: 'aabb', xMin: -76.9, xMax: -74.3, zMin: 32.6, zMax: 33.8 },
@@ -1395,13 +1405,14 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, 18.5, 42.4, -70.0, -69.0));
     ({ x, z } = clampWallSegment(x, z, 0.7, 1.7, -78.8, -69.2));
 
-    // East Wing Single Unified Recessed Library (64.0, -8.0, scaleZ=1.38): outer walls + central partition between Seminar Hall (North) & Library (South)
-    ({ x, z } = clampWallSegment(x, z, 70.9, 72.1, -22.6, 6.6));
-    ({ x, z } = clampWallSegment(x, z, 57.1, 72.1, -22.8, -21.8));
-    ({ x, z } = clampWallSegment(x, z, 57.1, 72.1, 5.8, 6.8));
-    ({ x, z } = clampWallSegment(x, z, 57.1, 58.1, -22.4, -10.1));
-    ({ x, z } = clampWallSegment(x, z, 57.1, 58.1, -5.9, 6.4));
-    ({ x, z } = clampWallSegment(x, z, 65.1, 71.4, -8.5, -7.9));
+    // Dedicated 2-Story Pingjiang Library (64.0, -8.0): outer perimeter walls + open West doorway [-9.8..-6.2] + stairwell side balustrades
+    ({ x, z } = clampWallSegment(x, z, 70.9, 71.7, -22.5, 6.5));
+    ({ x, z } = clampWallSegment(x, z, 56.5, 71.7, -22.5, -21.9));
+    ({ x, z } = clampWallSegment(x, z, 56.5, 71.7, 5.9, 6.5));
+    ({ x, z } = clampWallSegment(x, z, 56.5, 57.2, -22.4, -9.8));
+    ({ x, z } = clampWallSegment(x, z, 56.5, 57.2, -6.2, 6.4));
+    ({ x, z } = clampWallSegment(x, z, 58.3, 58.65, -15.5, -9.8)); // Stairwell West balustrade
+    ({ x, z } = clampWallSegment(x, z, 62.15, 62.55, -15.5, -9.8)); // Stairwell East balustrade
 
     // Row 3 Runde Teaching Hall (60.6, -41.5, scaleX=0.82) — Walkable 1F Lobby + Staircase -> 2F Left Class 6(5) + 2F Right Office!
     ({ x, z } = clampWallSegment(x, z, 46.0, 46.7, -47.0, -36.0)); // West Class 6(5) blackboard wall
@@ -1454,12 +1465,16 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, -89.4, -50.6, 34.2, 44.8));
     ({ x, z } = clampWallSegment(x, z, -89.4, -50.6, 18.2, 28.8));
     ({ x, z } = clampWallSegment(x, z, -89.4, -78.8, 28.6, 34.4));
-    //  c) Walkable East-South Pavilion (-33.0, 39.5) with open 4.2m North Entrance Door at x in [-35.1, -30.9], z = 34.88
-    ({ x, z } = clampWallSegment(x, z, -45.2, -20.8, 43.7, 44.6));
-    ({ x, z } = clampWallSegment(x, z, -45.2, -44.2, 34.6, 44.6));
-    ({ x, z } = clampWallSegment(x, z, -21.8, -20.8, 34.6, 44.6));
-    ({ x, z } = clampWallSegment(x, z, -45.2, -35.1, 34.5, 35.3));
-    ({ x, z } = clampWallSegment(x, z, -30.9, -20.8, 34.5, 35.3));
+    //  c) Walkable Changyuan Exhibition Gallery + Grand Auditorium (-33.0, 39.5)
+    //     North-facing entrance at x in [-23.8, -21.0], z = 34.05 -> East Foyer -> Right Turn #1 South Gallery -> Right Turn #2 West Upper Doors -> Auditorium!
+    ({ x, z } = clampWallSegment(x, z, -45.6, -20.4, 44.7, 45.4)); // South outer wall
+    ({ x, z } = clampWallSegment(x, z, -45.6, -44.9, 33.8, 45.4)); // West outer wall
+    ({ x, z } = clampWallSegment(x, z, -21.1, -20.4, 33.8, 45.4)); // East outer wall
+    ({ x, z } = clampWallSegment(x, z, -45.6, -23.8, 33.8, 34.4)); // Solid North auditorium wall (door open [-23.8..-21.0]!)
+    ({ x, z } = clampWallSegment(x, z, -24.05, -23.65, 34.1, 42.3)); // East partition behind stage (SE Turn #1 open [42.3..44.7]!)
+    ({ x, z } = clampWallSegment(x, z, -42.7, -23.8, 42.2, 42.55));  // South partition along gallery (SW Turn #2 open [-44.9..-42.7]!)
+    ({ x, z } = clampWallSegment(x, z, -42.85, -42.45, 34.1, 37.15)); // West rear auditorium wall North of double doors
+    ({ x, z } = clampWallSegment(x, z, -42.85, -42.45, 39.35, 42.45)); // West rear auditorium wall South of double doors
 
     // Authentic Stepped Polygon Exterior Notches (West-Mid Pingjiang Rd, NW step & SE leased-out street-front block x>47, z>14!)
     ({ x, z } = clampWallSegment(x, z, -98.0, -75.4, -78.0, 16.4));
@@ -1829,19 +1844,45 @@ export function analyticalGroundHeight(x, z, era = 'modern') {
         return 3.95;
       }
     }
-    // East Wing Unified Recessed Library (X in [57.0, 71.9], Z in [-23.2, 7.2]) -> floor 0.55; West step apron [54.8, 57.0]
-    if (z >= -23.2 && z <= 7.2) {
-      if (x >= 57.0 && x <= 71.9) return 0.55;
-      if (x >= 54.8 && x < 57.0) return 0.35 + ((x - 54.8) / 2.2) * 0.20;
+    // Dedicated 2-Story Pingjiang Library (X in [56.8, 71.2], Z in [-22.2, 6.2]):
+    //   - Exterior West entry steps (X in [55.4, 56.8], Z in [-10.0, -6.0]) -> ramp 0.02..0.50
+    //   - Narrow 1F entry foyer (X in [56.8, 62.3], Z in [-9.8, -6.0]) -> 0.50m
+    //   - 18-Step interior staircase (X in [58.5, 62.3], Z from -9.8 North to -15.56) -> smooth 0.50m -> 3.95m!
+    //   - Full-width 2F Grand Library (North landing Z < -15.56, East wide hall X > 62.3, South reading hall Z > -6.0) -> 3.95m!
+    if (z >= -10.0 && z <= -6.0 && x >= 55.4 && x < 56.8) {
+      return 0.02 + ((x - 55.4) / 1.4) * 0.48;
     }
-    // SW Corner Grand 20-Row Solid-Tiered Derun Auditorium (X in [-45.4, -20.6], Z in [34.2, 44.8])
-    //   - East Grand Stage (X in [-25.0, -21.2]): height 1.05m
-    //   - Solid 20-Row Stepped Stadium Slope (X from -26.4 -> -44.2): smoothly rises from 0.51m (Row 1) to 3.45m (Row 20)!
-    if (z >= 34.2 && z <= 44.8 && x >= -45.4 && x <= -20.6) {
-      if (x >= -25.0) return 1.05;
-      if (x >= -26.4) return 0.45;
-      const rowU = Math.max(0, Math.min(19.6, (-26.4 - x) / 0.90));
-      return 0.51 + rowU * 0.15;
+    if (z >= -22.2 && z <= 6.2 && x >= 56.8 && x <= 71.2) {
+      if (x <= 62.3 && z >= -9.8 && z <= -6.0) return 0.50;
+      if (x >= 58.5 && x <= 62.3 && z >= -15.56 && z < -9.8) {
+        const t = (-9.8 - z) / 5.76;
+        return 0.50 + Math.max(0, Math.min(1, t)) * 3.45;
+      }
+      return 3.95;
+    }
+    // SW Corner Changyuan Xuezhai (North Entrance -> East Exhibition Foyer -> Right Turn #1 South Gallery -> Right Turn #2 West Upper -> Descend to Standard Stage!)
+    if (z >= 34.0 && z <= 45.0 && x >= -45.4 && x <= -20.6) {
+      // Leg 1: East Exhibition Foyer (X >= -23.85)
+      if (x >= -23.85) {
+        if (z <= 39.2) return 0.45;
+        if (z >= 42.3) return 1.35;
+        return 0.45 + ((z - 39.2) / 3.1) * 0.90;
+      }
+      // Leg 3: West Upper Landing (X <= -42.65)
+      if (x <= -42.65) return 2.85;
+      // Leg 2: South Exhibition Gallery Corridor (Z >= 42.35)
+      if (z >= 42.35) {
+        if (x >= -27.2) return 1.35;
+        if (x >= -30.6) return 1.35 + ((-27.2 - x) / 3.4) * 0.75;
+        if (x >= -36.2) return 2.10;
+        if (x >= -39.6) return 2.10 + ((-36.2 - x) / 3.4) * 0.75;
+        return 2.85;
+      }
+      // Grand Auditorium (X in [-42.65, -23.85], Z in [34.0, 42.35]): Standard Stage (1.05m) <- Apron (0.45m) <- 16 Stepped Rows (0.45m..2.85m)!
+      if (x >= -27.6) return 1.05;
+      if (x >= -28.8) return 0.45;
+      const rowU = Math.max(0, Math.min(15.0, (-28.8 - x) / 0.88));
+      return 0.45 + rowU * 0.16;
     }
     // Newly Open Changyuan West Suzhou Garden Courtyard paving (X in [-79, -51], Z in [28.8, 34.2]) -> 0.06
     if (z >= 28.8 && z <= 34.2 && x >= -79.0 && x <= -51.0) {

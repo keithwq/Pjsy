@@ -30,11 +30,14 @@ export function initHud({
   onAddLedgerEvent,
   onApplyCustomEvent,
   onOpenFullMap,
+  onCloseMiniMap,
+  onOpenMiniMap,
   onToggleMiniMap,
   onRequestRoster,
   onTakeoverActor,
   onReleaseTakeover,
   onSetViewMode,
+  onExitWalkMode,
   onStudentEmote,
   onStudentGuide,
   onTeacherLecture,
@@ -69,6 +72,16 @@ export function initHud({
   const weatherPillTemp = document.getElementById('weather-pill-temp');
   const weatherDetailText = document.getElementById('weather-detail-text');
   const btnSoundToggle = document.getElementById('btn-sound-toggle');
+  const soundStatusBadge = document.getElementById('sound-status-badge');
+  const moreQualityBadge = document.getElementById('more-quality-badge');
+  const btnMinimapRestore = document.getElementById('btn-minimap-restore');
+  const minimapStatusBadge = document.getElementById('minimap-status-badge');
+  const btnMapShowMini = document.getElementById('btn-map-show-mini');
+  const mapDialog = document.getElementById('map-dialog');
+  const btnAboutOpen = document.getElementById('btn-about-open');
+  const btnTimeOpen = document.getElementById('btn-time-open');
+  const timePopover = document.getElementById('time-popover');
+  const morePopover = document.getElementById('more-popover');
   const btnPredictOpen = document.getElementById('btn-predict-open');
   const predictDialog = document.getElementById('predict-dialog');
   const predictBadge = document.getElementById('predict-badge');
@@ -98,10 +111,11 @@ export function initHud({
   const tourPopover = document.getElementById('tour-popover');
   const btnMapOpen = document.getElementById('btn-map-open');
   const btnMiniExpand = document.getElementById('btn-mini-expand');
-  const btnMiniToggle = document.getElementById('btn-mini-toggle');
+  const btnMiniClose = document.getElementById('btn-mini-close');
 
   // Viewpoint Strip
   const vpBar = document.getElementById('viewpoint-bar');
+  const vpBtnDacheng = document.getElementById('vp-btn-dacheng');
   const vpBtnCls = document.getElementById('vp-btn-cls');
   const vpBtnLib = document.getElementById('vp-btn-lib');
   const vpBtnCy = document.getElementById('vp-btn-cy');
@@ -116,6 +130,7 @@ export function initHud({
 
   const qualityHint = document.getElementById('quality-hint');
   const walkHint = document.getElementById('walk-hint');
+  const btnWalkExit = document.getElementById('btn-walk-exit');
 
   // Controlled Role Bar
   const roleBar = document.getElementById('role-control-bar');
@@ -205,37 +220,39 @@ export function initHud({
     btnEraModern.classList.toggle('is-active', !isAncient);
 
     if (isAncient) {
-      eraBadge.textContent = '明嘉靖二十年 · 1541';
-      eraTitle.textContent = '明 · 长洲县学（文庙学宫）';
-      eraSubtitle.textContent = '舒汀迁建今址 · 先师庙 / 明伦堂卧碑 / 尊经阁 / 射圃';
-      if (vpBtnCls) vpBtnCls.textContent = '明伦堂室内';
-      if (vpBtnLib) vpBtnLib.textContent = '东庑廊下';
+      eraBadge.textContent = '1541';
+      eraTitle.textContent = '明 · 长洲县学';
+      if (eraSubtitle) eraSubtitle.textContent = '舒汀迁建今址 · 先师庙 / 明伦堂卧碑 / 尊经阁 / 射圃';
+      if (vpBtnDacheng) vpBtnDacheng.textContent = '先师庙';
+      if (vpBtnCls) vpBtnCls.textContent = '明伦堂';
+      if (vpBtnLib) vpBtnLib.textContent = '东庑';
       if (vpBtnCy) vpBtnCy.textContent = '西庑廊下';
-      if (vpBtnGate) vpBtnGate.textContent = '棂星门 · 宫墙';
-      if (vpBtnNorth) vpBtnNorth.textContent = '明伦堂 · 尊经阁';
+      if (vpBtnGate) vpBtnGate.textContent = '棂星门';
+      if (vpBtnNorth) vpBtnNorth.textContent = '尊经阁';
       if (popBtnCls) popBtnCls.textContent = '明伦堂室内';
       if (popBtnLib) popBtnLib.textContent = '东庑廊下';
       if (popBtnCy) popBtnCy.textContent = '西庑廊下';
       if (popBtnGate) popBtnGate.textContent = '新学前古街';
       btnActEmote.textContent = '拱手致礼';
-      btnActBellClass.textContent = '击云板讲学';
-      btnActBellDismiss.textContent = '击云板散学';
+      btnActBellClass.textContent = '云板讲学';
+      btnActBellDismiss.textContent = '云板散学';
     } else {
-      eraBadge.textContent = '当代 · 2026';
+      eraBadge.textContent = '2026';
       eraTitle.textContent = '苏州市平江实验学校';
-      eraSubtitle.textContent = '干将东路518号 · 长洲县学旧址 · 一体两翼五空间';
-      if (vpBtnCls) vpBtnCls.textContent = '六(5)班(2F)';
+      if (eraSubtitle) eraSubtitle.textContent = '干将东路518号 · 长洲县学旧址 · 一体两翼五空间';
+      if (vpBtnDacheng) vpBtnDacheng.textContent = '大成殿';
+      if (vpBtnCls) vpBtnCls.textContent = '六(5)班';
       if (vpBtnLib) vpBtnLib.textContent = '平江书院';
       if (vpBtnCy) vpBtnCy.textContent = '长元学斋';
-      if (vpBtnGate) vpBtnGate.textContent = '南门 · 大铁门';
+      if (vpBtnGate) vpBtnGate.textContent = '南门';
       if (vpBtnNorth) vpBtnNorth.textContent = '行健操场';
       if (popBtnCls) popBtnCls.textContent = '六(5)班(2F)';
       if (popBtnLib) popBtnLib.textContent = '平江书院内';
       if (popBtnCy) popBtnCy.textContent = '长元大报告厅';
       if (popBtnGate) popBtnGate.textContent = '门外接送区';
       btnActEmote.textContent = '举手发言';
-      btnActBellClass.textContent = '敲上课铃';
-      btnActBellDismiss.textContent = '敲放学铃';
+      btnActBellClass.textContent = '上课铃';
+      btnActBellDismiss.textContent = '放学铃';
     }
     const chipLabels = isAncient
       ? {
@@ -281,11 +298,13 @@ export function initHud({
       ? (currentEra === 'ancient' ? '明代教谕/训导' : '现代教师')
       : (currentEra === 'ancient' ? '明代县学生员' : '现代学生');
     rcBadge.textContent = seatedLabel
-      ? `已就坐 · ${controlledActor.name} (${seatedLabel})`
-      : `已接管 · ${controlledActor.name} (${roleTag})`;
-    rcDesc.textContent = isTeacher
-      ? '支持讲台「开讲授课」触发全班举手、随时敲铃号令全校迁徙'
-      : '点击地面/空座/地图行走入座（双击慢跑），或点「日程导引」前往当前课堂';
+      ? `已就坐 · ${controlledActor.name}`
+      : `${controlledActor.name} · ${roleTag}`;
+    if (rcDesc) {
+      rcDesc.textContent = isTeacher
+        ? '支持讲台「开讲授课」触发全班举手、随时敲铃号令全校迁徙'
+        : '点击地面/空座/地图行走入座（双击慢跑），或点「日程导引」前往当前课堂';
+    }
 
     btnActEmote.hidden = isTeacher;
     btnActGuide.hidden = isTeacher;
@@ -328,14 +347,28 @@ export function initHud({
     document.querySelectorAll('.quality-chip[data-quality]').forEach((btn) => {
       btn.classList.toggle('is-active', btn.dataset.quality === tier);
     });
+    const labels = { low: '流畅模式', balanced: '均衡模式', high: '臻享模式' };
+    const shortLabels = { low: '流畅', balanced: '均衡', high: '臻享' };
     if (qualityHint) {
-      const labels = { low: '流畅模式', balanced: '均衡模式', high: '臻享模式' };
       qualityHint.textContent = labels[tier] || '均衡模式';
+    }
+    if (moreQualityBadge) {
+      moreQualityBadge.textContent = shortLabels[tier] || '均衡';
+    }
+  }
+
+  function renderMiniMapVisible(visible) {
+    if (minimapStatusBadge) {
+      minimapStatusBadge.textContent = visible ? '显示中' : '已关闭';
+      minimapStatusBadge.classList.toggle('is-on', visible);
+    }
+    if (btnMapShowMini) {
+      btnMapShowMini.hidden = !!visible;
     }
   }
 
   // Event Bindings
-  btnEraToggle.addEventListener('click', async () => {
+  btnEraToggle?.addEventListener('click', async () => {
     const next = await onToggleEra();
     renderEraState(next);
   });
@@ -363,9 +396,74 @@ export function initHud({
   btnSoundToggle?.addEventListener('click', () => {
     if (onToggleSound) onToggleSound();
   });
+  btnTimeOpen?.addEventListener('click', () => {
+    if (morePopover?.matches?.(':popover-open')) morePopover.hidePopover?.();
+    timePopover?.showPopover?.();
+  });
   btnPredictOpen?.addEventListener('click', () => {
+    if (morePopover?.matches?.(':popover-open')) morePopover.hidePopover?.();
     if (onOpenPredictDialog) onOpenPredictDialog();
     predictDialog?.showModal?.();
+  });
+  btnAboutOpen?.addEventListener('click', () => {
+    if (morePopover?.matches?.(':popover-open')) morePopover.hidePopover?.();
+  });
+  btnWalkExit?.addEventListener('click', () => {
+    if (onExitWalkMode) onExitWalkMode();
+  });
+
+  // Single-focus card tabs (ARIA tablist with selection-follows-focus keyboard navigation)
+  document.querySelectorAll('[data-card-tabs]').forEach((tablist) => {
+    const tabs = Array.from(tablist.querySelectorAll('[role="tab"]'));
+    const container = tablist.parentElement;
+    if (!tabs.length || !container) return;
+
+    function selectTab(nextTab, { focus = false } = {}) {
+      for (const tab of tabs) {
+        const isSelected = tab === nextTab;
+        tab.setAttribute('aria-selected', String(isSelected));
+        tab.tabIndex = isSelected ? 0 : -1;
+        const panel = container.querySelector(`[role="tabpanel"][aria-labelledby="${tab.id}"]`);
+        if (panel) panel.hidden = !isSelected;
+      }
+      if (focus) {
+        nextTab.focus();
+        nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', (e) => {
+        let targetIdx = null;
+        if (e.key === 'ArrowRight') targetIdx = (idx + 1) % tabs.length;
+        else if (e.key === 'ArrowLeft') targetIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === 'Home') targetIdx = 0;
+        else if (e.key === 'End') targetIdx = tabs.length - 1;
+        if (targetIdx !== null) {
+          e.preventDefault();
+          selectTab(tabs[targetIdx], { focus: true });
+        }
+      });
+    });
+  });
+
+  // Return focus to trigger button when dismissing a popover via its internal close button
+  const popoverTriggerMap = {
+    'more-popover': 'btn-more-open',
+    'schedule-popover': 'btn-clock-open',
+    'roster-popover': 'btn-roster-open',
+    'tour-popover': 'btn-cruise-open',
+    'time-popover': 'btn-more-open',
+  };
+  document.querySelectorAll('.popover-close-btn[popovertarget]').forEach((closeBtn) => {
+    closeBtn.addEventListener('click', () => {
+      const targetId = closeBtn.getAttribute('popovertarget');
+      const triggerId = popoverTriggerMap[targetId];
+      if (triggerId) {
+        requestAnimationFrame(() => document.getElementById(triggerId)?.focus?.());
+      }
+    });
   });
   btnPredictApply?.addEventListener('click', () => {
     if (onApplyPrediction) onApplyPrediction();
@@ -433,7 +531,21 @@ export function initHud({
   // Map buttons
   btnMapOpen?.addEventListener('click', () => onOpenFullMap());
   btnMiniExpand?.addEventListener('click', () => onOpenFullMap());
-  btnMiniToggle?.addEventListener('click', () => onToggleMiniMap());
+  btnMiniClose?.addEventListener('click', () => {
+    if (onCloseMiniMap) onCloseMiniMap();
+    showToast('已关闭小地图，可在顶部「更多」或「地图」中重新开启');
+  });
+  btnMinimapRestore?.addEventListener('click', () => {
+    if (onToggleMiniMap) {
+      const opened = onToggleMiniMap();
+      if (opened && morePopover?.matches?.(':popover-open')) morePopover.hidePopover?.();
+    }
+  });
+  btnMapShowMini?.addEventListener('click', () => {
+    if (onOpenMiniMap) onOpenMiniMap();
+    if (mapDialog?.open) mapDialog.close();
+    showToast('已重新显示右下角实时平面图');
+  });
 
   // Controlled Role Bar Actions
   document.querySelectorAll('.spov-btn[data-view-mode]').forEach((btn) => {
@@ -543,8 +655,8 @@ export function initHud({
       }
       const title = currentEra === 'ancient' ? snap.eventMeta.ancientTitle : snap.eventMeta.modernTitle;
       const desc = currentEra === 'ancient' ? snap.eventMeta.ancientDesc : snap.eventMeta.modernDesc;
-      simEventTag.textContent = snap.preDismissal && currentEra === 'modern' ? '放学前夕' : title.split('·')[0].trim();
-      simEventDesc.textContent = `${title}：${desc}`;
+      if (simEventTag) simEventTag.textContent = snap.preDismissal && currentEra === 'modern' ? '放学前夕' : title.split('·')[0].trim();
+      if (simEventDesc) simEventDesc.textContent = `${title}：${desc}`;
       btnClockSpeed.textContent = `${snap.speedMult}×`;
       btnClockPause.textContent = snap.speedMult === 0 ? '▶' : '⏸';
       if (btnClockMode) {
@@ -579,10 +691,13 @@ export function initHud({
       });
     },
     syncSound(muted) {
-      if (btnSoundToggle) {
-        btnSoundToggle.textContent = muted ? '🔇' : '🔊';
-        btnSoundToggle.classList.toggle('is-active', !muted);
+      if (soundStatusBadge) {
+        soundStatusBadge.textContent = muted ? '🔇 静音' : '🔊 开启';
+        soundStatusBadge.classList.toggle('is-on', !muted);
       }
+    },
+    syncMiniMapVisible(visible) {
+      renderMiniMapVisible(visible);
     },
     renderPrediction(pred) {
       if (!pred) return;

@@ -5,31 +5,45 @@ import { createHash } from 'node:crypto';
 import { brotliCompressSync, gzipSync, constants as zlibConstants } from 'node:zlib';
 import { spawnSync } from 'node:child_process';
 
-function computeStaticAssetHash() {
-  const hash = createHash('sha256');
-  const walk = (dir) => {
+function computeStaticAssetManifest() {
+  const globalHash = createHash('sha256');
+  const files = {};
+  const publicDir = resolve(import.meta.dirname, 'public');
+  const walk = (dir, relBase) => {
     if (!existsSync(dir)) return;
     for (const entry of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
       const full = join(dir, entry.name);
-      if (entry.isDirectory()) walk(full);
-      else {
-        const st = statSync(full);
-        hash.update(`${entry.name}:${st.size};`);
+      const rel = relBase ? `${relBase}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) {
+        walk(full, rel);
+      } else {
+        const raw = readFileSync(full);
+        const fileHash = createHash('sha256').update(raw).digest('hex').slice(0, 8);
+        files[rel] = fileHash;
+        globalHash.update(`${rel}:${fileHash};`);
       }
     }
   };
-  walk(resolve(import.meta.dirname, 'public', 'models'));
-  walk(resolve(import.meta.dirname, 'public', 'textures'));
-  return hash.digest('hex').slice(0, 8);
+  walk(join(publicDir, 'models'), 'models');
+  walk(join(publicDir, 'textures'), 'textures');
+  return {
+    globalVer: globalHash.digest('hex').slice(0, 8),
+    files,
+  };
 }
 
-function buildServiceWorkerSource(cacheHash) {
-  return `const CACHE_NAME = 'pjsy-static-${cacheHash}';
+function buildServiceWorkerSource(shellHash) {
+  return `const SHELL_CACHE = 'pjsy-shell-${shellHash}';
+const MEDIA_CACHE = 'pjsy-media-v1';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => k.startsWith('pjsy-static-') && k !== CACHE_NAME).map((k) => caches.delete(k)));
+    await Promise.all(
+      keys
+        .filter((k) => (k.startsWith('pjsy-static-') || (k.startsWith('pjsy-shell-') && k !== SHELL_CACHE)))
+        .map((k) => caches.delete(k))
+    );
     await self.clients.claim();
   })());
 });
@@ -44,7 +58,7 @@ self.addEventListener('fetch', (event) => {
       try {
         const net = await fetch(req);
         if (net && net.status === 200) {
-          const cache = await caches.open(CACHE_NAME);
+          const cache = await caches.open(SHELL_CACHE);
           cache.put(req, net.clone());
         }
         return net;
@@ -56,9 +70,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (/\\/(assets|models|textures)\\//.test(url.pathname)) {
+  const isMedia = /\\/(models|textures)\\//.test(url.pathname);
+  const isAsset = /\\/assets\\//.test(url.pathname);
+  if (isMedia || isAsset) {
+    const targetCacheName = isMedia ? MEDIA_CACHE : SHELL_CACHE;
     event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
+      const cache = await caches.open(targetCacheName);
       const hit = await cache.match(req);
       if (hit) return hit;
       const net = await fetch(req);
@@ -72,7 +89,7 @@ self.addEventListener('fetch', (event) => {
 `;
 }
 
-function staticPrecompressPlugin() {
+function staticPrecompressPlugin(assetManifest) {
   const COMPRESSIBLE_EXTS = new Set(['.js', '.css', '.html', '.glb', '.hdr', '.json', '.svg']);
   return {
     name: 'static-precompress',
@@ -81,17 +98,19 @@ function staticPrecompressPlugin() {
       const distDir = resolve(import.meta.dirname, 'dist');
       if (!existsSync(distDir)) return;
 
-      // 1. Emit versioned zero-stale Service Worker (NetworkFirst HTML + CacheFirst 3D models/textures)
-      const distDigest = createHash('sha256').update(computeStaticAssetHash());
+      // 1. Emit split-cache Service Worker (shell cache per JS/CSS build + persistent per-file versioned media cache)
+      const shellDigest = createHash('sha256');
       const assetsDir = join(distDir, 'assets');
       if (existsSync(assetsDir)) {
         for (const f of readdirSync(assetsDir).sort()) {
-          if (!f.endsWith('.br') && !f.endsWith('.gz')) distDigest.update(f);
+          if (!f.endsWith('.br') && !f.endsWith('.gz')) shellDigest.update(f);
         }
       }
-      const swHash = distDigest.digest('hex').slice(0, 10);
+      const htmlPath = join(distDir, 'index.html');
+      if (existsSync(htmlPath)) shellDigest.update(readFileSync(htmlPath));
+      const swHash = shellDigest.digest('hex').slice(0, 10);
       writeFileSync(join(distDir, 'sw.js'), buildServiceWorkerSource(swHash));
-      console.log(`[service-worker] Generated dist/sw.js (cache version: pjsy-static-${swHash}).`);
+      console.log(`[service-worker] Generated dist/sw.js (shell: pjsy-shell-${swHash}, media: pjsy-media-v1, ${Object.keys(assetManifest.files).length} versioned files).`);
 
       let count = 0;
       let savedBrBytes = 0;
@@ -161,37 +180,51 @@ function formaAutoBuildPlugin() {
   };
 }
 
-function heroPreloadPlugin(assetVer) {
+function heroPreloadPlugin(assetManifest) {
+  const tier1Models = [
+    'dacheng_hall',
+    'modern_changyuan_pavilion',
+    'panchi_bridge',
+    'modern_campus_buildings',
+    'modern_runde_hall',
+    'modern_academic_wing',
+    'modern_library_hall',
+    'modern_south_gate',
+    'ginkgo_tree',
+  ];
   return {
     name: 'hero-glb-preload',
     transformIndexHtml() {
-      // Kick off high-priority parallel fetch for top 2 largest Hero GLBs at t=0 (zero duplicate downloads;
-      // campusBuilder consumes window.__pjsyHeroBuffers directly via GLTFLoader.parseAsync!)
+      // Inject at head-prepend with setTimeout(0) so the HTML parser queues <script type="module">,
+      // <link rel="modulepreload">, and <link rel="stylesheet"> FIRST (<1ms), then immediately starts
+      // Tier-1 GLB fetches right behind them without blocking on CSS download or JS evaluation!
+      const entries = tier1Models.map((n) => [n, assetManifest.files[`models/${n}.glb`] || assetManifest.globalVer]);
       const code =
         `window.__pjsyHeroBuffers={};` +
-        `['dacheng_hall','modern_changyuan_pavilion'].forEach(function(n){` +
-        `window.__pjsyHeroBuffers[n]=fetch('./models/'+n+'.glb?v=${assetVer}',{priority:'high'})` +
+        `setTimeout(function(){${JSON.stringify(entries)}.forEach(function(e){` +
+        `window.__pjsyHeroBuffers[e[0]]=fetch('./models/'+e[0]+'.glb?v='+e[1],{priority:'low'})` +
         `.then(function(r){return r.ok?r.arrayBuffer():null;}).catch(function(){return null;});` +
-        `});`;
+        `});},0);`;
       return [
         {
           tag: 'script',
           children: code,
-          injectTo: 'head',
+          injectTo: 'head-prepend',
         },
       ];
     },
   };
 }
 
-const ASSET_VERSION = computeStaticAssetHash();
+const ASSET_MANIFEST = computeStaticAssetManifest();
 
 export default defineConfig({
   base: './',
   define: {
-    __ASSET_VERSION__: JSON.stringify(ASSET_VERSION),
+    __ASSET_VERSION__: JSON.stringify(ASSET_MANIFEST.globalVer),
+    __ASSET_VERSIONS__: JSON.stringify(ASSET_MANIFEST.files),
   },
-  plugins: [heroPreloadPlugin(ASSET_VERSION), formaAutoBuildPlugin(), staticPrecompressPlugin()],
+  plugins: [heroPreloadPlugin(ASSET_MANIFEST), formaAutoBuildPlugin(), staticPrecompressPlugin(ASSET_MANIFEST)],
   build: {
     target: 'esnext',
     outDir: 'dist',

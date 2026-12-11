@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 
-/* global __ASSET_VERSION__ */
+/* global __ASSET_VERSION__, __ASSET_VERSIONS__ */
 const ASSET_VER = typeof __ASSET_VERSION__ !== 'undefined' ? __ASSET_VERSION__ : '1';
+const ASSET_VERSIONS = typeof __ASSET_VERSIONS__ !== 'undefined' ? __ASSET_VERSIONS__ : null;
 
 export function assetUrl(relPath) {
   const clean = relPath.startsWith('/') ? relPath.slice(1) : relPath;
-  return `${import.meta.env.BASE_URL}${clean}?v=${ASSET_VER}`;
+  const ver = (ASSET_VERSIONS && ASSET_VERSIONS[clean]) || ASSET_VER;
+  return `${import.meta.env.BASE_URL}${clean}?v=${ver}`;
 }
 
 export const QUALITY_PRESETS = {

@@ -1055,22 +1055,6 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     guardHit.position.set(-13.1, 1.4, 45.7);
     modernGroup.add(guardHit);
 
-    // Crisp 4-Camera Campus Security Monitor Overlay mounted flush over Guardhouse CCTV screen
-    const guardCctvBoard = createExhibitionBoardMesh(
-      '平江实验安防总控 · 4路高清监控',
-      [
-        '• CAM-01 南校门护学岗 [在线]   CAM-02 东南大铁门 [在线]',
-        '• CAM-03 泮池大成殿中轴 [在线]   CAM-04 西侧行健操场 [在线]',
-        '• 门禁联控：自动同步早入校 / 放学电动门开关状态',
-      ],
-      1.34,
-      0.80,
-      'blackboard'
-    );
-    guardCctvBoard.position.set(-14.81, 1.72, 45.85);
-    guardCctvBoard.rotation.y = Math.PI / 2;
-    modernGroup.add(guardCctvBoard);
-
     tagInteractable(guardHit, {
       name: '南校门 · 护学门岗保安室',
       role: '校园安防与出入口值守空间',
@@ -1395,41 +1379,13 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   modernExtPlaques.add('教 风   —   怀 爱     务 实     精 进', 20.0, 1.05, 'balcony_motto', { pos: [56.52, 4.85, -8.0], rotY: -Math.PI / 2 });
   modernExtPlaques.add('文 明     奋 进     学 风 · 乐 学     勤 学 · 善 学', 20.0, 1.05, 'balcony_motto', { pos: [56.52, 7.75, -8.0], rotY: -Math.PI / 2 });
 
-  // Interior Cultural Artworks & Guides inside 1F Narrow Foyer & 2F Grand Library (100% flush on clean white walls, ZERO bookshelf clipping!)
-  const f1GuideBoard = createExhibitionBoardMesh(
-    '平江书院 · 图书馆导览（一楼狭长门厅 · 请沿楼梯上二楼）',
-    ['• 一楼：图书自助归还台、典藏书库外廊与直通二楼宽幅楼梯', '• 二楼：全幅通透阅览大厅、借阅台、胡桃木藏书区与北厅静读区', '• 室外西侧同步设有苏式「楼梯(上)」衔接二楼书院空间'],
-    4.6, 1.65, 'museum'
-  );
-  f1GuideBoard.position.set(62.42, 2.10, -8.0);
-  f1GuideBoard.rotation.y = -Math.PI / 2;
-
-  const libFeature = createExhibitionBoardMesh(
-    '平江书院 · 二楼图书馆（博学笃行 · 尚美致远）',
-    ['读万卷江南诗书   承百年长洲文脉   藏书与静读一体全景阅览大厅'],
-    4.6, 1.60, 'scroll_screen'
-  );
-  libFeature.position.set(64.0, 5.95, -21.90);
-  const libMuralN = createCulturalArtworkMesh('ink_landscape', 3.0, 1.60);
-  libMuralN.position.set(59.6, 5.95, -21.90);
-  const libMuralNE = createCulturalArtworkMesh('ink_plum_bamboo', 3.0, 1.60, { title: '平江书院 · 吴门文脉书香壁画' });
-  libMuralNE.position.set(68.4, 5.95, -21.90);
-  const libBoardS = createExhibitionBoardMesh(
-    '二楼阅览大厅 · 借阅与静读公约',
-    ['• 南厅：阳光橡木阅览桌、暖光黄铜台灯与窗畔阅读沙发角', '• 中央与东墙：四组中岛书架与五组通顶胡桃木藏书墙', '• 借还服务：楼梯口即达借阅服务台与自助借还书机'],
-    4.6, 1.62, 'museum'
-  );
-  libBoardS.position.set(64.0, 5.80, 5.90);
-  libBoardS.rotation.y = Math.PI;
-  modernGroup.add(f1GuideBoard, libFeature, libMuralN, libMuralNE, libBoardS);
-
   const libraryIn = findGroupNode(libraryHall, 'library_in');
   interiorZones.push({
     era: 'modern',
     x: 64.0,
     z: -8.0,
     radius: 46,
-    objects: [libraryIn, f1GuideBoard, libFeature, libMuralN, libMuralNE, libBoardS].filter(Boolean),
+    objects: [libraryIn].filter(Boolean),
   });
 
   // Changyuan North Wing (-35.5, 21.0, scale 1.0)
@@ -1474,58 +1430,6 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     addLandmarkHitBox(modernGroup, -70.0, 5.0, 31.5, 38, 10, 26, LANDMARK_META[5]);
 
     const changyuanIn = findGroupNode(changyuanRoot, 'changyuan_in');
-    // Massive 5.8m x 3.15m LED Main Screen mounted FLUSH on Standard Proscenium Stage backdrop (World X=-24.42, Y=4.05, Z=38.25!)
-    const derunTitle = createExhibitionBoardMesh(
-      '苏州市平江实验学校 · 德润大礼堂',
-      ['门口朝北 · 文化展廊两次右拐入高区 · 一路向下直抵标准舞台', '平江教育集团教师发展大会 · 江南文化与古城保护学术讲堂'],
-      5.80, 3.15, 'scroll_screen'
-    );
-    derunTitle.position.set(-24.42, 4.05, 38.25);
-    derunTitle.rotation.y = -Math.PI / 2;
-
-    // 4 Illuminated Exhibition Displays lining the East Foyer & 21m South Exhibition Gallery Corridor (一路上是一些展览!)
-    const cyExh1 = createExhibitionBoardMesh(
-      '长元学斋 · 序厅导览（一路展廊 · 两次右拐步入大礼堂）',
-      ['• 沿东展厅南行右拐，穿行21米江南文化展览长廊逐级而上', '• 展廊尽头再次右拐穿过双开隔音门，即达德润大礼堂高区入口', '• 沿礼堂红毯阶梯一路向下，直抵红丝绒大幕标准舞台'],
-      3.8, 1.55, 'museum'
-    );
-    cyExh1.position.set(-20.82, 2.00, 37.2);
-    cyExh1.rotation.y = -Math.PI / 2;
-
-    const cyExh2 = createExhibitionBoardMesh(
-      '第一展区 · 长洲县学八百年文脉与状元名贤',
-      ['• 1541 明嘉靖二十年迁建新学前，与大成殿中轴一脉相承', '• 陆肯堂、陆润庠、文徵明、胡绳等名贤校友群星璀璨', '• 展柜陈列县学拓片与校史典籍复制珍品'],
-      4.2, 1.55, 'museum'
-    );
-    cyExh2.position.set(-26.4, 2.95, 44.72);
-    cyExh2.rotation.y = Math.PI;
-
-    const cyExh3 = createCulturalArtworkMesh('ink_landscape', 4.6, 1.65);
-    cyExh3.position.set(-33.0, 3.70, 42.54);
-
-    const cyExh4 = createExhibitionBoardMesh(
-      '第三展区 · 平江学子美育画廊与非遗传习（前方右拐入大礼堂）',
-      ['• 苏绣、桃花坞木版年画、江南丝竹与学生水墨长卷联展', '• 前行至西端高台右拐，穿过双开胡桃木隔音门步入大礼堂后排'],
-      4.2, 1.55, 'scroll_screen'
-    );
-    cyExh4.position.set(-40.2, 4.45, 44.72);
-    cyExh4.rotation.y = Math.PI;
-
-    modernGroup.add(derunTitle, cyExh1, cyExh2, cyExh3, cyExh4);
-
-    // Clickable Changyuan Xuezhai Grand Derun Auditorium & West Courtyard POIs
-    const derunHit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 6.2), hiddenProxyMat);
-    derunHit.position.set(-24.48, 4.05, 38.25);
-    modernGroup.add(derunHit);
-    tagInteractable(derunHit, {
-      name: '长元学斋 · 文化展廊与德润大礼堂',
-      role: '北入口展廊 + 两层挑空阶梯大礼堂',
-      era: 'modern',
-      isSmallPoi: true,
-      position: [-24.48, 4.05, 38.25],
-      subtitle: '门口朝北 · 一路文化展览 · 两次右拐入礼堂高区 · 一路往下直抵标准舞台',
-      description: '北侧主门入东序厅，经两次右拐沿21米江南文化展览长廊（配展墙与展柜）缓步登至礼堂后排高区，穿过隔音木门即可沿中央红毯阶梯一路下行直抵红丝绒大幕标准舞台。',
-    });
 
     const westCourtHit = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.4, 2.4), hiddenProxyMat);
     westCourtHit.position.set(-69.5, 0.85, 31.5);
@@ -1545,7 +1449,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       x: -33.0,
       z: 39.5,
       radius: 42,
-      objects: [changyuanIn, derunTitle, cyExh1, cyExh2, cyExh3, cyExh4, derunHit].filter(Boolean),
+      objects: [changyuanIn].filter(Boolean),
     });
 
     // 3. Real-World Teaching Halls (1:1 Match to User Hand-Drawn Campus Map!):
@@ -1633,75 +1537,13 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     modernExtPlaques.add('六(5)班', 0.96, 0.34, 'guard_blue', { pos: [58.39, 6.45, -44.38], rotY: Math.PI });
     modernExtPlaques.add('六年级教师办公室', 1.48, 0.34, 'modern_gold', { pos: [64.54, 6.45, -44.38], rotY: Math.PI });
 
-    const cls65Board = createExhibitionBoardMesh(
-      '六(5)班 · 今日课题：寻访长洲县学与平江八百年文脉',
-      ['1. 语文王老师（班主任）主讲 · 润德楼二楼左手边六(5)班教室', '2. 数学李老师（副班主任）、英语朱老师同在二楼右手边办公室', '3. 博学笃行 · 尚美致远 — 珍惜小学毕业季美好时光'],
-      6.0, 1.68, 'blackboard'
-    );
-    cls65Board.position.set(46.77, 5.52, -40.3);
-    cls65Board.rotation.y = Math.PI / 2;
-
-    const cls65Motto = createPlaqueMesh('六(5)班 · 博学 · 笃行 · 尚美 · 致远', 4.4, 0.50, 'modern_gold');
-    cls65Motto.position.set(46.76, 6.76, -40.3);
-    cls65Motto.rotation.y = Math.PI / 2;
-
-    wallClock = createWallClockMesh(0.56);
-    wallClock.mesh.position.set(46.79, 6.68, -37.3);
-    wallClock.mesh.rotation.y = Math.PI / 2;
-
-    const cls65BackArt = createCulturalArtworkMesh('blackboard_art', 4.4, 1.62);
-    cls65BackArt.position.set(58.70, 5.55, -39.3);
-    cls65BackArt.rotation.y = -Math.PI / 2;
-
-    const cls65Timetable = createCulturalArtworkMesh('timetable_wall', 2.6, 1.72);
-    cls65Timetable.position.set(58.70, 5.55, -42.7);
-    cls65Timetable.rotation.y = -Math.PI / 2;
-
-    const g6OfficeBoard = createExhibitionBoardMesh(
-      '润德楼2F · 六年级教师办公室（六(5)班教研组）',
-      ['• 班主任 / 语文：王老师（上课时段于二楼左手边六(5)班讲台授课）', '• 副班主任 / 数学：李老师（工位备课、数学思维答疑与作业批改）', '• 英语学科：朱老师（英语口语情景教研与毕业季展示指导）'],
-      4.8, 1.68, 'museum'
-    );
-    g6OfficeBoard.position.set(64.18, 5.55, -40.3);
-    g6OfficeBoard.rotation.y = Math.PI / 2;
-
-    const g6DeskSigns = createPlaqueBatchBuilder();
-    g6DeskSigns.add('语文 · 王老师（班主任）', 1.05, 0.22, 'modern_gold', { pos: [67.49, 5.06, -41.20], rotY: Math.PI });
-    g6DeskSigns.add('数学 · 李老师（副班主任）', 1.12, 0.22, 'guard_blue', { pos: [69.78, 5.06, -41.20], rotY: Math.PI });
-    g6DeskSigns.add('英语 · 朱老师', 0.88, 0.22, 'guard_blue', { pos: [72.08, 5.06, -41.20], rotY: Math.PI });
-    const g6DeskSignsMesh = g6DeskSigns.build();
-
-    const cls65Hit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 6.0), hiddenProxyMat);
-    cls65Hit.position.set(46.85, 5.52, -40.3);
-    const g6OffHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 4.8), hiddenProxyMat);
-    g6OffHit.position.set(64.25, 5.55, -40.3);
-    modernGroup.add(cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit);
-    tagInteractable(cls65Hit, {
-      name: '六(5)班智慧教室（润德楼二楼左手边）',
-      role: '核心主力教学教室',
-      era: 'modern',
-      isSmallPoi: true,
-      position: [46.85, 5.52, -40.3],
-      subtitle: '班主任语文王老师主讲 · 沿雨棚步入润德楼二楼左转即达',
-      description: '十六席现代智慧课桌整齐面向西墙黑板与讲台，背后设六(5)班毕业季银杏黑板报与课程表墙，隔壁同层右手边即是王/李/朱三位老师的二楼办公室。',
-    });
-    tagInteractable(g6OffHit, {
-      name: '六年级教师办公室（润德楼二楼右手边）',
-      role: '王老师 / 李老师 / 朱老师 2F 办公区',
-      era: 'modern',
-      isSmallPoi: true,
-      position: [64.25, 5.55, -40.3],
-      subtitle: '班主任语文王老师 · 副班主任数学李老师 · 英语朱老师',
-      description: '位于润德教学楼二楼楼梯右手边，与六(5)班教室同层相对；内设三位老师专属工位、集体备课长桌、档案柜与饮水机。',
-    });
-
     const rundeIn = findGroupNode(rundeHall, 'runde_in');
     interiorZones.push({
       era: 'modern',
       x: 60.6,
       z: -41.5,
       radius: 46,
-      objects: [rundeIn, cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit].filter(Boolean),
+      objects: [rundeIn].filter(Boolean),
     });
 
     // Wind-and-Rain Corridors (雨棚 along West edge of East Wing at x=43.6 — 3 seamless 16.0m Suzhou white-wall rectangular archway modules terminating flush at L-wall z=-69.5!)
@@ -1921,9 +1763,158 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     return modernSecondaryPromise;
   }
 
-  async function ensureModernWingInterior() {
-    // Dedicated modern_library_hall now embeds 1F foyer + stairs + full 2F Library natively (no separate legacy wing_interiors load needed!)
+  function mountModernInteriorArt() {
+    if (modernWingIntMounted || !modernBuilt) return;
     modernWingIntMounted = true;
+
+    const guardCctvBoard = createExhibitionBoardMesh(
+      '平江实验安防总控 · 4路高清监控',
+      [
+        '• CAM-01 南校门护学岗 [在线]   CAM-02 东南大铁门 [在线]',
+        '• CAM-03 泮池大成殿中轴 [在线]   CAM-04 西侧行健操场 [在线]',
+        '• 门禁联控：自动同步早入校 / 放学电动门开关状态',
+      ],
+      1.34, 0.80, 'blackboard'
+    );
+    guardCctvBoard.position.set(-14.81, 1.72, 45.85);
+    guardCctvBoard.rotation.y = Math.PI / 2;
+    modernGroup.add(guardCctvBoard);
+
+    const f1GuideBoard = createExhibitionBoardMesh(
+      '平江书院 · 图书馆导览（一楼狭长门厅 · 请沿楼梯上二楼）',
+      ['• 一楼：图书自助归还台、典藏书库外廊与直通二楼宽幅楼梯', '• 二楼：全幅通透阅览大厅、借阅台、胡桃木藏书区与北厅静读区', '• 室外西侧同步设有苏式「楼梯(上)」衔接二楼书院空间'],
+      4.6, 1.65, 'museum'
+    );
+    f1GuideBoard.position.set(62.42, 2.10, -8.0);
+    f1GuideBoard.rotation.y = -Math.PI / 2;
+    const libFeature = createExhibitionBoardMesh(
+      '平江书院 · 二楼图书馆（博学笃行 · 尚美致远）',
+      ['读万卷江南诗书   承百年长洲文脉   藏书与静读一体全景阅览大厅'],
+      4.6, 1.60, 'scroll_screen'
+    );
+    libFeature.position.set(64.0, 5.95, -21.90);
+    const libMuralN = createCulturalArtworkMesh('ink_landscape', 3.0, 1.60);
+    libMuralN.position.set(59.6, 5.95, -21.90);
+    const libMuralNE = createCulturalArtworkMesh('ink_plum_bamboo', 3.0, 1.60, { title: '平江书院 · 吴门文脉书香壁画' });
+    libMuralNE.position.set(68.4, 5.95, -21.90);
+    const libBoardS = createExhibitionBoardMesh(
+      '二楼阅览大厅 · 借阅与静读公约',
+      ['• 南厅：阳光橡木阅览桌、暖光黄铜台灯与窗畔阅读沙发角', '• 中央与东墙：四组中岛书架与五组通顶胡桃木藏书墙', '• 借还服务：楼梯口即达借阅服务台与自助借还书机'],
+      4.6, 1.62, 'museum'
+    );
+    libBoardS.position.set(64.0, 5.80, 5.90);
+    libBoardS.rotation.y = Math.PI;
+    modernGroup.add(f1GuideBoard, libFeature, libMuralN, libMuralNE, libBoardS);
+
+    const derunTitle = createExhibitionBoardMesh(
+      '苏州市平江实验学校 · 德润大礼堂',
+      ['门口朝北 · 文化展廊两次右拐入高区 · 一路向下直抵标准舞台', '平江教育集团教师发展大会 · 江南文化与古城保护学术讲堂'],
+      5.80, 3.15, 'scroll_screen'
+    );
+    derunTitle.position.set(-24.42, 4.05, 38.25);
+    derunTitle.rotation.y = -Math.PI / 2;
+    const cyExh1 = createExhibitionBoardMesh(
+      '长元学斋 · 序厅导览（一路展廊 · 两次右拐步入大礼堂）',
+      ['• 沿东展厅南行右拐，穿行21米江南文化展览长廊逐级而上', '• 展廊尽头再次右拐穿过双开隔音门，即达德润大礼堂高区入口', '• 沿礼堂红毯阶梯一路向下，直抵红丝绒大幕标准舞台'],
+      3.8, 1.55, 'museum'
+    );
+    cyExh1.position.set(-20.82, 2.00, 37.2);
+    cyExh1.rotation.y = -Math.PI / 2;
+    const cyExh2 = createExhibitionBoardMesh(
+      '第一展区 · 长洲县学八百年文脉与状元名贤',
+      ['• 1541 明嘉靖二十年迁建新学前，与大成殿中轴一脉相承', '• 陆肯堂、陆润庠、文徵明、胡绳等名贤校友群星璀璨', '• 展柜陈列县学拓片与校史典籍复制珍品'],
+      4.2, 1.55, 'museum'
+    );
+    cyExh2.position.set(-26.4, 2.95, 44.72);
+    cyExh2.rotation.y = Math.PI;
+    const cyExh3 = createCulturalArtworkMesh('ink_landscape', 4.6, 1.65);
+    cyExh3.position.set(-33.0, 3.70, 42.54);
+    const cyExh4 = createExhibitionBoardMesh(
+      '第三展区 · 平江学子美育画廊与非遗传习（前方右拐入大礼堂）',
+      ['• 苏绣、桃花坞木版年画、江南丝竹与学生水墨长卷联展', '• 前行至西端高台右拐，穿过双开胡桃木隔音门步入大礼堂后排'],
+      4.2, 1.55, 'scroll_screen'
+    );
+    cyExh4.position.set(-40.2, 4.45, 44.72);
+    cyExh4.rotation.y = Math.PI;
+    modernGroup.add(derunTitle, cyExh1, cyExh2, cyExh3, cyExh4);
+
+    const derunHit = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3.4, 6.2), hiddenProxyMat);
+    derunHit.position.set(-24.48, 4.05, 38.25);
+    modernGroup.add(derunHit);
+    tagInteractable(derunHit, {
+      name: '长元学斋 · 文化展廊与德润大礼堂',
+      role: '北入口展廊 + 两层挑空阶梯大礼堂',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [-24.48, 4.05, 38.25],
+      subtitle: '门口朝北 · 一路文化展览 · 两次右拐入礼堂高区 · 一路往下直抵标准舞台',
+      description: '北侧主门入东序厅，经两次右拐沿21米江南文化展览长廊（配展墙与展柜）缓步登至礼堂后排高区，穿过隔音木门即可沿中央红毯阶梯一路下行直抵红丝绒大幕标准舞台。',
+    });
+
+    const cls65Board = createExhibitionBoardMesh(
+      '六(5)班 · 今日课题：寻访长洲县学与平江八百年文脉',
+      ['1. 语文王老师（班主任）主讲 · 润德楼二楼左手边六(5)班教室', '2. 数学李老师（副班主任）、英语朱老师同在二楼右手边办公室', '3. 博学笃行 · 尚美致远 — 珍惜小学毕业季美好时光'],
+      6.0, 1.68, 'blackboard'
+    );
+    cls65Board.position.set(46.77, 5.52, -40.3);
+    cls65Board.rotation.y = Math.PI / 2;
+    const cls65Motto = createPlaqueMesh('六(5)班 · 博学 · 笃行 · 尚美 · 致远', 4.4, 0.50, 'modern_gold');
+    cls65Motto.position.set(46.76, 6.76, -40.3);
+    cls65Motto.rotation.y = Math.PI / 2;
+    wallClock = createWallClockMesh(0.56);
+    wallClock.mesh.position.set(46.79, 6.68, -37.3);
+    wallClock.mesh.rotation.y = Math.PI / 2;
+    const cls65BackArt = createCulturalArtworkMesh('blackboard_art', 4.4, 1.62);
+    cls65BackArt.position.set(58.70, 5.55, -39.3);
+    cls65BackArt.rotation.y = -Math.PI / 2;
+    const cls65Timetable = createCulturalArtworkMesh('timetable_wall', 2.6, 1.72);
+    cls65Timetable.position.set(58.70, 5.55, -42.7);
+    cls65Timetable.rotation.y = -Math.PI / 2;
+    const g6OfficeBoard = createExhibitionBoardMesh(
+      '润德楼2F · 六年级教师办公室（六(5)班教研组）',
+      ['• 班主任 / 语文：王老师（上课时段于二楼左手边六(5)班讲台授课）', '• 副班主任 / 数学：李老师（工位备课、数学思维答疑与作业批改）', '• 英语学科：朱老师（英语口语情景教研与毕业季展示指导）'],
+      4.8, 1.68, 'museum'
+    );
+    g6OfficeBoard.position.set(64.18, 5.55, -40.3);
+    g6OfficeBoard.rotation.y = Math.PI / 2;
+    const g6DeskSigns = createPlaqueBatchBuilder();
+    g6DeskSigns.add('语文 · 王老师（班主任）', 1.05, 0.22, 'modern_gold', { pos: [67.49, 5.06, -41.20], rotY: Math.PI });
+    g6DeskSigns.add('数学 · 李老师（副班主任）', 1.12, 0.22, 'guard_blue', { pos: [69.78, 5.06, -41.20], rotY: Math.PI });
+    g6DeskSigns.add('英语 · 朱老师', 0.88, 0.22, 'guard_blue', { pos: [72.08, 5.06, -41.20], rotY: Math.PI });
+    const g6DeskSignsMesh = g6DeskSigns.build();
+    const cls65Hit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 6.0), hiddenProxyMat);
+    cls65Hit.position.set(46.85, 5.52, -40.3);
+    const g6OffHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 4.8), hiddenProxyMat);
+    g6OffHit.position.set(64.25, 5.55, -40.3);
+    modernGroup.add(cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit);
+    tagInteractable(cls65Hit, {
+      name: '六(5)班智慧教室（润德楼二楼左手边）',
+      role: '核心主力教学教室',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [46.85, 5.52, -40.3],
+      subtitle: '班主任语文王老师主讲 · 沿雨棚步入润德楼二楼左转即达',
+      description: '十六席现代智慧课桌整齐面向西墙黑板与讲台，背后设六(5)班毕业季银杏黑板报与课程表墙，隔壁同层右手边即是王/李/朱三位老师的二楼办公室。',
+    });
+    tagInteractable(g6OffHit, {
+      name: '六年级教师办公室（润德楼二楼右手边）',
+      role: '王老师 / 李老师 / 朱老师 2F 办公区',
+      era: 'modern',
+      isSmallPoi: true,
+      position: [64.25, 5.55, -40.3],
+      subtitle: '班主任语文王老师 · 副班主任数学李老师 · 英语朱老师',
+      description: '位于润德教学楼二楼楼梯右手边，与六(5)班教室同层相对；内设三位老师专属工位、集体备课长桌、档案柜与饮水机。',
+    });
+
+    interiorZones.push(
+      { era: 'modern', x: 64.0, z: -8.0, radius: 46, objects: [f1GuideBoard, libFeature, libMuralN, libMuralNE, libBoardS] },
+      { era: 'modern', x: -33.0, z: 39.5, radius: 42, objects: [derunTitle, cyExh1, cyExh2, cyExh3, cyExh4, derunHit] },
+      { era: 'modern', x: 60.6, z: -41.5, radius: 46, objects: [cls65Board, cls65Motto, wallClock.mesh, cls65BackArt, cls65Timetable, g6OfficeBoard, g6DeskSignsMesh, cls65Hit, g6OffHit] },
+    );
+  }
+
+  async function ensureModernWingInterior() {
+    mountModernInteriorArt();
     return Promise.resolve();
   }
 
@@ -2265,12 +2256,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   }
 
   function ensureEraInteriors(era) {
-    ensureDachengInterior();
+    const tasks = [ensureDachengInterior()];
     if (era === 'modern' && modernBuilt) {
-      ensureModernWingInterior();
-      ensureModernCampusInteriors();
+      tasks.push(ensureModernWingInterior(), ensureModernCampusInteriors());
     }
-    if (era === 'ancient' && ancientBuilt) ensureMinglunInterior();
+    if (era === 'ancient' && ancientBuilt) tasks.push(ensureMinglunInterior());
+    return Promise.all(tasks);
   }
 
   if (initialEra === 'modern') mountModernEra();
@@ -2278,19 +2269,24 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
   freezeStaticSubtree(sharedGroup, dynamicNodes);
 
   let backgroundStreamStarted = false;
+  let backgroundStreamPromise = null;
   function startBackgroundStream() {
-    if (backgroundStreamStarted) return;
+    if (backgroundStreamStarted) return backgroundStreamPromise || Promise.resolve();
     backgroundStreamStarted = true;
-    const kick = () => {
-      if (currentEra === 'modern') {
-        ensureModernSecondary().then(() => {
-          scheduleBackgroundTask(() => ensureEraInteriors('modern'), 450);
-        });
-      } else {
-        scheduleBackgroundTask(() => ensureEraInteriors('ancient'), 350);
-      }
-    };
-    scheduleBackgroundTask(kick, 80);
+    backgroundStreamPromise = new Promise((resolve) => {
+      const kick = () => {
+        if (currentEra === 'modern') {
+          ensureModernSecondary()
+            .then(() => ensureEraInteriors('modern'))
+            .finally(resolve);
+        } else {
+          ensureEraInteriors('ancient');
+          resolve();
+        }
+      };
+      scheduleBackgroundTask(kick, 40);
+    });
+    return backgroundStreamPromise;
   }
 
   let currentEra = initialEra;
@@ -2418,7 +2414,12 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         const highAerial = cameraPos.y > 14.0;
         if (!highAerial) {
           if (!dachengIntMounted && Math.hypot(cameraPos.x, cameraPos.z + 23.5) <= 44) ensureDachengInterior();
-          if (currentEra === 'modern' && !modernWingIntMounted && Math.hypot(cameraPos.x - 64.0, cameraPos.z + 8.0) <= 50) ensureModernWingInterior();
+          if (currentEra === 'modern' && !modernWingIntMounted && (
+            Math.hypot(cameraPos.x - 64.0, cameraPos.z + 8.0) <= 50 ||
+            Math.hypot(cameraPos.x - 60.6, cameraPos.z + 41.5) <= 50 ||
+            Math.hypot(cameraPos.x + 33.0, cameraPos.z - 39.5) <= 48 ||
+            Math.hypot(cameraPos.x + 13.1, cameraPos.z - 45.7) <= 32
+          )) ensureModernWingInterior();
           if (currentEra === 'modern' && !modernCampusIntMounted && (Math.hypot(cameraPos.x + 35.5, cameraPos.z - 21.0) <= 46 || Math.hypot(cameraPos.x - 16.5, cameraPos.z + 85.0) <= 48)) ensureModernCampusInteriors();
           if (currentEra === 'ancient' && !minglunIntMounted && Math.hypot(cameraPos.x, cameraPos.z + 48.5) <= 42) ensureMinglunInterior();
         }

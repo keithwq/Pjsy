@@ -74,6 +74,24 @@ function freezeStaticGroup(root) {
   });
 }
 
+function fillGrainPattern(ctx, w, h, lightColor, darkColor, count = 180) {
+  const tile = document.createElement('canvas');
+  tile.width = 64;
+  tile.height = 64;
+  const tctx = tile.getContext('2d');
+  for (let i = 0; i < count; i++) {
+    tctx.fillStyle = i % 2 === 0 ? lightColor : darkColor;
+    tctx.fillRect((i * 29) & 63, (i * 47) & 63, 2, 2);
+  }
+  const pat = ctx.createPattern(tile, 'repeat');
+  if (pat) {
+    ctx.save();
+    ctx.fillStyle = pat;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+}
+
 /**
  * Real-World Suzhou Pingjiang West Sports Field Texture (44m x 90m)
  * Based on Esri Zoom-19 aerial & OSM ways 1565169255-1565169258:
@@ -109,11 +127,8 @@ function createSportsFieldTexture() {
   ctx.fillStyle = '#a44333';
   ctx.fill();
 
-  // Subtle granular rubber texture
-  for (let i = 0; i < 4200; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(220, 120, 95, 0.06)' : 'rgba(65, 22, 18, 0.06)';
-    ctx.fillRect((i * 89) % w, (i * 173) % h, 2, 2);
-  }
+  // Subtle granular rubber texture (single tiled pattern instead of 4200 fillRects!)
+  fillGrainPattern(ctx, w, h, 'rgba(220, 120, 95, 0.06)', 'rgba(65, 22, 18, 0.06)', 180);
 
   // 6 Track Lane Striping (white lines)
   ctx.strokeStyle = 'rgba(246, 244, 238, 0.85)';
@@ -267,11 +282,8 @@ function createNorthPlazaTexture() {
     ctx.stroke();
   }
 
-  // Subtle natural stone grain
-  for (let i = 0; i < 2400; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(60,56,48,0.04)';
-    ctx.fillRect((i * 67) % w, (i * 113) % h, 2, 2);
-  }
+  // Subtle natural stone grain (single tiled pattern instead of 2400 fillRects!)
+  fillGrainPattern(ctx, w, h, 'rgba(255,255,255,0.04)', 'rgba(60,56,48,0.04)', 160);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;

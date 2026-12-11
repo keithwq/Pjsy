@@ -452,13 +452,13 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     eraSpawning[era] = (async () => {
       if (era === 'modern') {
         await mapWithConcurrency([
-          ['modern_teacher_m', 'char_modern_teacher_m.glb'],
-          ['modern_teacher_f', 'char_modern_teacher_f.glb'],
           ['modern_student_m', 'char_modern_student_m.glb'],
           ['modern_student_f', 'char_modern_student_f.glb'],
+          ['modern_teacher_m', 'char_modern_teacher_m.glb'],
+          ['modern_teacher_f', 'char_modern_teacher_f.glb'],
+          ['modern_guard', 'char_modern_guard.glb'],
           ['modern_parent_m', 'char_modern_parent_m.glb'],
           ['modern_parent_f', 'char_modern_parent_f.glb'],
-          ['modern_guard', 'char_modern_guard.glb'],
         ], 4, ([k, f]) => loadProto(k, f));
         if (allowYield) await yieldToMain();
         await spawnModernRoster(allowYield);
@@ -574,7 +574,9 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
     // 2. Students (40 — dedicated boy & girl school uniform prototypes!)
     const cySeats = seats.filter((s) => s.room === 'changyuan');
-    MODERN_STUDENT_NAMES.forEach((name, i) => {
+    for (let i = 0; i < MODERN_STUDENT_NAMES.length; i++) {
+      const name = MODERN_STUDENT_NAMES[i];
+      if (allowYield && i > 0 && i % 16 === 0) await yieldToMain();
       const isGirl = i % 2 === 1;
       const uniHex = [0x1b2f56, 0x1f3664, 0x182a4c][i % 3];
       const rig = buildRigInstance(isGirl ? protos.modern_student_f : protos.modern_student_m, {
@@ -630,7 +632,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         jogLoop: i < 8 ? i : null,
         jogPhase: i * 0.125,
       }, eraGroups.modern);
-    });
+    }
 
     if (allowYield) await yieldToMain();
 

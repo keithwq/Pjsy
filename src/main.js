@@ -8,11 +8,14 @@ import { buildCampus } from './scene/campusBuilder.js';
 import { createAtmosphereSystem } from './scene/atmosphere.js';
 import { createNavigation } from './scene/navigation.js';
 import { createDigitalTwinEngine } from './sim/digitalTwinEngine.js';
-import { createActorSystem } from './sim/actorSystem.js';
 import { createRealWorldSync } from './sim/realWorldSync.js';
 import { getWalkableMeshes, INTERACTIVE_SEATS, PODIUMS, isPositionIndoor } from './world/campusRegistry.js';
 import { createCampusMap } from './ui/campusMap.js';
 import { initHud } from './ui/hud.js';
+
+if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+}
 
 async function bootstrap() {
   const canvas = document.getElementById('viewport');
@@ -155,18 +158,59 @@ async function bootstrap() {
   campus.setTreeCanopyShadow(activePreset.treeCanopyShadow);
   campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
 
-  // Non-blocking Actor System: returns immediately so campus renders & becomes interactive ~3x faster,
-  // while the 7 modern characters stream smoothly in background right after first frame!
-  const actorSys = await createActorSystem(scene, currentEra, {
-    deferInitialLoad: true,
-    onEraReady(readyEra) {
-      if (readyEra === currentEra) {
-        const snapNow = twin.getSnapshot();
-        actorSys.applyScheduleEvent(snapNow, { instant: true, onlyEra: readyEra });
-        env.requestShadowRefresh();
-      }
+  // Non-blocking Actor System: lazy-imported AFTER first frame so ~107 KB of character/AI code
+  // stays out of the critical JS bundle and streams smoothly right after hero campus renders!
+  let realActorSys = null;
+  let actorSysPromise = null;
+  let pendingActorBudget = [activePreset.maxActors, activePreset.npcFarThrottle, activePreset.lod1Distance, activePreset.disposeInactiveEra];
+  let pendingActorWeather = currentWeather;
+  function ensureActorSystem() {
+    if (realActorSys) return Promise.resolve(realActorSys);
+    if (!actorSysPromise) {
+      actorSysPromise = import('./sim/actorSystem.js').then(({ createActorSystem }) =>
+        createActorSystem(scene, currentEra, {
+          deferInitialLoad: true,
+          onEraReady(readyEra) {
+            if (readyEra === currentEra) {
+              const snapNow = twin.getSnapshot();
+              realActorSys.applyScheduleEvent(snapNow, { instant: true, onlyEra: readyEra });
+              env.requestShadowRefresh();
+            }
+          },
+        })
+      ).then((sys) => {
+        realActorSys = sys;
+        sys.setQualityBudget(...pendingActorBudget);
+        if (pendingActorWeather) sys.setWeather(pendingActorWeather);
+        return sys;
+      });
+    }
+    return actorSysPromise;
+  }
+  const actorSys = {
+    get interactableMeshes() { return realActorSys ? realActorSys.interactableMeshes : []; },
+    startBackgroundLoad() { return ensureActorSystem().then((sys) => sys.startBackgroundLoad()); },
+    async setEra(era) {
+      if (realActorSys) return realActorSys.setEra(era);
+      return ensureActorSystem().then((sys) => sys.setEra(era));
     },
-  });
+    setQualityBudget(maxActors, farThrottle, lod1Distance, disposeInactive) {
+      pendingActorBudget = [maxActors, farThrottle, lod1Distance, disposeInactive];
+      if (realActorSys) realActorSys.setQualityBudget(maxActors, farThrottle, lod1Distance, disposeInactive);
+    },
+    setWeather(w) {
+      pendingActorWeather = w;
+      if (realActorSys) realActorSys.setWeather(w);
+    },
+    applyScheduleEvent(snap, opts) { if (realActorSys) realActorSys.applyScheduleEvent(snap, opts); },
+    getActors(era = currentEra) { return realActorSys ? realActorSys.getActors(era) : []; },
+    getRoster(era = currentEra) { return realActorSys ? realActorSys.getRoster(era) : []; },
+    takeoverActor(id) { return realActorSys ? realActorSys.takeoverActor(id) : null; },
+    releaseTakeover() { if (realActorSys) realActorSys.releaseTakeover(); },
+    triggerTeacherLecture(room, t) { if (realActorSys) realActorSys.triggerTeacherLecture(room, t); },
+    update(dt, elapsed, cam) { if (realActorSys) realActorSys.update(dt, elapsed, cam); },
+    getNearbyDialogueHints(pos) { return realActorSys ? realActorSys.getNearbyDialogueHints(pos) : []; },
+  };
   loadingBar.style.width = '100%';
 
   let hud = null;
@@ -423,11 +467,16 @@ async function bootstrap() {
     onPickActor(actor) {
       takeoverActorById(actor.id);
     },
+    onMiniVisibilityChange(visible) {
+      if (hud) hud.syncMiniMapVisible(visible);
+    },
   });
 
   await applyQuality(activeQualityTier);
   await applyEra('modern', false, { deferActors: true });
   syncTwinSnapshot(twin.getSnapshot(), { reason: 'init', instant: true });
+  // Ensure invisible indoor zones are culled before initial shader compilation & Frame 1!
+  campus.update(0, 0, camera.position);
   if (typeof renderer.compileAsync === 'function') {
     await renderer.compileAsync(scene, camera).catch(() => {});
   }
@@ -534,8 +583,14 @@ async function bootstrap() {
     onOpenFullMap() {
       campusMap.openFull();
     },
+    onCloseMiniMap() {
+      campusMap.closeMini();
+    },
+    onOpenMiniMap() {
+      campusMap.openMini();
+    },
     onToggleMiniMap() {
-      campusMap.toggleMini();
+      return campusMap.toggleMini();
     },
     onRequestRoster() {
       return actorSys.getRoster(currentEra);
@@ -554,6 +609,9 @@ async function bootstrap() {
       } else if (nav.getControlledActor()) {
         nav.setMode(vMode);
       }
+    },
+    onExitWalkMode() {
+      nav.setMode('orbit');
     },
     onStudentEmote() {
       const clip = currentEra === 'ancient' ? 'Bow' : 'RaiseHand';
@@ -630,6 +688,7 @@ async function bootstrap() {
   hud.syncClock(twin.getSnapshot());
   applyWeatherVisuals(realWorldSync.getState());
   hud.syncSound(soundscape.isMuted());
+  hud.syncMiniMapVisible(campusMap.isMiniOpen());
   refreshPrediction();
 
   // Unified Click / Tap Raycasting (Seats -> Podiums -> Actors -> Small POIs -> Click-to-Move -> Landmarks)
@@ -879,38 +938,35 @@ async function bootstrap() {
   requestAnimationFrame(() => { loadingScreen.classList.add('is-hidden'); });
 
   // Progressive Post-First-Paint Streaming (zero critical-path blocking!):
-  // 1) Tier-2 secondary exterior wings/props/ebikes + 7 sculpted characters stream smoothly
-  // 2) Heavy PBR normal/ORM detail maps & low-priority HDRI upgrade seamlessly right after
+  // 1) Tier-2 secondary exterior wings/props/ebikes + 7 sculpted characters stream first
+  // 2) Heavy PBR normal/ORM detail maps & low-priority HDRI upgrade only AFTER characters & secondary wings settle,
+  //    avoiding bandwidth contention on slow links!
   scheduleBackgroundTask(() => {
-    campus.startBackgroundStream();
-    actorSys.startBackgroundLoad();
-  }, 60);
-
-  scheduleBackgroundTask(() => {
-    heavyStartupDeferred = false;
-    setMaterialDetailQuality({
-      useDetailMaps: activePreset.useDetailMaps,
-      canvasScale: activePreset.canvasTexScale,
+    const streamPromise = campus.startBackgroundStream();
+    const actorsPromise = actorSys.startBackgroundLoad();
+    Promise.allSettled([streamPromise, actorsPromise]).then(() => {
+      scheduleBackgroundTask(() => {
+        heavyStartupDeferred = false;
+        setMaterialDetailQuality({
+          useDetailMaps: activePreset.useDetailMaps,
+          canvasScale: activePreset.canvasTexScale,
+        });
+        env.setHdriDeferred(false);
+        const snapPost = twin.getSnapshot();
+        const isRtPost = snapPost.clockMode === 'realtime';
+        env.updateBySolarAndWeather({
+          minutes: snapPost.minutes,
+          sunElevationDeg: isRtPost ? currentWeather.sunElevationDeg : null,
+          sunAzimuthDeg: isRtPost ? currentWeather.sunAzimuthDeg : null,
+          weather: currentWeather,
+          force: true,
+        });
+      }, 120);
     });
-    env.setHdriDeferred(false);
-    const snapPost = twin.getSnapshot();
-    const isRtPost = snapPost.clockMode === 'realtime';
-    env.updateBySolarAndWeather({
-      minutes: snapPost.minutes,
-      sunElevationDeg: isRtPost ? currentWeather.sunElevationDeg : null,
-      sunAzimuthDeg: isRtPost ? currentWeather.sunAzimuthDeg : null,
-      weather: currentWeather,
-      force: true,
-    });
-  }, 420);
+  }, 40);
 
-  // Warm prediction module & register versioned offline-capable Service Worker in idle background
+  // Warm prediction module in idle background
   scheduleBackgroundTask(() => { ensurePredictionEngine(); }, 650);
-  if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-    scheduleBackgroundTask(() => {
-      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
-    }, 1800);
-  }
 
   const clock = new THREE.Clock();
   let lastHudClockSync = 0;

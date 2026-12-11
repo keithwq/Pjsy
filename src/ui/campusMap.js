@@ -232,21 +232,10 @@ export function createCampusMap({
       const fp2 = toPt(-43.8, -65.2);
       ctx.fillStyle = 'rgba(248, 210, 96, 0.55)';
       ctx.fillRect(fp1.x, fp1.y, fp2.x - fp1.x, fp2.y - fp1.y);
-      // Draw L-shaped interior courtyard wall (墙) on 2D floorplan
+      // Draw Pingjiang Academy Archway White Wall along x=43.6 (3 archway openings) + return to SE wall (47, 14)
       ctx.strokeStyle = 'rgba(240, 212, 130, 0.65)';
       ctx.lineWidth = isFull ? 2.2 : 1.3;
-      const lw1 = toPt(1.2, -78.5);
-      const lw2 = toPt(1.2, -69.5);
-      const lw3 = toPt(14.5, -69.5);
-      const lw4 = toPt(18.5, -69.5);
-      const lw5 = toPt(42.2, -69.5);
       ctx.beginPath();
-      ctx.moveTo(lw1.x, lw1.y);
-      ctx.lineTo(lw2.x, lw2.y);
-      ctx.lineTo(lw3.x, lw3.y);
-      ctx.moveTo(lw4.x, lw4.y);
-      ctx.lineTo(lw5.x, lw5.y);
-      // Pingjiang Academy Archway White Wall along x=43.6 (3 archway openings) + return to SE wall (47, 14)
       for (const [ax1, az1, ax2, az2] of [
         [43.6, -21.5, 43.6, -20.2],
         [43.6, -17.2, 43.6, -11.4],

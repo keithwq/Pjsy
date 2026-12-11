@@ -1868,7 +1868,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
           ]);
           for (const [bx, bz, bry, noticeCfg] of [
             [-12.0, 42.0, 0.15, { title: '苏州市平江实验学校 · 校园公告栏', lines: ['• 10:00 阳光大课间 · 西侧200m跑道与北端升旗台', '• 护学通道：17:00 南校门与东大铁门同步开启，人行便门日间常开', '• 古城研学：大成殿校史馆与殿后苏式小花园每日开放'] }],
-            [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼校园导览', lines: ['• 东翼：大铁门/便门、银杏大道、西沿雨棚、图书馆、润德/11号楼与嘉树双小园', '• 西翼：长元学斋双合院（德润报告厅）、向下楼梯与行健操场', '• 北区：品字三楼（西北3F / 北中3F含地库 / 东北4F）与L形院墙'] }],
+            [12.0, 42.0, -0.15, { title: '平江实验 · 一体两翼校园导览', lines: ['• 东翼：大铁门/便门、银杏大道、平江书院拱门白墙、图书馆、润德/11号楼与嘉树双小园', '• 西翼：长元学斋双合院（德润报告厅）、向下楼梯与行健操场', '• 北区：开阔北院广场与品字三楼（西北3F / 北中3F含地库 / 东北4F）'] }],
           ]) {
             const nFront = createCulturalArtworkMesh('campus_notice', 2.05, 1.18, noticeCfg);
             nFront.position.set(bx + Math.sin(bry) * 0.12, 1.55, bz + Math.cos(bry) * 0.12);

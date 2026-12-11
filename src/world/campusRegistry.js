@@ -244,8 +244,8 @@ export const CAMPUS_SPACES = {
       camPos: [20, 16.0, -34],
       camTarget: [0, 2.0, -52],
       walkTarget: [0.0, -48.0],
-      subtitle: '大成殿正北紧邻苏式小花园 · 北接L形院墙与北侧三楼',
-      description: '大成殿北侧留出绿意盎然的苏式小花园与银杏竹石景致，向北过渡至开阔北院广场与L形粉墙黛瓦院墙。',
+      subtitle: '大成殿正北紧邻苏式小花园 · 北接开阔北院广场与北侧三楼',
+      description: '大成殿北侧留出绿意盎然的苏式小花园与银杏竹石景致，向北畅通衔接开阔北院广场与北侧教学楼群。',
     },
     {
       id: 'mod_north_teaching',
@@ -259,7 +259,7 @@ export const CAMPUS_SPACES = {
       camTarget: [-14, 5.0, -88],
       walkTarget: [-14.0, -82.0],
       subtitle: '西北3层楼 + 东北4层行政楼平行靠南 · 最北3层(有地下室)居中偏后',
-      description: '北侧呈错落「品」字格局：西北3层楼坐镇操场升旗台后方，东北4层行政楼平行呼应且南设L形墙，最北带地下室的3层主楼居中偏后。',
+      description: '北侧呈错落「品」字格局：西北3层楼坐镇操场升旗台后方，东北4层行政楼平行呼应，最北带地下室的3层主楼居中偏后，前广场开阔通透。',
     },
     {
       id: 'mod_principal_admin',
@@ -273,7 +273,7 @@ export const CAMPUS_SPACES = {
       camTarget: [8.1, 1.75, -87.5],
       walkTarget: [16.5, -82.2],
       subtitle: '东北四层教学行政楼一楼 · 西厅校长室 / 东厅教导德育行政与校务会议室',
-      description: '位于北侧靠南东平行四层楼一楼，穿过L形院墙拱门即达，西厅为新苏式校长室及会客茶席，东厅集教导处、德育处、总务处工位与校务会议长桌。',
+      description: '位于北侧靠南东平行四层楼一楼，由北院广场直行即达，西厅为新苏式校长室及会客茶席，东厅集教导处、德育处、总务处工位与校务会议长桌。',
     },
     {
       id: 'mod_pe_room',
@@ -1406,11 +1406,6 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     // Clamp outside Ganjiang canal (z > 64.5) and outer campus boundaries
     x = Math.max(-93.2, Math.min(91.2, x));
     z = Math.max(-103.2, Math.min(64.5, z));
-
-    // L-shaped Interior Courtyard Wall (墙) south of NE 4F Hall (open 4.0m archway at x in [14.5..18.5], z=-69.5!)
-    ({ x, z } = clampWallSegment(x, z, 0.9, 14.5, -70.0, -69.0));
-    ({ x, z } = clampWallSegment(x, z, 18.5, 42.4, -70.0, -69.0));
-    ({ x, z } = clampWallSegment(x, z, 0.7, 1.7, -78.8, -69.2));
 
     // Dedicated 2-Story Pingjiang Library (64.0, -8.0): outer perimeter walls + open West doorway [-9.8..-6.2] + stairwell side balustrades
     ({ x, z } = clampWallSegment(x, z, 70.9, 71.7, -22.5, 6.5));

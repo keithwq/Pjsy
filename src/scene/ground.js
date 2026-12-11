@@ -564,10 +564,6 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
       // South Ganjiang East Rd Solid Suzhou White-Plaster Dark-Tile Perimeter Walls (z = 48.0)
       [-52.42, 48.0, 83.16, 0],          // South-West solid wall x in [-94.0, -10.84]
       [21.84, 48.0, 22.00, 0],           // South-Mid solid wall x in [+10.84, +32.84] (between Stele & Grand Iron Gate)
-      // L-shaped Interior Courtyard Wall (墙) separating North 4F Hall forecourt from Central Garden & East Canopy
-      [7.85, -69.5, 13.3, 0],            // L-wall E-W West wing (x in [1.2..14.5], rectangular portal archway at [14.5..18.5]!)
-      [30.35, -69.5, 23.7, 0],           // L-wall E-W East wing (x in [18.5..42.2] meeting seamless East rain canopy at z=-69.5!)
-      [1.2, -74.0, 9.0, Math.PI / 2],    // L-wall N-S North return leg (x=1.2, z in [-78.5..-69.5], cleanly West of 4F Hall!)
     ],
     [
       [-84.0, -104.0],
@@ -579,26 +575,10 @@ function buildSuzhouPerimeterWalls(sharedParent, modernParent, ancientParent) {
       [-76.0, 16.0],
       [-76.0, -78.0],
       [-84.0, -78.0],
-      [1.2, -69.5],
-      [1.2, -78.5],
-      [14.5, -69.5],
-      [18.5, -69.5],
-      [42.2, -69.5],
     ],
     wallMatModern,
     wallOccluders.modern
   );
-
-  // Rectangular White-Wall Portal Archway Lintel over the L-Wall Opening (x in [14.5..18.5], z = -69.5 -> 长方形白墙拱门!)
-  const lPortalLintel = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(4.5, 0.74, 0.44), 1.0, 0.42), wallMatModern);
-  lPortalLintel.position.set(16.5, 3.16, -69.5);
-  lPortalLintel.castShadow = true;
-  lPortalLintel.receiveShadow = true;
-  const lPortalRoof = new THREE.Mesh(makeTransformedRoof(4.8, 16.5, 3.53, -69.5, 0), tileMat);
-  lPortalRoof.castShadow = true;
-  const lPortalRidge = new THREE.Mesh(scaleBoxUvs(new THREE.BoxGeometry(4.8, 0.10, 0.13), 1.3, 0.3), tileMat);
-  lPortalRidge.position.set(16.5, 3.91, -69.5);
-  modernParent.add(lPortalLintel, lPortalRoof, lPortalRidge);
 
   // === ANCIENT ERA (MING JIAJING 1541) AUTHENTIC CONFUCIAN ACADEMY ENCLOSURE (宫墙) ===
   // South Gongqiang aligns at z = 51.5 with 万仞宫墙 ([-9.2..+9.2]), leaving 4.6m 「义路」[-13.8..-9.2] & 「礼门」[+9.2..+13.8] gateways

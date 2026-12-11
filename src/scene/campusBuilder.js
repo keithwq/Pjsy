@@ -1560,6 +1560,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     const sdProto = findGroupNode(campusBldgRoot, 'bldg/stair_down');
     const suProto = findGroupNode(campusBldgRoot, 'bldg/stair_up');
     const rcProto = findGroupNode(campusBldgRoot, 'bldg/rain_corridor');
+    const paProto = findGroupNode(campusBldgRoot, 'bldg/pingjiang_arch_wall');
 
     // NE Parallel 4-Story Walkable Admin Hall (楼(4层) at 16.5, -85.0)
     if (a4Proto) {
@@ -1710,6 +1711,40 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         [43.6, 0, -45.5, Math.PI / 2, 1.0, 1.0, 1.0],
         [43.6, 0, -61.5, Math.PI / 2, 1.0, 1.0, 1.0],
       ], { castShadow: true });
+    }
+
+    // Pingjiang Academy White-Wall Archway Gatehouse & Hexagonal-Lattice Cultural Courtyard Wall (平江书院拱门白墙与六角漏窗景墙)
+    // Mounted at (43.6, 0, -4.0) linking South end of 雨棚 (z=-21.5) -> 平江书院 Archway (z=-8.6) -> SE White Wall corner (47.0, 14.0)!
+    if (paProto) {
+      const paInsts = addInstancedPropBucket(modernGroup, paProto, [[43.6, 0, -4.0, 0, 1.0, 1.0, 1.0]], { castShadow: true });
+      for (const inst of paInsts) registerOccluderMesh(inst, 'modern');
+      // Authentic vertical carved-stone "平江書院" gatehouse pier plaque (1:1 from real campus photos!)
+      modernExtPlaques.add('平江書院', 1.24, 3.20, 'stone_carved', { pos: [43.11, 2.55, -12.70], rotY: -Math.PI / 2 });
+      // Two West-facing framed campus cultural display panels along the Suzhou white wall facing Ginkgo Avenue
+      const pjWallBoard1 = createExhibitionBoardMesh(
+        '平江书院 · 状元母校书香长廊',
+        ['• 东翼「平江书院」传统文化阅读基地', '• 穿拱门即达图书馆与苏式小园', '• 博学笃行 · 尚美致远'],
+        1.56, 1.24, 'museum'
+      );
+      pjWallBoard1.position.set(43.33, 1.80, 3.90);
+      pjWallBoard1.rotation.y = -Math.PI / 2;
+      const pjWallBoard2 = createCulturalArtworkMesh('ink_plum_bamboo', 1.56, 1.24, { title: '姑苏平江 · 粉墙黛瓦六角漏窗' });
+      pjWallBoard2.position.set(43.33, 1.80, 6.00);
+      pjWallBoard2.rotation.y = -Math.PI / 2;
+      modernGroup.add(pjWallBoard1, pjWallBoard2);
+
+      const pjArchHit = new THREE.Mesh(new THREE.BoxGeometry(1.2, 4.8, 9.6), hiddenProxyMat);
+      pjArchHit.position.set(43.6, 2.4, -9.2);
+      modernGroup.add(pjArchHit);
+      tagInteractable(pjArchHit, {
+        name: '平江书院 · 苏式白墙拱门与漏窗景墙',
+        role: '东翼书院门楼与文化院墙',
+        era: 'modern',
+        isSmallPoi: true,
+        position: [43.6, 2.5, -9.2],
+        subtitle: '衔接西沿雨棚与东南围墙 · 竖匾「平江書院」· 三道拱门与六角花窗',
+        description: '依实景复现的苏式粉墙黛瓦书院门楼：北接风雨连廊与小园拱门，中立竖匾「平江書院」高挑双檐矩形门洞直对图书馆正门，南连六角漏窗与校园文化橱窗景墙并设南拱门通往东大铁门。',
+      });
     }
 
     const modernPlaquesMesh = modernExtPlaques.build();

@@ -66,6 +66,7 @@ PROTECTED_BUCKETS = (
     "bldg/stair_up",
     "bldg/gymnasium",
     "bldg/rain_corridor",
+    "bldg/pingjiang_arch_wall",
     "anc/zunjingge",
     "anc/archery_pavilion",
     "anc/archery_target",

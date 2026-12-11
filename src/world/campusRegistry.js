@@ -1189,6 +1189,13 @@ const MODERN_OBSTACLES = [
   { type: 'aabb', xMin: 45.8, xMax: 72.2, zMin: -67.3, zMax: -55.7 },
   { type: 'aabb', xMin: 45.7, xMax: 67.9, zMin: -85.3, zMax: -73.7 },
 
+  // Pingjiang Academy White-Wall Archway & Cultural Wall along x=43.6 (leaving ALL 3 archways 100% open: [-20.2..-17.2], [-11.4..-5.8], [+7.5..+11.5]!)
+  { type: 'aabb', xMin: 43.30, xMax: 43.90, zMin: -21.55, zMax: -20.20 },
+  { type: 'aabb', xMin: 43.15, xMax: 44.05, zMin: -17.20, zMax: -11.40 },
+  { type: 'aabb', xMin: 43.20, xMax: 44.00, zMin: -5.80,  zMax:  7.50 },
+  { type: 'aabb', xMin: 43.25, xMax: 43.95, zMin: 11.50,  zMax: 14.35 },
+  { type: 'aabb', xMin: 43.25, xMax: 47.00, zMin: 13.70,  zMax: 14.35 },
+
   // Runde Hall (Row 3 at 60.6, -41.5, scaleX=0.82) 2F Right-Hand Grade 6 Teacher Office Furniture
   { type: 'aabb', xMin: 66.8, xMax: 68.2, zMin: -41.35, zMax: -40.45, seatId: 'seat_g6_wang' },
   { type: 'aabb', xMin: 69.1, xMax: 70.5, zMin: -41.35, zMax: -40.45, seatId: 'seat_g6_li' },

@@ -27,6 +27,7 @@ export function createCampusMap({
   onWalkToSpace,
   onTeleportToSpace,
   onPickActor,
+  onMiniVisibilityChange,
 }) {
   let era = 'modern';
   let isMiniCollapsed = window.innerWidth <= 820;
@@ -38,14 +39,28 @@ export function createCampusMap({
   let hasControlledActor = false;
   let pendingSpace = null;
 
+  function setMiniOpen(open) {
+    const nextCollapsed = !open;
+    isMiniCollapsed = nextCollapsed;
+    if (miniWrap) {
+      miniWrap.hidden = nextCollapsed;
+      miniWrap.classList.toggle('is-collapsed', nextCollapsed);
+    }
+    if (!nextCollapsed && miniCanvas) {
+      drawMap(miniCanvas, false);
+    }
+    if (onMiniVisibilityChange) onMiniVisibilityChange(!nextCollapsed);
+    return !nextCollapsed;
+  }
+
   if (miniWrap) {
+    miniWrap.hidden = isMiniCollapsed;
     miniWrap.classList.toggle('is-collapsed', isMiniCollapsed);
   }
   window.addEventListener('resize', () => {
     const narrow = window.innerWidth <= 820;
     if (narrow && !isMiniCollapsed) {
-      isMiniCollapsed = true;
-      if (miniWrap) miniWrap.classList.add('is-collapsed');
+      setMiniOpen(false);
     }
   });
 
@@ -231,6 +246,19 @@ export function createCampusMap({
       ctx.lineTo(lw3.x, lw3.y);
       ctx.moveTo(lw4.x, lw4.y);
       ctx.lineTo(lw5.x, lw5.y);
+      // Pingjiang Academy Archway White Wall along x=43.6 (3 archway openings) + return to SE wall (47, 14)
+      for (const [ax1, az1, ax2, az2] of [
+        [43.6, -21.5, 43.6, -20.2],
+        [43.6, -17.2, 43.6, -11.4],
+        [43.6, -5.8,  43.6,  7.5],
+        [43.6, 11.5,  43.6, 14.0],
+        [43.6, 14.0,  47.0, 14.0],
+      ]) {
+        const p1 = toPt(ax1, az1);
+        const p2 = toPt(ax2, az2);
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+      }
       ctx.stroke();
     }
 
@@ -454,9 +482,17 @@ export function createCampusMap({
       era = nextEra;
       lastDrawTime = 0;
     },
+    isMiniOpen() {
+      return !isMiniCollapsed;
+    },
+    openMini() {
+      return setMiniOpen(true);
+    },
+    closeMini() {
+      return setMiniOpen(false);
+    },
     toggleMini() {
-      isMiniCollapsed = !isMiniCollapsed;
-      if (miniWrap) miniWrap.classList.toggle('is-collapsed', isMiniCollapsed);
+      return setMiniOpen(isMiniCollapsed);
     },
     openFull() {
       if (fullDialog && !fullDialog.open) {

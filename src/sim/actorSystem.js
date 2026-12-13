@@ -281,7 +281,7 @@ const MODERN_TEACHER_SPECS = [
   { id: 'mod_t_zhu_eng', name: '朱老师', gender: 'f', title: '六(5)班英语老师（润德楼2F办公室）', room: 'g6_office_2f', podiumId: 'pod_office_eng', color: 0x3b5868, quote: '“Hello everyone! 我是六(5)班英语朱老师，和王老师、李老师同在润德楼2楼办公室办公，欢迎来练口语！”' },
   { id: 'mod_t_gu', name: '顾老师', gender: 'f', title: '平江书院 · 图书馆阅读指导师', room: 'library', podiumId: 'pod_library', color: 0x6b434b, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
   { id: 'mod_t_sun', name: '孙老师', gender: 'm', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', color: 0x2e4152, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书法苏绣非遗、德润报告厅与北楼专业音乐教室。”' },
-  { id: 'mod_t_lin', name: '林老师', gender: 'f', title: '大成殿校史馆 · 古城文化导师', room: 'museum', podiumId: 'pod_museum', color: 0x3a5266, quote: '“1541年明嘉靖迁建长洲县学于此，大成殿扁作梁架与立体古城沙盘见证八百年文脉。”' },
+  { id: 'mod_t_lin', name: '林老师', gender: 'f', title: '大成殿 · 苏州古城保护展示馆导师', room: 'museum', podiumId: 'pod_museum', color: 0x3a5266, quote: '“大成殿内现为苏州历史文化名城保护展示馆，露明扁作梁架下呈现着《又见姑苏繁华梦》大屏、古城沙盘与山塘平江实景模型。”' },
   { id: 'mod_t_zhao', name: '赵教练', gender: 'm', title: '行健体育室 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', color: 0x264c6e, quote: '“西侧行健操场与体育室器材齐备，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
   { id: 'mod_t_zhou', name: '周老师', gender: 'f', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', color: 0x5c4c42, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
 ];

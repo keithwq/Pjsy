@@ -276,11 +276,12 @@
     <div role="tabpanel" aria-labelledby="tab-env-keys" hidden>
       <div class="card-panel-inner">
         <ul class="shortcut-list">
+          <li><kbd>右键 / 中键拖动</kbd> 或 <kbd>Shift</kbd>+左键 / <kbd>WASD</kbd> / 方向键：水平平移画面</li>
+          <li><kbd>双击地面</kbd> 将该处平滑移至视线中心 · <kbd>双击建筑</kbd> 一键进入室内</li>
+          <li><kbd>1</kbd>–<kbd>6</kbd> 快速直达全景/大成殿/殿内/教室/书院/礼堂 · <kbd>Esc</kbd> 返回全景</li>
           <li><kbd>T</kbd> 一键穿越明嘉靖(1541) ⇄ 当代(2026)</li>
-          <li><kbd>P</kbd> 快速接管/退出当前时代师生角色</li>
-          <li><kbd>M</kbd> 展开/关闭实时交互校园平面图</li>
-          <li><kbd>V</kbd> 切换自由漫游 / 鸟瞰 · <kbd>W A S D</kbd> 移动</li>
-          <li><kbd>C</kbd> 启动/停止自动巡览</li>
+          <li><kbd>P</kbd> 快速接管/退出师生角色 · <kbd>M</kbd> 实时交互地图</li>
+          <li><kbd>V</kbd> 切换自由漫游 / 鸟瞰 · <kbd>C</kbd> 启动/停止自动巡览</li>
         </ul>
       </div>
     </div>
@@ -315,7 +316,10 @@
     <h2 class="inspector-name" id="inspector-name"></h2>
     <p class="inspector-subtitle" id="inspector-subtitle"></p>
     <p class="inspector-desc" id="inspector-desc"></p>
+    <p class="inspector-enter-hint" id="inspector-enter-hint" hidden></p>
     <div class="inspector-actions">
+      <button type="button" class="inspector-walk-btn inspector-enter-btn" id="inspector-enter-btn" hidden>进入室内</button>
+      <button type="button" class="inspector-walk-btn inspector-focus-btn" id="inspector-focus-btn" hidden>移至中心</button>
       <button type="button" class="inspector-walk-btn inspector-takeover-btn" id="inspector-takeover-btn" hidden>接管此角色</button>
       <button type="button" class="inspector-walk-btn" id="inspector-walk-btn" hidden>走过去细看</button>
     </div>
@@ -357,7 +361,7 @@
         <button type="button" class="mini-map-btn mini-map-close" id="btn-mini-close" title="关闭小地图" aria-label="关闭小地图">✕</button>
       </div>
     </div>
-    <canvas id="mini-map-canvas" width="210" height="240" aria-label="点击空间快速定位"></canvas>
+    <canvas id="mini-map-canvas" width="210" height="240" aria-label="点击空间快速定位" title="点击区域快速飞往（金框区域可直接进入室内）"></canvas>
     <div class="mini-map-legend">
       <span><i class="dot dot-stu"></i>学子</span>
       <span><i class="dot dot-tea"></i>师长</span>
@@ -365,14 +369,17 @@
     </div>
   </aside>
 
-  <!-- Bottom Compact Viewpoint Strip (6 Core Landmarks) -->
+  <!-- Bottom Compact Viewpoint Strip -->
   <nav id="viewpoint-bar" class="viewpoint-bar" aria-label="核心地标视角">
-    <button type="button" class="vp-btn is-active" data-vp="overview">全景</button>
-    <button type="button" class="vp-btn" data-vp="dacheng" id="vp-btn-dacheng">大成殿</button>
-    <button type="button" class="vp-btn" data-vp="classroom_in" id="vp-btn-cls">六(5)班</button>
-    <button type="button" class="vp-btn" data-vp="library_in" id="vp-btn-lib">平江书院</button>
+    <button type="button" class="vp-btn is-active" data-vp="overview" title="全景鸟瞰 (快捷键 1)">全景</button>
+    <button type="button" class="vp-btn" data-vp="dacheng" id="vp-btn-dacheng" title="大成殿外观 (快捷键 2)">大成殿</button>
+    <button type="button" class="vp-btn vp-btn-indoor" data-vp="dacheng_in" id="vp-btn-dacheng-in" title="直达大成殿室内 (快捷键 3)">殿内</button>
+    <button type="button" class="vp-btn" data-vp="classroom_in" id="vp-btn-cls" title="直达室内 (快捷键 4)">六(5)班</button>
+    <button type="button" class="vp-btn" data-vp="library_in" id="vp-btn-lib" title="直达室内 (快捷键 5)">平江书院</button>
+    <button type="button" class="vp-btn" data-vp="changyuan_in" id="vp-btn-cy" title="直达室内 (快捷键 6)">大礼堂</button>
     <button type="button" class="vp-btn" data-vp="north" id="vp-btn-north">行健操场</button>
     <button type="button" class="vp-btn" data-vp="gate" id="vp-btn-gate">南门</button>
+    <button type="button" class="vp-btn vp-btn-more-indoor" id="vp-btn-all-indoor" title="展开全部室内直达入口">室内直达</button>
   </nav>
 
   <!-- Full-View Interactive Live Campus Map Dialog -->
@@ -403,6 +410,7 @@
         <span><i class="dot dot-tea"></i>老师/教谕</span>
         <span class="legend-modern-only"><i class="dot dot-par"></i>接送家长与电动车</span>
         <span><i class="dot dot-me"></i>当前视角</span>
+        <span class="map-indoor-tip">金框区域可进入室内（点击直达）</span>
       </div>
       <button type="button" class="hud-btn map-mini-restore-btn" id="btn-map-show-mini" hidden>显示右下角小地图</button>
     </div>
@@ -436,9 +444,9 @@
       <div role="tabpanel" aria-labelledby="tab-about-guide" hidden>
         <div class="card-panel-inner">
           <ul class="dialog-clean-list">
-            <li><strong>古今穿越</strong>：顶部一键或按 <kbd>T</kbd> 在 1541 明长洲县学与 2026 平江实验间切换。</li>
-            <li><strong>角色接管</strong>：点击任意师生或顶部「角色」，切换第一/第三人称漫游、入座听讲或登台授课。</li>
-            <li><strong>巡览与地图</strong>：顶部「巡览」支持自动导览与室内直达；「地图」可实时查看人群并定位前往。</li>
+            <li><strong>平移与居中</strong>：右键/中键拖动、<kbd>Shift</kbd>+左键拖动或 <kbd>WASD</kbd>/方向键水平平移；<strong>双击地面</strong>可将该处平滑移至视线中心。</li>
+            <li><strong>快捷进入室内</strong>：<strong>双击可进入建筑</strong>直接进门，或点建筑卡片「进入室内」、底栏「殿内 / 室内直达」、按 <kbd>1</kbd>–<kbd>6</kbd> 或点击 <kbd>M</kbd> 平面图室内区（按 <kbd>Esc</kbd> 返回全景）。</li>
+            <li><strong>古今穿越与接管</strong>：顶部一键或按 <kbd>T</kbd> 切换明代/当代；点任意师生或按 <kbd>P</kbd> 切换第一/第三人称漫游与入座。</li>
           </ul>
         </div>
       </div>

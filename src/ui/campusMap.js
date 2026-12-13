@@ -2,6 +2,7 @@ import {
   CAMPUS_BOUNDS,
   CAMPUS_SPACES,
   EBIKE_PARKING_SLOTS,
+  getSpaceAt,
   isSouthGateOpen,
 } from '../world/campusRegistry.js';
 
@@ -183,7 +184,15 @@ export function createCampusMap({
           ctx.font = `${isFull ? '600 11px' : '500 8.5px'} "PingFang SC", "Microsoft YaHei", sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(sp.shortName, cx, cy);
+          const boxH = b.y - a.y;
+          if (isFull && sp.indoor && boxH >= 24) {
+            ctx.fillText(sp.shortName, cx, cy - 5);
+            ctx.fillStyle = 'rgba(246, 212, 122, 0.9)';
+            ctx.font = '500 8.5px "PingFang SC", "Microsoft YaHei", sans-serif';
+            ctx.fillText('可进入', cx, cy + 7);
+          } else {
+            ctx.fillText(sp.shortName, cx, cy);
+          }
         }
       };
       drawRect(sp.rect, true);
@@ -380,24 +389,9 @@ export function createCampusMap({
       }
     }
 
-    // 2. Check clicked campus space polygon
+    // 2. Check clicked campus space polygon (indoor-first priority via getSpaceAt!)
     const wpt = canvasToWorld(cx, cy, canvas.width, canvas.height, pad);
-    const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
-    let hitSpace = null;
-    for (const sp of spaces) {
-      const r = sp.rect;
-      if (wpt.x >= r.xMin && wpt.x <= r.xMax && wpt.z >= r.zMin && wpt.z <= r.zMax) {
-        hitSpace = sp;
-        break;
-      }
-      if (sp.extraRect) {
-        const er = sp.extraRect;
-        if (wpt.x >= er.xMin && wpt.x <= er.xMax && wpt.z >= er.zMin && wpt.z <= er.zMax) {
-          hitSpace = sp;
-          break;
-        }
-      }
-    }
+    const hitSpace = getSpaceAt(wpt.x, wpt.z, era);
 
     if (!hitSpace) return;
 

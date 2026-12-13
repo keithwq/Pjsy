@@ -259,8 +259,11 @@ _up_mull = box(0.24, 0.32, 1.56) | mat("lattice_wood", color=(0.34, 0.13, 0.08),
 up_mulls_s = inst(_up_mull, at=[(-12.4, -0.42, 8.78), (-9.8, -0.42, 8.78), (-6.8, -0.42, 8.78), (-3.8, -0.42, 8.78), (3.8, -0.42, 8.78), (6.8, -0.42, 8.78), (9.8, -0.42, 8.78), (12.4, -0.42, 8.78)], group="dacheng/upper_core", name="ums")
 up_mulls_n = inst(_up_mull, at=[(-12.4 + i*3.1, 11.02, 8.78) for i in range(9)], group="dacheng/upper_core", name="umn")
 
-plaque_frame = box(4.6, 0.22, 1.65, at=(0, -0.62, 8.85))
-  | mat("gold_ornament", color=(0.82, 0.65, 0.24), metallic=0.78, roughness=0.32)
+# Authentic vertical red-lacquer upper plaque frame ("大成殿" vertical stele plaque between eaves, verified from real photos!)
+plaque_frame = box(1.56, 0.24, 2.28, at=(0, -0.62, 8.70))
+  | add(box(1.72, 0.14, 0.16, at=(0, -0.62, 9.84)))
+  | add(box(1.72, 0.14, 0.16, at=(0, -0.62, 7.56)))
+  | mat("vermilion_wood", color=(0.64, 0.14, 0.11), roughness=0.40)
   | group("dacheng/plaque")
 
 dg_upper_f = inst(_dougong, at=[(-12.0 + i*1.6, -0.65, 10.22) for i in range(16)], group="dacheng/brackets", name="dg_uf")

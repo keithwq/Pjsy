@@ -325,6 +325,10 @@ export function enhanceModelMaterials(root, { isCharacter = false, isTree = fals
         mat.envMapIntensity = 1.25;
       } else if (baseName.includes('gold_') || baseName.includes('aged_bronze')) {
         mat.envMapIntensity = 1.15;
+      } else if (baseName === 'exhibit_white' || baseName === 'exhibit_grey_wall') {
+        mat.envMapIntensity = 0.85;
+        mat.emissive = new THREE.Color(baseName === 'exhibit_white' ? 0xf6f7fa : 0xd0d4da);
+        mat.emissiveIntensity = baseName === 'exhibit_white' ? 0.22 : 0.12;
       } else if (baseName === 'lantern_silk' || baseName === 'window_shoji' || baseName === 'classroom_interior') {
         mat.envMapIntensity = 0.55;
         if (!mat.emissive || mat.emissive.getHex() === 0) {
@@ -380,6 +384,53 @@ function renderPlaqueCanvas(text, style = 'ancient_gold', width = 3.0, height = 
       ? Math.min(82, Math.floor((H - 64) / Math.max(1, text.length)))
       : Math.min(116, Math.floor((W - 80) / Math.max(1, text.length) * 0.92));
     ctx.font = `bold ${Math.max(36, fontSize)}px "STKaiti", "KaiTi", "Noto Serif SC", "Songti SC", serif`;
+  } else if (style === 'dacheng_vert_blue') {
+    // 1:1 from real photo (sohu_03.jpg): Vertical indigo-blue ground, vermilion/gold ornate frame, golden vertical "大成殿"
+    ctx.fillStyle = '#1b355e';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#9e231c';
+    ctx.lineWidth = 22;
+    ctx.strokeRect(11, 11, W - 22, H - 22);
+    ctx.strokeStyle = '#e4be5c';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(26, 26, W - 52, H - 52);
+    ctx.fillStyle = '#f2cf6d';
+    const fontSize = Math.min(108, Math.floor((H - 96) / Math.max(1, text.length) * 0.86));
+    ctx.font = `bold ${Math.max(44, fontSize)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+  } else if (style === 'derun_wenguang') {
+    // 1:1 from real photo (sohu_03.jpg): Horizontal black lacquer plaque with crimson-gold floral border & right-to-left gold "德润文光"
+    ctx.fillStyle = '#141416';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#a8221c';
+    ctx.lineWidth = 14;
+    ctx.strokeRect(7, 7, W - 14, H - 14);
+    ctx.strokeStyle = '#dfba58';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(18, 18, W - 36, H - 36);
+    ctx.strokeStyle = 'rgba(223, 186, 88, 0.55)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(28, 28, W - 56, H - 56);
+    const chars = text.replace(/\s+/g, '').split('');
+    ctx.fillStyle = '#ebd07c';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const fontSize = Math.min(120, Math.floor(H * 0.56));
+    ctx.font = `bold ${fontSize}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    // Right-to-left traditional plaque order: 德(right) 润 文 光(left)
+    const rightStart = W * 0.84;
+    const leftEnd = W * 0.22;
+    chars.forEach((ch, idx) => {
+      const t = chars.length > 1 ? idx / (chars.length - 1) : 0.5;
+      const cx = rightStart - t * (rightStart - leftEnd);
+      ctx.fillText(ch, cx, H * 0.52);
+    });
+    // Left vertical colophon signature
+    ctx.fillStyle = '#d4b45c';
+    ctx.font = `bold ${Math.max(18, Math.floor(H * 0.11))}px "STKaiti", "KaiTi", serif`;
+    ['乙', '丑', '仲', '夏', '题'].forEach((ch, i) => {
+      ctx.fillText(ch, W * 0.10, H * (0.24 + i * 0.13));
+    });
+    return canvas;
   } else if (style === 'school_stele_front') {
     // 1:1 from real photo: Cream-beige carved stone wall with 8 framed squares ("蘇州市平江實驗學校") in deep calligraphy green
     ctx.fillStyle = '#ded7c6';
@@ -961,15 +1012,17 @@ export function getSuzhouOldTownFacadeTextures() {
 /**
  * Generates rich illustrated Canvas cultural murals, blackboards, posters, Suzhou polychrome friezes & Song maps!
  */
-export function createCulturalArtworkMesh(kind, width, height, { title = '', lines = [] } = {}) {
-  const aspect = Math.max(0.6, Math.min(4.0, width / Math.max(0.2, height)));
-  const logicalW = kind === 'couplet' ? 160 : Math.round(512 * aspect);
-  const logicalH = kind === 'couplet' ? 1024 : 512;
-  const artKey = `${kind}|${logicalW}x${logicalH}|${currentCanvasScale}|${title}|${lines.join('\n')}`;
+export function createCulturalArtworkMesh(kind, width, height, { title = '', lines = [], accent = '#2e6c8e', sub = '' } = {}) {
+  const isVert = height > width * 1.15;
+  const aspect = Math.max(0.35, Math.min(5.0, width / Math.max(0.2, height)));
+  const logicalW = kind === 'couplet' ? 160 : isVert ? 384 : Math.min(1600, Math.round(512 * aspect));
+  const logicalH = kind === 'couplet' ? 1024 : isVert ? Math.min(1024, Math.round(384 / aspect)) : 512;
+  const artKey = `${kind}|${logicalW}x${logicalH}|${currentCanvasScale}|${title}|${sub}|${accent}|${lines.join('\n')}`;
   if (artworkMatCache.has(artKey)) {
     return new THREE.Mesh(new THREE.PlaneGeometry(width, height), artworkMatCache.get(artKey));
   }
   const { canvas, ctx, W, H } = createScaledCanvas(logicalW, logicalH);
+  let emissiveBoost = 0;
 
   if (kind === 'blackboard_art') {
     // Student Hand-Drawn Classroom Back Blackboard Newspaper 《平江少年 · 银杏季》
@@ -1235,6 +1288,477 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
     const step = (H - 80) / Math.max(1, chars.length);
     ctx.font = `bold ${Math.min(72, Math.floor(step * 0.82))}px "STKaiti", serif`;
     chars.forEach((ch, idx) => ctx.fillText(ch, W / 2, 44 + step * (idx + 0.5)));
+  } else if (kind === 'youjian_gusu_screen') {
+    // Real photo allin1_2.jpg: Giant multimedia screen "又见姑苏繁华梦" over aerial Suzhou Old City + North Temple Pagoda + canal bridge
+    emissiveBoost = 0.85;
+    const sky = ctx.createLinearGradient(0, 0, 0, H * 0.56);
+    sky.addColorStop(0, '#1d72cc');
+    sky.addColorStop(0.65, '#6cb7f0');
+    sky.addColorStop(1, '#cbe7fa');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+    // Soft white sky clouds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+    for (const [cx, cy, rx, ry] of [[W*0.18, H*0.16, 110, 26], [W*0.52, H*0.12, 160, 32], [W*0.82, H*0.22, 130, 28]]) {
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // Distant skyline & greenery
+    ctx.fillStyle = '#7ea6b8';
+    ctx.fillRect(0, H * 0.44, W, H * 0.14);
+    ctx.fillStyle = '#2d6e4e';
+    ctx.fillRect(0, H * 0.52, W, H * 0.48);
+    // Winding outer moat & canal (turquoise water)
+    ctx.fillStyle = '#328ea4';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.34, H);
+    ctx.quadraticCurveTo(W * 0.62, H * 0.72, W, H * 0.56);
+    ctx.lineTo(W, H * 0.78);
+    ctx.quadraticCurveTo(W * 0.72, H * 0.86, W * 0.62, H);
+    ctx.closePath();
+    ctx.fill();
+    // White stone arch bridge over moat
+    ctx.fillStyle = '#ece9e1';
+    ctx.beginPath();
+    ctx.arc(W * 0.67, H * 0.82, 46, Math.PI, 0);
+    ctx.lineTo(W * 0.76, H * 0.88);
+    ctx.lineTo(W * 0.58, H * 0.88);
+    ctx.closePath();
+    ctx.fill();
+    // White-wall grey-roof historic quarter blocks on left & center
+    for (let i = 0; i < 18; i++) {
+      const bx = 26 + (i % 6) * 62 + (Math.floor(i / 6) * 24);
+      const by = H * 0.58 + Math.floor(i / 6) * 44;
+      ctx.fillStyle = '#e8e5dc';
+      ctx.fillRect(bx, by, 44, 24);
+      ctx.fillStyle = '#2e343d';
+      ctx.fillRect(bx - 3, by - 8, 50, 10);
+    }
+    // Iconic North Temple Pagoda (北寺塔) rising at center-right horizon
+    const px = W * 0.58;
+    ctx.fillStyle = '#7a3b2c';
+    ctx.fillRect(px - 14, H * 0.38, 28, H * 0.18);
+    ctx.fillStyle = '#242a34';
+    for (let t = 0; t < 6; t++) {
+      const tw = 38 - t * 3.5;
+      ctx.fillRect(px - tw * 0.5, H * (0.53 - t * 0.026), tw, 6);
+    }
+    ctx.fillRect(px - 2, H * 0.32, 4, 28);
+    // Lush green tree canopy clusters
+    ctx.fillStyle = '#48984c';
+    for (let i = 0; i < 14; i++) {
+      ctx.beginPath();
+      ctx.arc(W * (0.14 + i * 0.062), H * (0.64 + (i % 3) * 0.07), 22 + (i % 3) * 8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Bold luminous white calligraphy title: 又见姑苏繁华梦
+    ctx.save();
+    ctx.shadowColor = 'rgba(12, 42, 84, 0.72)';
+    ctx.shadowBlur = 18;
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `bold ${Math.round(H * 0.145)}px "STKaiti", "KaiTi", "Noto Serif SC", serif`;
+    ctx.fillText(title || '又见姑苏繁华梦', W * 0.5, H * 0.28);
+    ctx.restore();
+  } else if (kind === 'pingjiang_digital_pillar') {
+    // Real photo allin2_1.jpg: Vertical glowing royal-blue animated 《平江图》 entrance screen
+    emissiveBoost = 0.88;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a38e8');
+    bg.addColorStop(0.55, '#1448d8');
+    bg.addColorStop(1, '#08227a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    // Faint Song 《平江图》 map gridlines in upper half
+    ctx.strokeStyle = 'rgba(130, 210, 255, 0.28)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W * 0.14, H * 0.12, W * 0.72, H * 0.62);
+    for (let i = 1; i < 6; i++) {
+      ctx.beginPath(); ctx.moveTo(W * (0.14 + i * 0.12), H * 0.12); ctx.lineTo(W * (0.14 + i * 0.12), H * 0.74); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(W * 0.14, H * (0.12 + i * 0.10)); ctx.lineTo(W * 0.86, H * (0.12 + i * 0.10)); ctx.stroke();
+    }
+    // Nighttime Suzhou canal houses & red lantern reflections along lower sides
+    ctx.fillStyle = '#182442';
+    ctx.fillRect(0, H * 0.48, W * 0.26, H * 0.34);
+    ctx.fillRect(W * 0.74, H * 0.48, W * 0.26, H * 0.34);
+    ctx.fillStyle = '#ff6b4a';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.arc(W * 0.78 + i * 16, H * 0.58, 7, 0, Math.PI * 2); ctx.fill();
+    }
+    // Luminous blue canal reflections & black-ink central stele tablet
+    ctx.fillStyle = 'rgba(20, 24, 40, 0.78)';
+    ctx.fillRect(W * 0.32, H * 0.24, W * 0.36, H * 0.42);
+    ctx.fillStyle = '#061542';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(W * 0.11)}px "STKaiti", serif`;
+    ctx.fillText('圖 江 平', W * 0.5, H * 0.085);
+    ctx.fillStyle = '#e8f4ff';
+    ctx.font = `bold ${Math.round(W * 0.22)}px "STKaiti", "KaiTi", serif`;
+    ['平', '江', '圖'].forEach((ch, idx) => {
+      ctx.fillText(ch, W * 0.5, H * (0.34 + idx * 0.125));
+    });
+    // Upward animated chevron hint
+    ctx.strokeStyle = 'rgba(220, 242, 255, 0.85)';
+    ctx.lineWidth = 5;
+    for (let k = 0; k < 2; k++) {
+      const cy = H * (0.80 + k * 0.045);
+      ctx.beginPath(); ctx.moveTo(W * 0.42, cy + 16); ctx.lineTo(W * 0.5, cy); ctx.lineTo(W * 0.58, cy + 16); ctx.stroke();
+    }
+  } else if (kind === 'pingjiang_stele_rubbing') {
+    // Real photo sohu_11.jpg: Vertical backlit black-and-white Song dynasty 《平江图》 full stone stele rubbing
+    emissiveBoost = 0.65;
+    ctx.fillStyle = '#f2f3f5';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#14161b';
+    ctx.fillRect(W * 0.08, H * 0.06, W * 0.84, H * 0.88);
+    // Carved arched stele crown with twin dragons & central "平江圖" cartouche
+    ctx.strokeStyle = 'rgba(218, 224, 232, 0.65)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(W * 0.5, H * 0.22, W * 0.34, Math.PI, 0);
+    ctx.stroke();
+    ctx.fillStyle = '#14161b';
+    ctx.fillRect(W * 0.41, H * 0.11, W * 0.18, H * 0.13);
+    ctx.strokeRect(W * 0.41, H * 0.11, W * 0.18, H * 0.13);
+    ctx.fillStyle = '#e6eaf0';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(W * 0.095)}px "STKaiti", serif`;
+    ['平', '江', '圖'].forEach((ch, idx) => ctx.fillText(ch, W * 0.5, H * (0.148 + idx * 0.036)));
+    // Detailed rectangular Suzhou city moat & double-chessboard water-street grid
+    ctx.strokeStyle = 'rgba(212, 220, 230, 0.62)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(W * 0.16, H * 0.28, W * 0.68, H * 0.58);
+    ctx.strokeRect(W * 0.20, H * 0.31, W * 0.60, H * 0.52);
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(205, 214, 226, 0.42)';
+    for (let x = 1; x < 7; x++) {
+      const lx = W * (0.20 + x * 0.085);
+      ctx.beginPath(); ctx.moveTo(lx, H * 0.31); ctx.lineTo(lx, H * 0.83); ctx.stroke();
+    }
+    for (let y = 1; y < 12; y++) {
+      const ly = H * (0.31 + y * 0.043);
+      ctx.beginPath(); ctx.moveTo(W * 0.20, ly); ctx.lineTo(W * 0.80, ly); ctx.stroke();
+    }
+  } else if (kind === 'xi_red_quote') {
+    // Real photos sohu_10.jpg & allin1_3.jpg: Bright red glowing quote plaque with white frame & white bold typography
+    emissiveBoost = 0.68;
+    ctx.fillStyle = '#c81c18';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(16, 16, W - 32, H - 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(H * 0.092)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const quoteLines = lines.length > 0 ? lines : ['“历史文化是城市的灵魂，', '要像爱惜自己的生命一样', '保护好城市历史文化遗产。”'];
+    quoteLines.forEach((ln, idx) => {
+      ctx.fillText(ln, W * 0.09, H * (0.28 + idx * 0.16));
+    });
+    ctx.textAlign = 'right';
+    ctx.font = `bold ${Math.round(H * 0.082)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.fillText(title || '—— 习近平', W * 0.91, H * 0.84);
+  } else if (kind === 'exhibit_tall_banner') {
+    // Real photos sohu_02/04/10/12/16.jpg: Tall vertical printed silk exhibition banners
+    const grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, accent || '#2e6c8e');
+    grad.addColorStop(0.55, '#dce4ea');
+    grad.addColorStop(1, accent || '#2e6c8e');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+    // Stylized Suzhou architectural vignette in upper half
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+    ctx.fillRect(W * 0.12, H * 0.08, W * 0.76, H * 0.36);
+    ctx.fillStyle = 'rgba(30, 42, 58, 0.45)';
+    ctx.beginPath();
+    ctx.moveTo(W * 0.22, H * 0.44);
+    ctx.lineTo(W * 0.50, H * 0.16);
+    ctx.lineTo(W * 0.78, H * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    // Crisp dark readability scrim in lower half
+    ctx.fillStyle = 'rgba(18, 30, 46, 0.48)';
+    ctx.fillRect(0, H * 0.48, W, H * 0.52);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(W * 0.16)}px "STKaiti", "Noto Serif SC", serif`;
+    ctx.fillText(title || '古城肌理', W * 0.5, H * 0.58);
+    if (sub) {
+      ctx.fillStyle = 'rgba(244, 230, 184, 0.92)';
+      ctx.font = `600 ${Math.round(W * 0.068)}px "Segoe UI", "PingFang SC", sans-serif`;
+      ctx.fillText(sub, W * 0.5, H * 0.65);
+    }
+    ctx.fillStyle = 'rgba(245, 247, 250, 0.92)';
+    ctx.font = `${Math.round(W * 0.062)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    lines.forEach((ln, idx) => {
+      ctx.fillText(ln, W * 0.5, H * (0.74 + idx * 0.065));
+    });
+    // Crisp white bottom weighted bar (sohu_02/12.jpg)
+    ctx.fillStyle = '#f5f6f8';
+    ctx.fillRect(0, H - 14, W, 14);
+  } else if (kind === 'suzhou_law_matrix') {
+    // Real photo sohu_10.jpg: "苏州名城保护法规体系" structured blue-white legislative matrix
+    ctx.fillStyle = '#e9ecef';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#33465c';
+    ctx.textAlign = 'left';
+    ctx.font = `bold ${Math.round(H * 0.095)}px "PingFang SC", "Microsoft YaHei", sans-serif`;
+    ctx.fillText('苏州名城保护法规体系', 48, 72);
+    ctx.fillStyle = '#6c7c8e';
+    ctx.font = `500 ${Math.round(H * 0.036)}px "Segoe UI", sans-serif`;
+    ctx.fillText('THE LEGAL SYSTEM FOR THE PROTECTION OF HISTORICAL CITY IN SUZHOU', 48, 102);
+    const cols = ['国家法律法规', '名城名镇名村保护条例', '非遗与文物保护体系', '古城规划与风貌管控'];
+    const colW = (W - 96) / 4;
+    cols.forEach((cTitle, ci) => {
+      const cx = 48 + ci * colW;
+      ctx.fillStyle = '#7e9bb6';
+      ctx.fillRect(cx, 124, colW - 14, 40);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px "PingFang SC", sans-serif';
+      ctx.fillText(cTitle, cx + (colW - 14) * 0.5, 150);
+      for (let r = 0; r < 6; r++) {
+        ctx.fillStyle = r % 2 === 0 ? '#ffffff' : '#d6e3ef';
+        ctx.fillRect(cx, 174 + r * 48, colW - 14, 40);
+        ctx.fillStyle = '#3b5876';
+        ctx.fillRect(cx + 8, 186 + r * 48, 10, 16);
+      }
+    });
+  } else if (kind === 'skyline_heights_panel') {
+    // Real photos sohu_02.jpg & sohu_12.jpg: White slanted elevation counter comparing Suzhou historic tower/hall heights
+    ctx.fillStyle = '#f5f4f0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c89b3c';
+    ctx.lineWidth = 8;
+    const pts = [
+      { x: 0.10, h: 0.42, lbl: '罗汉院双塔', m: '33M' },
+      { x: 0.25, h: 0.36, lbl: '玄妙观', m: '30M' },
+      { x: 0.42, h: 0.78, lbl: '北寺塔', m: '76M' },
+      { x: 0.58, h: 0.24, lbl: '苏州文庙大成殿', m: '15M' },
+      { x: 0.74, h: 0.62, lbl: '瑞光塔', m: '53M' },
+      { x: 0.89, h: 0.30, lbl: '盘门', m: '21M' },
+    ];
+    ctx.beginPath();
+    ctx.moveTo(20, H * 0.86);
+    pts.forEach((p) => {
+      const px = W * p.x;
+      ctx.lineTo(px - 36, H * 0.86);
+      ctx.lineTo(px, H * (0.86 - p.h * 0.58));
+      ctx.lineTo(px + 36, H * 0.86);
+    });
+    ctx.lineTo(W - 20, H * 0.86);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    pts.forEach((p) => {
+      const px = W * p.x;
+      ctx.fillStyle = '#c9402e';
+      ctx.font = 'bold 26px "Segoe UI", "PingFang SC", sans-serif';
+      ctx.fillText(`● ${p.m}`, px, H * 0.24);
+      ctx.fillStyle = '#242930';
+      ctx.font = 'bold 24px "PingFang SC", sans-serif';
+      ctx.fillText(p.lbl, px, H * 0.36);
+    });
+  } else if (kind === 'planning_arch_proj') {
+    // Real photos allin1_4.jpg & sohu_07.jpg: Curved projection arch "解读 苏州总体规划 / 古城保护脉络"
+    emissiveBoost = 0.78;
+    const bg = ctx.createRadialGradient(W * 0.5, H * 0.28, 30, W * 0.5, H * 0.5, W * 0.6);
+    bg.addColorStop(0, '#5a6066');
+    bg.addColorStop(0.55, '#2b3036');
+    bg.addColorStop(1, '#181c20');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    // Glowing white titles
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(H * 0.125)}px "STKaiti", "Noto Serif SC", serif`;
+    ctx.fillText('解  苏州总体规划', W * 0.5, H * 0.30);
+    ctx.fillText('读  古城保护脉络', W * 0.5, H * 0.45);
+    // Horizontal golden flare line
+    const fl = ctx.createLinearGradient(W * 0.15, 0, W * 0.85, 0);
+    fl.addColorStop(0, 'rgba(255,255,255,0)');
+    fl.addColorStop(0.5, 'rgba(255,244,210,0.85)');
+    fl.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = fl;
+    ctx.fillRect(W * 0.12, H * 0.36, W * 0.76, 4);
+    // Colorful curved Suzhou landmark skyline panorama at bottom (Huqiu, Panmen, Beisita, Suzhou Museum, Gate of Orient)
+    ctx.fillStyle = '#2d8842';
+    ctx.fillRect(W * 0.08, H * 0.74, W * 0.84, H * 0.10);
+    // Huqiu Pagoda (left)
+    ctx.fillStyle = '#8b929a';
+    ctx.fillRect(W * 0.18, H * 0.58, 22, H * 0.24);
+    // North Temple Pagoda (center)
+    ctx.fillStyle = '#b64430';
+    ctx.fillRect(W * 0.48, H * 0.52, 28, H * 0.30);
+    // Suzhou Museum white geometric facade (center-right)
+    ctx.fillStyle = '#f2f2f0';
+    ctx.fillRect(W * 0.54, H * 0.66, 78, H * 0.16);
+    // Gate of the Orient (far right)
+    ctx.fillStyle = '#7cb6e8';
+    ctx.fillRect(W * 0.76, H * 0.54, 44, H * 0.28);
+    ctx.fillStyle = '#20262c';
+    ctx.fillRect(W * 0.775, H * 0.64, 16, H * 0.18);
+    // Water reflection band
+    ctx.fillStyle = 'rgba(40, 74, 110, 0.62)';
+    ctx.fillRect(W * 0.06, H * 0.84, W * 0.88, H * 0.14);
+  } else if (kind === 'historic_districts_map') {
+    // Real photo allin1_3.jpg: Curved white table "历史街区保护规划" with glowing blue moat & 5 highlighted districts
+    emissiveBoost = 0.55;
+    ctx.fillStyle = '#dfdbd4';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#2b323b';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px "PingFang SC", sans-serif';
+    ctx.fillText('历史街区保护规划', W * 0.5, 58);
+    // Outer blue moat polygon
+    ctx.strokeStyle = '#3cb4e5';
+    ctx.lineWidth = 8;
+    ctx.fillStyle = '#53627a';
+    ctx.fillRect(W * 0.36, H * 0.22, W * 0.28, H * 0.62);
+    ctx.strokeRect(W * 0.36, H * 0.22, W * 0.28, H * 0.62);
+    // Highlighted districts (Pingjiang cyan, Shantang cyan diagonal, Zhuozhengyuan/Changmen coral)
+    ctx.fillStyle = '#4de8f0';
+    ctx.fillRect(W * 0.54, H * 0.34, W * 0.09, H * 0.20);
+    ctx.strokeStyle = '#4de8f0';
+    ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(W * 0.36, H * 0.30); ctx.lineTo(W * 0.22, H * 0.18); ctx.stroke();
+    ctx.fillStyle = '#e06658';
+    ctx.fillRect(W * 0.52, H * 0.24, W * 0.08, H * 0.08);
+    ctx.fillRect(W * 0.38, H * 0.34, W * 0.07, H * 0.12);
+    ctx.fillRect(W * 0.56, H * 0.58, W * 0.07, H * 0.12);
+    // Labels
+    ctx.fillStyle = '#1f2630';
+    ctx.font = 'bold 20px "PingFang SC", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('河街并行 繁华市井 — 山塘历史文化街区', W * 0.33, H * 0.36);
+    ctx.fillText('千年阊门 姑苏之窗 — 阊门历史文化街区', W * 0.33, H * 0.56);
+    ctx.fillText('文人雅集 园林荟萃 — 怡园历史文化街区', W * 0.33, H * 0.76);
+    ctx.textAlign = 'left';
+    ctx.fillText('园林之首 人文万象 — 拙政园历史文化街区', W * 0.67, H * 0.28);
+    ctx.fillText('水陆棋盘 传统江南 — 平江历史文化街区', W * 0.67, H * 0.46);
+    ctx.fillText('平江子城 民国记忆 — 五卅路历史文化街区', W * 0.67, H * 0.68);
+  } else if (kind === 'classical_gardens_map') {
+    // Real photo sohu_16.jpg: Backlit tabletop map "苏州古典园林 · 百园之城"
+    emissiveBoost = 0.72;
+    ctx.fillStyle = '#eff2f5';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#48a4ec';
+    ctx.fillRect(W * 0.18, H * 0.08, W * 0.64, H * 0.84);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(W * 0.24, H * 0.16, W * 0.52, H * 0.68);
+    ctx.fillStyle = '#1e5a96';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 34px "PingFang SC", sans-serif';
+    ctx.fillText('苏州古典园林 · 百园之城', W * 0.5, H * 0.28);
+    ctx.font = '20px "PingFang SC", sans-serif';
+    ctx.fillText('《苏州园林名录》全市 108 处古典园林保护与修复', W * 0.5, H * 0.38);
+    ctx.fillStyle = '#3874b4';
+    ctx.font = 'bold 22px "PingFang SC", sans-serif';
+    ctx.fillText('拙政园 · 留园 · 狮子林 · 网师园 · 沧浪亭 · 环秀山庄 · 艺圃 · 耦园', W * 0.5, H * 0.76);
+  } else if (kind === 'ring_moat_taohuawu') {
+    // Real photo sohu_16.jpg: White wall behind sculptural arch "环古城风貌带 / 桃花坞历史文化片区"
+    ctx.fillStyle = '#f2f2ef';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#2d465c';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 30px "PingFang SC", sans-serif';
+    ctx.fillText('环古城风貌带', 40, 80);
+    ctx.fillText('桃花坞历史文化片区', W * 0.38, 80);
+    ctx.fillStyle = '#5a6672';
+    ctx.font = '17px "PingFang SC", sans-serif';
+    ctx.fillText('全长15.5公里环古城健身步道', 40, 122);
+    ctx.fillText('与护城河水上游览生态风貌线', 40, 152);
+    ctx.fillText('综合整治保护利用工程', W * 0.38, 122);
+    ctx.fillText('延续吴门文脉与传统民居肌理', W * 0.38, 152);
+    // Vertical engineering strips on right (人民路综合整治 / 架空线整治入地)
+    const strips = ['发展轨道交通', '人民路综合整治', '架空线整治入地'];
+    strips.forEach((st, idx) => {
+      const sx = W * (0.76 + idx * 0.075);
+      ctx.fillStyle = '#e2e4e6';
+      ctx.fillRect(sx, 175, 42, 290);
+      ctx.fillStyle = '#384654';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 18px "PingFang SC", sans-serif';
+      st.split('').forEach((ch, ci) => ctx.fillText(ch, sx + 21, 208 + ci * 32));
+    });
+    // Photo thumbnail swatches
+    for (let i = 0; i < 4; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#4d826e' : '#3d6688';
+      ctx.fillRect(40 + i * 134, 248, 118, 118);
+    }
+  } else if (kind === 'shantang_scroll') {
+    // Real photos sohu_05/08/09/15.jpg: Continuous traditional painted scroll of Shantang Street
+    emissiveBoost = 0.35;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#efe8d4');
+    bg.addColorStop(1, '#dfd6bc');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    // Winding Shantang Canal water across lower scroll
+    ctx.fillStyle = '#8cb6b2';
+    ctx.fillRect(0, H * 0.62, W, H * 0.24);
+    // Continuous Jiangnan waterfront shops, white gables, grey pitched roofs, willow trees & bridges
+    for (let i = 0; i < 24; i++) {
+      const hx = i * (W / 24);
+      const hh = 76 + (i % 4) * 24;
+      ctx.fillStyle = '#f2eee2';
+      ctx.fillRect(hx + 4, H * 0.62 - hh, W / 24 - 8, hh);
+      ctx.fillStyle = '#3c4248';
+      ctx.fillRect(hx, H * 0.62 - hh - 16, W / 24, 18);
+      if (i % 3 === 0) {
+        ctx.fillStyle = '#5a8a52';
+        ctx.beginPath(); ctx.arc(hx + 20, H * 0.56, 28, 0, Math.PI * 2); ctx.fill();
+      }
+      if (i % 6 === 2) {
+        // Stone arch bridge
+        ctx.strokeStyle = '#6c685e';
+        ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.arc(hx + 28, H * 0.78, 36, Math.PI, 0); ctx.stroke();
+      }
+    }
+  } else if (kind === 'shantang_counter_top') {
+    // Real photos sohu_05/08/15.jpg: White counter graphics "SHAN TANG STREET / 全长3600米 / 一期-四期工程"
+    ctx.fillStyle = '#f5f4f0';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#7c2e5a';
+    ctx.textAlign = 'left';
+    ctx.font = 'bold 54px "Segoe UI", "Arial Black", sans-serif';
+    ctx.fillText('SHAN TANG STREET', 36, 98);
+    ctx.fillStyle = '#b43026';
+    ctx.font = 'bold 42px "STKaiti", serif';
+    ctx.fillText('全长 3600 米 · 七里山塘保护性修复', 36, 178);
+    ctx.fillStyle = '#2d343c';
+    ctx.font = '24px "PingFang SC", sans-serif';
+    ctx.fillText('一期工程  ●  二期工程  ●  三期工程  ●  四期工程（一河一街、河街并置、粉墙黛瓦）', 36, 276);
+  } else if (kind === 'kiosk_ui_screen') {
+    // Real photos allin2_2.jpg & allin2_3.jpg: Vertical dark-blue & gold Suzhou interactive touchscreen UI
+    emissiveBoost = 0.85;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0d2666');
+    bg.addColorStop(0.55, '#1b4796');
+    bg.addColorStop(1, '#10244d');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#ffffff';
+    ctx.textAlign = 'center';
+    ctx.font = `bold ${Math.round(W * 0.13)}px "STKaiti", "Noto Serif SC", serif`;
+    ctx.fillText(title || '塔寺保护', W * 0.5, H * 0.14);
+    // Circular Suzhou pagoda emblem
+    ctx.fillStyle = '#6eb8e8';
+    ctx.beginPath(); ctx.arc(W * 0.5, H * 0.36, W * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f4d068';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+    ctx.fillStyle = '#a83c2a';
+    ctx.fillRect(W * 0.44, H * 0.24, W * 0.12, H * 0.20);
+    // Bright yellow interactive menu pills (verified from allin2_2/2_3.jpg!)
+    const menuItems = lines.length > 0 ? lines : ['长洲县学大成殿', '甲辰巷砖塔', '瑞光塔', '双塔'];
+    menuItems.forEach((item, idx) => {
+      const py = H * (0.58 + idx * 0.088);
+      ctx.fillStyle = '#f5ca2e';
+      ctx.fillRect(W * 0.16, py, W * 0.68, H * 0.066);
+      ctx.fillStyle = '#182230';
+      ctx.font = `bold ${Math.round(W * 0.062)}px "PingFang SC", sans-serif`;
+      ctx.fillText(item, W * 0.5, py + H * 0.044);
+    });
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -1243,8 +1767,11 @@ export function createCulturalArtworkMesh(kind, width, height, { title = '', lin
   textureCache.set(`art_${artKey}`, tex);
   const mat = new THREE.MeshStandardMaterial({
     map: tex,
-    roughness: kind === 'dragon_danbi' ? 0.65 : 0.56,
+    roughness: kind === 'dragon_danbi' ? 0.65 : emissiveBoost > 0 ? 0.32 : 0.52,
     metalness: 0.04,
+    ...(emissiveBoost > 0
+      ? { emissive: new THREE.Color(0xffffff), emissiveMap: tex, emissiveIntensity: emissiveBoost }
+      : {}),
   });
   artworkMatCache.set(artKey, mat);
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), mat);

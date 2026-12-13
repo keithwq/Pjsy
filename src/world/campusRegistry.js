@@ -107,17 +107,17 @@ export const CAMPUS_SPACES = {
     },
     {
       id: 'mod_dacheng_inside',
-      name: '大成殿 · 古城保护展示馆',
-      shortName: '大成殿(校史馆)',
+      name: '大成殿 · 苏州古城保护展示馆',
+      shortName: '大成殿(展示馆)',
       era: 'modern',
       indoor: true,
       color: '#a34a3a',
       rect: { xMin: -14.5, xMax: 14.5, zMin: -30.5, zMax: -17.0 },
-      camPos: [0, 3.1, -20.5],
-      camTarget: [0, 2.6, -28.0],
-      walkTarget: [0, -20.2],
-      subtitle: '苏州市文物保护单位 · 清光绪八年七间重檐歇山顶',
-      description: '敞开朱漆正门可步入殿内，暗栗木构、金砖墁地、《平江图》与校史展柜共同讲述八百年长洲文脉。',
+      camPos: [6.4, 2.85, -22.2],
+      camTarget: [-1.6, 2.90, -26.8],
+      walkTarget: [0, -19.4],
+      subtitle: '苏州市文物保护单位 · 清光绪八年(1882)七间重檐 · 2020年改建苏州历史文化名城保护展示馆',
+      description: '实景复现「殿中建馆」格局：露明扁作木构与暗红古柱下嵌入纯白弧形二层玻璃夹层，《又见姑苏繁华梦》三联大屏与全城实体沙盘、平江街区模型、七里山塘木雕长卷、古城肌理天际线与百园之城展陈齐备。',
     },
     {
       id: 'mod_changyuan_inside',
@@ -491,11 +491,11 @@ export const INTERACTIVE_SEATS = {
     { id: 'seat_cy_3', room: 'changyuan', label: '德润大礼堂 第7排中区南席', era: 'modern', x: -34.28, z: 40.35, approachX: -34.28, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '参加平江教育集团教师大会与江南文化学术讲堂。' },
     { id: 'seat_cy_4', room: 'changyuan', label: '德润大礼堂 第12排高区北席', era: 'modern', x: -38.68, z: 36.15, approachX: -38.68, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '落座高区阶梯看台，俯瞰整座红毯步梯一路向下通往大舞台。' },
     { id: 'seat_cy_5', room: 'changyuan', label: '德润大礼堂 第14排高区南席', era: 'modern', x: -40.44, z: 40.35, approachX: -40.44, approachZ: 38.25, yaw: Math.PI / 2, seatDrop: 0.24, quote: '紧邻后排高区双开隔音门，俯瞰整个双层挑空大礼堂全景！' },
-    // 4 Dacheng Hall Museum sunlit oak reading benches (grounded with legs at x = +/-4.4, z = -20.6!)
-    { id: 'seat_mus_0', room: 'museum', label: '校史馆西桌南席', era: 'modern', x: -4.95, z: -19.82, approachX: -4.95, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '在大成殿校史馆窗畔长桌歇脚，仰望重檐扁作梁架与中心古城沙盘。' },
-    { id: 'seat_mus_1', room: 'museum', label: '校史馆西桌内席', era: 'modern', x: -3.85, z: -19.82, approachX: -3.85, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '细览长洲县学史料，透过落地格扇遥赏银杏金叶。' },
-    { id: 'seat_mus_2', room: 'museum', label: '校史馆东桌内席', era: 'modern', x: 3.85, z: -19.82, approachX: 3.85, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '身处古建正殿深处，近赏苏州古城与县学立体沙盘。' },
-    { id: 'seat_mus_3', room: 'museum', label: '校史馆东桌南席', era: 'modern', x: 4.95, z: -19.82, approachX: 4.95, approachZ: -19.1, yaw: Math.PI, seatDrop: 0.24, quote: '品读状元母校八百年文脉与古城保护展陈。' },
+    // 4 Dacheng Hall Exhibition Gallery white benches (x = +/-3.35, z = -18.65, clear of foyer screen & stele lightbox!)
+    { id: 'seat_mus_0', room: 'museum', label: '展示馆西长凳外席', era: 'modern', x: -3.85, z: -18.65, approachX: -3.85, approachZ: -19.25, yaw: Math.PI, seatDrop: 0.24, quote: '坐于苏州古城保护展示馆白色长凳，仰望清光绪扁作木构与纯白弧形二层玻璃夹层。' },
+    { id: 'seat_mus_1', room: 'museum', label: '展示馆西长凳内席', era: 'modern', x: -2.85, z: -18.65, approachX: -2.85, approachZ: -19.25, yaw: Math.PI, seatDrop: 0.24, quote: '正对《平江图》竖屏数字序景与石刻拓片灯箱，远望平江历史街区实景沙盘。' },
+    { id: 'seat_mus_2', room: 'museum', label: '展示馆东长凳内席', era: 'modern', x: 2.85, z: -18.65, approachX: 2.85, approachZ: -19.25, yaw: Math.PI, seatDrop: 0.24, quote: '细赏《又见姑苏繁华梦》大屏、古城全城实体沙盘与东侧《古城肌理》垂幔。' },
+    { id: 'seat_mus_3', room: 'museum', label: '展示馆东长凳外席', era: 'modern', x: 3.85, z: -18.65, approachX: 3.85, approachZ: -19.25, yaw: Math.PI, seatDrop: 0.24, quote: '置身长洲县学大成殿「殿中建馆」空间，感受2500年姑苏名城保护历程。' },
     // 2 Outdoor Plaza benches
     { id: 'seat_bench_w', room: 'plaza', label: '棂星广场西长椅', era: 'modern', x: -14.2, z: 31.2, approachX: -13.6, approachZ: 30.3, yaw: 0.5, seatDrop: 0.25, quote: '坐于棂星广场木质长椅，近赏泮池碧波与百年银杏秋光。' },
     { id: 'seat_bench_e', room: 'plaza', label: '棂星广场东长椅', era: 'modern', x: 14.2, z: 31.2, approachX: 13.6, approachZ: 30.3, yaw: -0.5, seatDrop: 0.25, quote: '沐浴秋阳，听微风拂过银杏金叶。' },
@@ -550,7 +550,7 @@ export const PODIUMS = {
     { id: 'pod_classroom', room: 'classroom', label: '六(5)班智慧讲台（润德楼2F左手边）', x: 47.81, z: -40.3, yaw: Math.PI / 2 },
     { id: 'pod_library', room: 'library', label: '平江书院二楼借阅导读台', x: 63.3, z: -13.2, yaw: Math.PI / 2 },
     { id: 'pod_changyuan', room: 'changyuan', label: '德润大礼堂标准舞台讲台', x: -26.75, z: 38.25, yaw: -Math.PI / 2 },
-    { id: 'pod_museum', room: 'museum', label: '大成殿校史馆讲台', x: 0.0, z: -26.4, yaw: 0 },
+    { id: 'pod_museum', room: 'museum', label: '大成殿展示馆导览位', x: 1.4, z: -19.7, yaw: 0 },
     { id: 'pod_sports', room: 'sports', label: '操场北端升旗台与领操台', x: -46.5, z: -63.5, yaw: 0 },
     { id: 'pod_pe_room', room: 'pe_room', label: '行健体育室器材管理台', x: -72.6, z: -51.4, yaw: Math.PI / 2 },
     { id: 'pod_music', room: 'music_room', label: '长元北楼音乐钢琴导奏位', x: -46.1, z: 20.4, yaw: 0 },
@@ -764,12 +764,16 @@ const WAYPOINT_NODES = {
   yt_w_out: { x: -22.2, z: -11.8 },
   yt_e_out: { x: 22.8,  z: -11.8 },
   dc_door:  { x: 0.0,   z: -17.2 },
-  dc_in_c:  { x: 0.0,   z: -19.4 },
+  dc_in_c:  { x: 0.0,   z: -19.5 },
   dc_in_mid:{ x: 0.0,   z: -21.5 },
   dc_in_mw: { x: -2.0,  z: -21.8 },
   dc_in_me: { x: 2.0,   z: -21.8 },
-  dc_in_w:  { x: -6.2,  z: -22.0 },
-  dc_in_e:  { x: 6.2,   z: -22.0 },
+  dc_in_w:  { x: -3.4,  z: -19.6 },
+  dc_in_e:  { x: 3.4,   z: -19.6 },
+  dc_mod_e: { x: 7.4,   z: -24.2 },
+  dc_mod_ne:{ x: 11.2,  z: -25.2 },
+  dc_mod_w: { x: -7.0,  z: -24.6 },
+  dc_mod_nw:{ x: -11.6, z: -25.2 },
   dc_anc_w: { x: -1.8,  z: -24.4 },
   dc_anc_e: { x: 1.8,   z: -24.4 },
 
@@ -932,10 +936,13 @@ const WAYPOINT_EDGES = [
   ['yt_top', 'yt_c', { era: 'modern' }],
   ['yt_top', 'yt_w'], ['yt_top', 'yt_e'], ['yt_c', 'yt_w'], ['yt_c', 'yt_e'],
   ['yt_w', 'yt_w_out'], ['yt_e', 'yt_e_out'],
-  ['yt_c', 'dc_door'], ['dc_door', 'dc_in_c'], ['dc_in_c', 'dc_in_mid'],
-  ['dc_in_mid', 'dc_in_mw'], ['dc_in_mid', 'dc_in_me'],
-  ['dc_in_mw', 'dc_in_w', { era: 'modern' }], ['dc_in_me', 'dc_in_e', { era: 'modern' }],
+  ['yt_c', 'dc_door'], ['dc_door', 'dc_in_c'],
+  ['dc_in_c', 'dc_in_mid', { era: 'ancient' }],
+  ['dc_in_mid', 'dc_in_mw', { era: 'ancient' }], ['dc_in_mid', 'dc_in_me', { era: 'ancient' }],
   ['dc_in_mw', 'dc_anc_w', { era: 'ancient' }], ['dc_in_me', 'dc_anc_e', { era: 'ancient' }],
+  ['dc_in_c', 'dc_in_w', { era: 'modern' }], ['dc_in_c', 'dc_in_e', { era: 'modern' }],
+  ['dc_in_e', 'dc_mod_e', { era: 'modern' }], ['dc_mod_e', 'dc_mod_ne', { era: 'modern' }],
+  ['dc_in_w', 'dc_mod_w', { era: 'modern' }], ['dc_mod_w', 'dc_mod_nw', { era: 'modern' }],
 
   // SW Corner Changyuan Xuezhai (North Door -> East Exhibition Foyer -> Right Turn #1 South Gallery -> Right Turn #2 West Upper -> Descend to Stage!)
   ['plaza_w', 'cy_w_mid', { era: 'modern' }],
@@ -1264,18 +1271,21 @@ const MODERN_OBSTACLES = [
   { type: 'aabb', xMin: -64.7, xMax: -62.1, zMin: 32.6, zMax: 33.8 },
   { type: 'aabb', xMin: -64.7, xMax: -62.1, zMin: 29.2, zMax: 30.4 },
 
-  // Dacheng Hall Modern Museum: Central 3D Sandtable, 6 Vitrines (x=+/-8.8), Touch Kiosks, 2 Sunlit Tables, 3+2 Panels
-  { type: 'aabb', xMin: -1.9, xMax: 1.9, zMin: -24.65, zMax: -22.15 },
-  ...([-8.8, 8.8].flatMap((vx) =>
-    [-20.6, -23.8, -27.0].map((vz) => ({ type: 'aabb', xMin: vx - 1.0, xMax: vx + 1.0, zMin: vz - 0.48, zMax: vz + 0.48 }))
-  )),
-  { type: 'aabb', xMin: -3.25, xMax: -2.35, zMin: -20.55, zMax: -19.85 },
-  { type: 'aabb', xMin: 2.35, xMax: 3.25, zMin: -20.55, zMax: -19.85 },
-  { type: 'aabb', xMin: -5.65, xMax: -3.15, zMin: -21.15, zMax: -20.05 },
-  { type: 'aabb', xMin: 3.15, xMax: 5.65, zMin: -21.15, zMax: -20.05 },
-  { type: 'aabb', xMin: -5.05, xMax: 5.05, zMin: -29.1, zMax: -28.5 },
-  { type: 'aabb', xMin: -13.9, xMax: -13.3, zMin: -26.6, zMax: -21.0 },
-  { type: 'aabb', xMin: 13.3, xMax: 13.9, zMin: -26.6, zMax: -21.0 },
+  // Dacheng Hall Modern Exhibition (苏州历史文化名城保护展示馆): Foyer Pillar, Stele Lightbox, Benches, Mezzanine Stair, Giant Old City Sandtable, Triple Screen, Pingjiang Model, Gardens Map, East/West Counters & Kiosks
+  { type: 'aabb', xMin: -2.4, xMax: 2.4, zMin: -22.2, zMax: -20.8 },     // Foyer 《平江图》 screen & coral wings
+  { type: 'aabb', xMin: -5.3, xMax: -3.8, zMin: -20.8, zMax: -19.7 },    // Song 《平江图》 stele rubbing lightbox
+  { type: 'aabb', xMin: -4.35, xMax: -2.35, zMin: -18.92, zMax: -18.38, seatId: 'seat_mus_0' }, // West gallery bench
+  { type: 'aabb', xMin: 2.35, xMax: 4.35, zMin: -18.92, zMax: -18.38, seatId: 'seat_mus_2' },   // East gallery bench
+  { type: 'aabb', xMin: -6.4, xMax: -4.9, zMin: -24.4, zMax: -21.0 },    // Curved mezzanine staircase base
+  { type: 'aabb', xMin: -2.75, xMax: 2.75, zMin: -26.35, zMax: -23.25 }, // Giant Suzhou Old City sandtable
+  { type: 'aabb', xMin: -4.6, xMax: 4.6, zMin: -28.2, zMax: -27.2 },     // 《又见姑苏繁华梦》 triple screen wall
+  { type: 'aabb', xMin: -11.15, xMax: -7.55, zMin: -23.35, zMax: -20.85 }, // Pingjiang Historic District sandtable
+  { type: 'aabb', xMin: -8.95, xMax: -6.25, zMin: -27.5, zMax: -26.0 },  // 《百园之城》 Classical Gardens tabletop map
+  { type: 'aabb', xMin: -14.4, xMax: -12.3, zMin: -29.6, zMax: -18.7 },  // West wall counters & Shantang cabinet
+  { type: 'aabb', xMin: 12.3, xMax: 14.4, zMin: -29.6, zMax: -18.7 },    // East wall counters, vitrines & skyline elevation
+  { type: 'aabb', xMin: 8.9, xMax: 9.8, zMin: -22.3, zMax: -21.4 },      // East vertical touchscreen kiosk 1
+  { type: 'aabb', xMin: 8.9, xMax: 9.8, zMin: -27.0, zMax: -26.1 },      // East vertical touchscreen kiosk 2
+  { type: 'aabb', xMin: 2.5, xMax: 11.4, zMin: -30.2, zMax: -28.5 },     // North planning projection arch & curved historic districts table
 ];
 
 const ANCIENT_OBSTACLES = [
@@ -1912,15 +1922,30 @@ export function analyticalGroundHeight(x, z, era = 'modern') {
 
 export function getSpaceAt(x, z, era = 'modern') {
   const list = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
+  let best = null;
+  let bestScore = Infinity;
   for (const sp of list) {
+    let matchedRect = null;
     const r = sp.rect;
-    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax) return sp;
-    if (sp.extraRect) {
+    if (x >= r.xMin && x <= r.xMax && z >= r.zMin && z <= r.zMax) {
+      matchedRect = r;
+    } else if (sp.extraRect) {
       const e = sp.extraRect;
-      if (x >= e.xMin && x <= e.xMax && z >= e.zMin && z <= e.zMax) return sp;
+      if (x >= e.xMin && x <= e.xMax && z >= e.zMin && z <= e.zMax) {
+        matchedRect = e;
+      }
+    }
+    if (matchedRect) {
+      const area = (matchedRect.xMax - matchedRect.xMin) * (matchedRect.zMax - matchedRect.zMin);
+      // Prioritize indoor spaces over enclosing outdoor courtyards, and smaller specific rects over larger zones
+      const score = (sp.indoor ? 0 : 1e8) + area;
+      if (score < bestScore) {
+        bestScore = score;
+        best = sp;
+      }
     }
   }
-  return null;
+  return best;
 }
 
 export function isPositionIndoor(x, z, era = 'modern') {

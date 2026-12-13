@@ -178,112 +178,346 @@ _anc_lantern = cyl(0.025, 1.95, segs=6, z0=5.25) | mat("aged_timber", color=(0.3
 anc_lanterns = inst(_anc_lantern, at=[(-8.8, 2.2, 0), (-3.8, 2.2, 0), (3.8, 2.2, 0), (8.8, 2.2, 0), (-8.8, 8.2, 0), (-3.8, 8.2, 0), (3.8, 8.2, 0), (8.8, 8.2, 0)], group="interior_ancient/lights", name="alnt")
 
 
-# ==================== 2. MODERN HERITAGE MUSEUM (interior_modern, 当代平江校史馆/古城保护展示馆) ====================
-# A) CENTERPIECE: Large Illuminated 3D Suzhou Old City & Changzhou County School Sandtable (大型古城与长洲县学立体沙盘)
-sand_base = box(3.60, 2.40, 0.84, at=(0, 5.4, 1.70))
-  | mat("aged_timber", color=(0.30, 0.18, 0.11), roughness=0.44) | group("interior_modern/sandtable")
-sand_rim = box(3.72, 2.52, 0.08, at=(0, 5.4, 2.16))
-  | mat("gold_ornament", color=(0.78, 0.62, 0.26), metallic=0.72, roughness=0.32) | group("interior_modern/sandtable")
-sand_ground = box(3.44, 2.24, 0.05, at=(0, 5.4, 2.22))
-  | mat("granite_stone", color=(0.66, 0.64, 0.58), roughness=0.74) | group("interior_modern/sandtable")
-sand_canal = box(3.36, 0.22, 0.06, at=(0, 4.46, 2.23))
-  | add(box(0.20, 2.10, 0.06, at=(-1.30, 5.4, 2.23)))
-  | mat("reflective_glass", color=(0.24, 0.54, 0.58), alpha=0.88, metallic=0.12, roughness=0.10) | group("interior_modern/sandtable")
-# Miniature campus axis (Dacheng Hall, Panchi, East/West Wings) inside the sandtable
-sand_dacheng = box(0.86, 0.44, 0.24, at=(0, 5.65, 2.36))
-  | add(box(0.96, 0.52, 0.14, at=(0, 5.65, 2.54)))
-  | mat("dark_roof_tile", color=(0.24, 0.27, 0.31), roughness=0.68) | group("interior_modern/sandtable")
-_mini_wing = box(0.92, 0.24, 0.18) | mat("suzhou_white_plaster", color=(0.90, 0.88, 0.83), roughness=0.80)
-sand_wings = inst(_mini_wing, at=[(0.96, 5.0, 2.34), (0.96, 5.5, 2.34), (0.96, 6.0, 2.34), (-0.82, 4.88, 2.34), (0.0, 6.26, 2.34)], group="interior_modern/sandtable", name="smw")
-sand_glass = box(3.52, 2.32, 0.62, at=(0, 5.4, 2.52))
-  | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.28, metallic=0.10, roughness=0.06) | group("interior_modern/sandtable")
+# ==================== 2. MODERN HERITAGE MUSEUM (interior_modern, 苏州历史文化名城保护展示馆 / 2020改建、2024五一首次对公众开放) ====================
+# Built 1:1 from 23 real interior photographs (allinlabs.com 2021 & Suzhou May Day 2024 / 2026 field photography):
+#   - Historic shell: dark chestnut columns on stone plinths, exposed dark timber 扁作 beams, dark charcoal floor
+#   - Modern pure-white sculptural exhibition architecture ("殿中建馆 · 轻介入"):
+#     A) South entrance vertical animated 《平江图》 screen + curved frosted/coral glass over white pebble beds + Song 《平江图》 stele lightbox
+#     B) Central pure-white curved 2nd-floor mezzanine overlook (linear black AC vent band + clear glass balustrade) + curved glass-railed staircase
+#     C) Giant Suzhou Old City physical sandtable (with North Temple Pagoda & canals) + triple-wing 《又见姑苏繁华梦》 multimedia screen
+#     D) East wing: Red Xi Jinping quote plaque, 3 intro banners, 苏州名城保护法规体系 wall + 2 tabletop glass vitrines, 4 古城肌理 banners + 3D golden skyline elevation counter + 2 vertical touchscreen kiosks
+#     E) North zone: Parabolic white projection arch (解读 苏州总体规划/古城保护脉络), curved 历史街区保护规划 table, sculptural white semi-circular archway (环古城风貌带/桃花坞) + backlit 苏州古典园林/百园之城 3D pin map
+#     F) West wing: Detailed 粉墙黛瓦 Pingjiang Historic District physical sandtable (blue Pingjiang Canal + school model), 6 Master Planners banners + CIM counter, long backlit 山塘街 (SHAN TANG STREET) 3D wooden relief + glass-enclosed scroll cabinet
+#     G) Sweeping curved white overhead spotlight tracks along both aisles
 
-# B) 6 Illuminated Walnut & Glass Display Vitrines (moved cleanly to x = +/-8.8, clear of interior gold columns!)
-_vitrine_base = box(1.95, 0.90, 0.92, z0=1.28) | mat("aged_timber", color=(0.30, 0.18, 0.11), roughness=0.44)
-_vitrine_glass = box(1.88, 0.84, 0.96, z0=2.20) | mat("reflective_glass", color=(0.76, 0.88, 0.92), alpha=0.35, metallic=0.1, roughness=0.06)
-_vitrine_glow = box(1.75, 0.72, 0.04, z0=3.14) | mat("classroom_interior", color=(1.0, 0.95, 0.82), emissive=(1.0, 0.90, 0.68), emissive_strength=1.4)
+# ---------- A) SOUTH ENTRANCE FOYER (竖屏动态《平江图》+ 弧形磨砂/珊瑚玻璃 + 白砾石底座 + 《平江图》碑刻灯箱) ----------
+# Central vertical 《平江图》 animated entrance pillar frame (x=0, y=3.20, facing South)
+foyer_pillar_frame = box(1.52, 0.28, 2.80, at=(0.0, 3.20, 2.68))
+  | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.36) | group("interior_modern/foyer")
 
-v_bases = inst(_vitrine_base, at=[(-8.8, 2.6, 0), (-8.8, 5.8, 0), (-8.8, 9.0, 0), (8.8, 2.6, 0), (8.8, 5.8, 0), (8.8, 9.0, 0)], group="interior_modern/vitrines", name="vb")
-v_glass = inst(_vitrine_glass, at=[(-8.8, 2.6, 0), (-8.8, 5.8, 0), (-8.8, 9.0, 0), (8.8, 2.6, 0), (8.8, 5.8, 0), (8.8, 9.0, 0)], group="interior_modern/vitrines", name="vg")
-v_glows = inst(_vitrine_glow, at=[(-8.8, 2.6, 0), (-8.8, 5.8, 0), (-8.8, 9.0, 0), (8.8, 2.6, 0), (8.8, 5.8, 0), (8.8, 9.0, 0)], group="interior_modern/vitrines", name="vl")
+# Flanking curved frosted-white & warm-coral translucent partitions over white pebble beds (allin2_1.jpg)
+foyer_pebble_l = cyl(1.25, 0.08, segs=18, z0=1.28, at=(-1.85, 3.85, 0))
+  | mat("exhibit_pebble", color=(0.88, 0.87, 0.84), roughness=0.88) | group("interior_modern/foyer")
+foyer_pebble_r = cyl(1.25, 0.08, segs=18, z0=1.28, at=(1.85, 3.85, 0))
+  | mat("exhibit_pebble", color=(0.88, 0.87, 0.84), roughness=0.88) | group("interior_modern/foyer")
 
-# Vitrine 1 (-8.8, 2.6): Open Ming Thread-Bound Chronicles (《长洲县志》)
-art_book_cradle = box(0.68, 0.42, 0.10) | rot(-14, 0, 0) | move(-8.8, 2.6, 2.25) | mat("aged_timber", color=(0.35, 0.18, 0.11), roughness=0.48) | group("interior_modern/vitrines")
-art_book_pages = box(0.60, 0.36, 0.06) | rot(-14, 0, 0) | move(-8.8, 2.6, 2.31) | mat("shirt_white", color=(0.90, 0.86, 0.76), roughness=0.78) | group("interior_modern/vitrines")
+foyer_wing_wl = box(0.92, 0.08, 2.74) | rot(0, 0, -24) | move(-1.38, 3.48, 2.68)
+  | mat("exhibit_coral_glass", color=(0.90, 0.58, 0.52), alpha=0.55, roughness=0.18) | group("interior_modern/foyer")
+foyer_wing_wr = box(0.92, 0.08, 2.74) | rot(0, 0, 24) | move(1.38, 3.48, 2.68)
+  | mat("exhibit_coral_glass", color=(0.90, 0.58, 0.52), alpha=0.55, roughness=0.18) | group("interior_modern/foyer")
+foyer_wing_ol = box(0.96, 0.08, 2.74) | rot(0, 0, -48) | move(-2.22, 3.96, 2.68)
+  | mat("exhibit_white", color=(0.90, 0.90, 0.91), alpha=0.72, roughness=0.28) | group("interior_modern/foyer")
+foyer_wing_or = box(0.96, 0.08, 2.74) | rot(0, 0, 48) | move(2.22, 3.96, 2.68)
+  | mat("exhibit_white", color=(0.90, 0.90, 0.91), alpha=0.72, roughness=0.28) | group("interior_modern/foyer")
 
-# Vitrine 2 (-8.8, 5.8): Bronze Tripod Ritual Ding Vessel (明代青铜礼鼎)
-art_ding = revolve([(0.0, 2.26), (0.16, 2.26), (0.12, 2.42), (0.24, 2.54), (0.22, 2.70), (0.26, 2.75), (0.18, 2.76), (0.0, 2.66)], segs=16)
-  | add(arc_tube(center=(0.24, 0, 2.68), rx=0.07, rz=0.09, start=-70, end=70, r=0.02))
-  | add(arc_tube(center=(-0.24, 0, 2.68), rx=0.07, rz=0.09, start=110, end=250, r=0.02))
-  | move(-8.8, 5.8, 0)
-  | mat("aged_bronze", color=(0.36, 0.28, 0.18), metallic=0.84, roughness=0.38) | smooth(30) | group("interior_modern/vitrines")
+# Miniature white carved mountain ridges on gravel beds
+_mini_mtn = cone(0.28, 0.04, 0.24, segs=4, z0=1.36) | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.40)
+foyer_mtns = inst(_mini_mtn, at=[(-1.6, 3.15, 0), (-2.15, 3.45, 0), (1.6, 3.15, 0), (2.15, 3.45, 0)], group="interior_modern/foyer", name="fmtn")
 
-# Vitrine 3 (-8.8, 9.0): Timber Dougong Bracket & Mortise-Tenon Cutaway Model (大成殿斗拱榫卯模型)
-art_mini_hall = box(0.90, 0.48, 0.12, at=(-8.8, 9.0, 2.26))
-  | add(box(0.42, 0.42, 0.24, at=(-8.8, 9.0, 2.44)))
-  | add(box(0.84, 0.34, 0.16, at=(-8.8, 9.0, 2.64)))
-  | add(box(0.34, 0.78, 0.14, at=(-8.8, 9.0, 2.78)))
-  | mat("timber_louver", color=(0.68, 0.46, 0.26), roughness=0.46) | group("interior_modern/vitrines")
+# Tall White Backlit Song 《平江图》 Stele Rubbing Lightbox (West-South foyer, facing SE toward entrance, sohu_11.jpg)
+stele_box = box(1.56, 0.26, 2.72) | rot(0, 0, 24) | move(-4.55, 2.25, 2.64)
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/foyer")
 
-# Vitrine 4 (8.8, 2.6): Unrolled Wen Zhengming Calligraphy Scroll (文徵明行书卷轴)
-art_scroll = box(1.18, 0.44, 0.03, at=(8.8, 2.6, 2.28))
-  | mat("shirt_white", color=(0.91, 0.87, 0.76), roughness=0.76) | group("interior_modern/vitrines")
-_rod = cyl(0.035, 0.52, segs=10) | rot(90, 0, 0) | mat("aged_timber", color=(0.32, 0.16, 0.10), roughness=0.45)
-art_scroll_rod_l = _rod | move(8.20, 2.6, 2.30) | group("interior_modern/vitrines")
-art_scroll_rod_r = _rod | move(9.40, 2.6, 2.30) | group("interior_modern/vitrines")
+# Two sleek modern white gallery benches near south window bay (supporting seat_mus_0..3 cleanly!)
+_gal_bench = box(1.88, 0.46, 0.08, z0=1.64)
+  | add(box(0.08, 0.40, 0.36, at=(-0.78, 0, 1.46)))
+  | add(box(0.08, 0.40, 0.36, at=(0.78, 0, 1.46)))
+  | mat("exhibit_white", color=(0.93, 0.93, 0.94), roughness=0.38)
+gallery_benches = inst(_gal_bench, at=[(-3.35, 0.65, 0), (3.35, 0.65, 0)], group="interior_modern/foyer", name="gbnch")
 
-# Vitrine 5 (8.8, 5.8): Framed Pingjiang City Stone Map Rubbing (南宋平江图石刻拓片)
-art_rubbing_frame = box(0.92, 0.56, 0.08) | rot(26, 0, 0) | move(8.8, 5.8, 2.36)
-  | mat("aged_timber", color=(0.30, 0.16, 0.10), roughness=0.46) | group("interior_modern/vitrines")
-art_rubbing_face = box(0.80, 0.46, 0.09) | rot(26, 0, 0) | move(8.8, 5.8, 2.365)
-  | mat("bluestone_paving", color=(0.24, 0.26, 0.28), roughness=0.74) | group("interior_modern/vitrines")
+# Ceiling-mounted black multimedia projectors under mezzanine soffit (allin2_1.jpg)
+_proj = box(0.46, 0.36, 0.16, at=(0, 0, 3.84))
+  | add(cyl(0.03, 0.24, segs=8, at=(0, 0, 4.00)))
+  | mat("exhibit_dark_frame", color=(0.14, 0.16, 0.19), metallic=0.52, roughness=0.38)
+foyer_projs = inst(_proj, at=[(-1.85, 2.85, 0), (1.85, 2.85, 0), (-3.85, 3.45, 0), (3.85, 3.45, 0)], group="interior_modern/foyer", name="fprj")
 
-# Vitrine 6 (8.8, 9.0): Golden Heritage Trophy & Centennial School Medal (百年名校荣誉奖杯)
-art_trophy = revolve([(0.0, 2.22), (0.14, 2.22), (0.10, 2.32), (0.04, 2.48), (0.16, 2.66), (0.14, 2.78), (0.0, 2.74)], segs=16)
-  | move(8.8, 9.0, 0)
-  | mat("gold_ornament", color=(0.86, 0.69, 0.26), metallic=0.84, roughness=0.28) | smooth(30) | group("interior_modern/vitrines")
 
-# C) 3-Panel Rear Exhibition Wall (includes CENTER stand for 《平江图》 so NOTHING floats!) + East/West Side Thematic Walls
-_panel_stand = box(3.0, 0.45, 0.14, z0=1.28)
-  | add(box(2.9, 0.16, 2.25, z0=1.42))
-  | mat("aged_timber", color=(0.34, 0.18, 0.11), roughness=0.48)
-ex_panels_n = inst(_panel_stand, at=[(-3.5, 10.8, 0), (0.0, 10.8, 0), (3.5, 10.8, 0)], group="interior_modern/panels", name="expn")
+# ---------- B) CENTRAL PURE-WHITE CURVED 2F MEZZANINE & GLASS-RAILED STAIRCASE (纯白弧形夹层 + 玻璃扶手楼梯) ----------
+# Elliptical C-arc curved mezzanine slab & white fascia (angle -155..+155 deg, open on North side toward giant screen!)
+def mz_ang(i) = -2.65 + (i / 18.0) * 5.30
+def mz_ox(i) = 5.65 * sin(mz_ang(i))
+def mz_oy(i) = 6.20 - 3.30 * cos(mz_ang(i))
+def mz_ix(i) = 4.30 * sin(mz_ang(i))
+def mz_iy(i) = 6.20 - 2.15 * cos(mz_ang(i))
 
-# East & West Outer-Aisle Exhibition Walls (西厢状元榜与孔子师表景墙 / 东厢百年校史时间轴)
-_side_wall_stand = box(0.45, 5.6, 0.14, z0=1.28)
-  | add(box(0.16, 5.4, 2.30, z0=1.42))
-  | mat("aged_timber", color=(0.34, 0.18, 0.11), roughness=0.48)
-ex_panels_ew = inst(_side_wall_stand, at=[(-13.6, 5.8, 0), (13.6, 5.8, 0)], group="interior_modern/panels", name="expew")
+# Mezzanine walkable white floor deck (z = 4.18)
+mezz_deck = sheet([[(mz_ix(i) + (j / 2.0) * (mz_ox(i) - mz_ix(i)), mz_iy(i) + (j / 2.0) * (mz_oy(i) - mz_iy(i)), 4.18) for j in range(3)] for i in range(19)], t=0.22)
+  | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.38) | group("interior_modern/mezzanine")
 
-# 2 Interactive Multimedia Touch Kiosks (古城数字孪生交互触控屏)
-_kiosk = box(0.68, 0.56, 0.10, z0=1.28)
-  | add(box(0.24, 0.24, 0.96, z0=1.38))
-  | add(box(0.76, 0.48, 0.08) | rot(-32, 0, 0) | move(0, 0, 2.40))
-  | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.68, roughness=0.32)
-kiosks = inst(_kiosk, at=[(-2.8, 2.2, 0), (2.8, 2.2, 0)], group="interior_modern/panels", name="ksk")
-_kiosk_scr = box(0.66, 0.38, 0.09) | rot(-32, 0, 0) | move(0, 0, 2.41)
-  | mat("classroom_interior", color=(0.82, 0.94, 0.98), emissive=(0.45, 0.78, 0.92), emissive_strength=1.2)
-kiosk_scrs = inst(_kiosk_scr, at=[(-2.8, 2.2, 0), (2.8, 2.2, 0)], group="interior_modern/panels", name="kscs")
+# Outer curved pure-white fascia skirt (z = 3.92..4.52, matching sohu_04.jpg & sohu_11.jpg)
+mezz_fascia = sheet([[(mz_ox(i), mz_oy(i), 3.92 + (j / 2.0) * 0.60) for i in range(19)] for j in range(3)], t=0.14)
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.32) | group("interior_modern/mezzanine")
 
-# D) 2 Sunlit Oak Heritage Reading Tables + Properly Grounded Benches WITH SOLID LEGS (x = +/-4.4, y = 2.6)!
-_oak_table = box(2.4, 1.05, 0.08, at=(0, 0, 2.04))
-  | add(box(0.10, 0.88, 0.76, at=(-1.02, 0, 1.66)))
-  | add(box(0.10, 0.88, 0.76, at=(1.02, 0, 1.66)))
-  | add(box(2.1, 0.34, 0.06, at=(0, -0.78, 1.72)))
-  | add(box(0.08, 0.30, 0.44, at=(-0.85, -0.78, 1.50)))
-  | add(box(0.08, 0.30, 0.44, at=(0.85, -0.78, 1.50)))
-  | add(box(2.1, 0.34, 0.06, at=(0, 0.78, 1.72)))
-  | add(box(0.08, 0.30, 0.44, at=(-0.85, 0.78, 1.50)))
-  | add(box(0.08, 0.30, 0.44, at=(0.85, 0.78, 1.50)))
-  | mat("timber_louver", color=(0.54, 0.35, 0.20), roughness=0.46)
-read_tables = inst(_oak_table, at=[(-4.4, 2.6, 0), (4.4, 2.6, 0)], group="interior_modern/tables", name="rtbl")
+# Signature black linear AC louver vent band wrapping the curved white fascia (sohu_04.jpg, sohu_11.jpg)
+mezz_ac_band = sheet([[(5.73 * sin(mz_ang(i)), 6.20 - 3.36 * cos(mz_ang(i)), 4.10 + (j / 1.0) * 0.16) for i in range(19)] for j in range(2)], t=0.04)
+  | mat("exhibit_dark_frame", color=(0.14, 0.16, 0.19), metallic=0.45, roughness=0.42) | group("interior_modern/mezzanine")
 
-_desk_lamp = cyl(0.07, 0.34, segs=10, z0=2.08)
-  | add(cone(0.16, 0.07, 0.15, segs=12, z0=2.40))
-  | mat("gold_ornament", color=(0.76, 0.60, 0.26), metallic=0.80, roughness=0.30)
-read_lamps = inst(_desk_lamp, at=[(-4.4, 2.6, 0), (4.4, 2.6, 0)], group="interior_modern/tables", name="rlmp")
+# Curved frameless clear glass balustrade around mezzanine perimeter (z = 4.52..5.52)
+mezz_glass_out = sheet([[(5.58 * sin(mz_ang(i)), 6.20 - 3.24 * cos(mz_ang(i)), 4.52 + (j / 2.0) * 1.00) for i in range(19)] for j in range(3)], t=0.04)
+  | mat("reflective_glass", color=(0.82, 0.90, 0.94), alpha=0.28, metallic=0.12, roughness=0.08) | group("interior_modern/mezzanine")
 
-# E) Suspended Museum Warm Track-Lighting Bars (照亮大殿校史馆与中心沙盘)
-_track_bar = box(4.4, 0.10, 0.08, z0=6.60) | mat("dark_metal", color=(0.18, 0.20, 0.24), metallic=0.65, roughness=0.36)
-  | add(box(4.1, 0.08, 0.04, z0=6.55) | mat("classroom_interior", color=(1.0, 0.96, 0.86), emissive=(1.0, 0.92, 0.72), emissive_strength=1.8))
-mod_tracks = inst(_track_bar, at=[(-8.8, 5.6, 0), (0.0, 5.4, 0), (8.8, 5.6, 0), (-3.5, 9.6, 0), (3.5, 9.6, 0)], group="interior_modern/lights", name="mtrk")
+# Inner glass balustrade looking down into the giant Old City sandtable theater!
+mezz_glass_in = sheet([[(4.36 * sin(mz_ang(i)), 6.20 - 2.20 * cos(mz_ang(i)), 4.30 + (j / 2.0) * 1.02) for i in range(19)] for j in range(3)], t=0.04)
+  | mat("reflective_glass", color=(0.82, 0.90, 0.94), alpha=0.26, metallic=0.12, roughness=0.08) | group("interior_modern/mezzanine")
+
+# Brushed metal top handrails along outer & inner glass edges
+mezz_rail_out = tube([(5.58 * sin(mz_ang(i)), 6.20 - 3.24 * cos(mz_ang(i)), 5.54) for i in range(19)], r=0.032)
+  | mat("exhibit_dark_frame", color=(0.68, 0.70, 0.74), metallic=0.82, roughness=0.24) | group("interior_modern/mezzanine")
+mezz_rail_in = tube([(4.36 * sin(mz_ang(i)), 6.20 - 2.20 * cos(mz_ang(i)), 5.34) for i in range(19)], r=0.028)
+  | mat("exhibit_dark_frame", color=(0.68, 0.70, 0.74), metallic=0.82, roughness=0.24) | group("interior_modern/mezzanine")
+
+# Slim dark cylindrical support stanchions under mezzanine (blending with hall architecture)
+_mz_post = cyl(0.10, 2.74, segs=12, z0=1.28) | mat("exhibit_dark_frame", color=(0.18, 0.19, 0.21), metallic=0.55, roughness=0.38)
+mezz_posts = inst(_mz_post, at=[(-4.8, 4.1, 0), (4.8, 4.1, 0), (-5.0, 7.6, 0), (5.0, 7.6, 0), (-2.6, 3.5, 0), (2.6, 3.5, 0)], group="interior_modern/mezzanine", name="mzp")
+
+# Curved White Glass-Railed Staircase ascending on West side (sohu_04.jpg, sohu_13.jpg: x=-5.65..-4.95, y=3.1..6.35)
+_stair_step = box(1.18, 0.28, 0.22) | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.36)
+mezz_steps = inst(_stair_step, at=[(-5.75 + i * 0.055, 3.15 + i * 0.24, 1.39 + i * 0.215) for i in range(13)], group="interior_modern/mezzanine", name="mzs")
+
+stair_stringer = sheet([[(-6.34 + (i / 12.0) * 0.66 + j * 1.18, 3.08 + (i / 12.0) * 3.05, 1.28 + (i / 12.0) * 2.75) for j in range(2)] for i in range(13)], t=0.14)
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/mezzanine")
+
+stair_glass_w = sheet([[(-6.34 + (i / 12.0) * 0.66, 3.08 + (i / 12.0) * 3.05, 1.42 + (i / 12.0) * 2.75 + j * 0.96) for i in range(13)] for j in range(2)], t=0.04)
+  | mat("reflective_glass", color=(0.82, 0.90, 0.94), alpha=0.30, metallic=0.12, roughness=0.08) | group("interior_modern/mezzanine")
+
+stair_glass_e = sheet([[(-5.16 + (i / 12.0) * 0.66, 3.08 + (i / 12.0) * 3.05, 1.42 + (i / 12.0) * 2.75 + j * 0.96) for i in range(13)] for j in range(2)], t=0.04)
+  | mat("reflective_glass", color=(0.82, 0.90, 0.94), alpha=0.30, metallic=0.12, roughness=0.08) | group("interior_modern/mezzanine")
+
+stair_rail_w = tube([(-6.34 + (i / 6.0) * 0.66, 3.08 + (i / 6.0) * 3.05, 2.40 + (i / 6.0) * 2.75) for i in range(7)], r=0.028)
+  | mat("exhibit_dark_frame", color=(0.68, 0.70, 0.74), metallic=0.82, roughness=0.24) | group("interior_modern/mezzanine")
+
+
+# ---------- C) CENTRAL GIANT SUZHOU OLD CITY SANDTABLE & 《又见姑苏繁华梦》 TRIPLE MULTIMEDIA SCREEN (allin1_2.jpg) ----------
+# Giant Suzhou Old City Physical Sandtable (14.2 km2 moat-encircled city grid + North Temple Pagoda)
+city_sand_base = box(5.20, 2.85, 0.80, at=(0.0, 6.80, 1.68))
+  | mat("exhibit_dark_frame", color=(0.15, 0.17, 0.20), roughness=0.45) | group("interior_modern/main_sandtable")
+city_sand_rim = box(5.32, 2.96, 0.08, at=(0.0, 6.80, 2.12))
+  | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.34) | group("interior_modern/main_sandtable")
+city_sand_deck = box(5.06, 2.72, 0.05, at=(0.0, 6.80, 2.16))
+  | mat("exhibit_basswood", color=(0.76, 0.68, 0.54), roughness=0.72) | group("interior_modern/main_sandtable")
+
+# Outer Moat & criss-crossing Suzhou canals (水陆并行双棋盘格局)
+city_moat_s = box(4.65, 0.14, 0.06, at=(0.0, 5.72, 2.17))
+  | add(box(4.65, 0.14, 0.06, at=(0.0, 7.88, 2.17)))
+  | add(box(0.14, 2.30, 0.06, at=(-2.26, 6.80, 2.17)))
+  | add(box(0.14, 2.30, 0.06, at=(2.26, 6.80, 2.17)))
+  | add(box(4.36, 0.08, 0.06, at=(0.0, 6.55, 2.17)))
+  | add(box(0.08, 2.05, 0.06, at=(-0.75, 6.80, 2.17)))
+  | add(box(0.08, 2.05, 0.06, at=(0.88, 6.80, 2.17)))
+  | mat("exhibit_canal_blue", color=(0.22, 0.56, 0.78), emissive=(0.10, 0.36, 0.58), emissive_strength=0.45, roughness=0.18)
+  | group("interior_modern/main_sandtable")
+
+# Dense miniature low-rise courtyard urban blocks across the Old City grid
+_city_blk_row = box(0.38, 0.24, 0.09, at=(0, -0.72, 0))
+  | add(box(0.38, 0.24, 0.09, at=(0, -0.24, 0)))
+  | add(box(0.38, 0.24, 0.09, at=(0, 0.24, 0)))
+  | add(box(0.38, 0.24, 0.09, at=(0, 0.72, 0)))
+  | mat("dark_roof_tile", color=(0.30, 0.31, 0.33), roughness=0.72)
+_city_blk_mid = box(0.32, 0.26, 0.11, at=(0, -0.48, 0))
+  | add(box(0.32, 0.26, 0.11, at=(0, 0.0, 0)))
+  | add(box(0.32, 0.26, 0.11, at=(0, 0.48, 0)))
+  | mat("exhibit_basswood", color=(0.82, 0.70, 0.50), roughness=0.62)
+city_blocks_a = inst(_city_blk_row, at=[(-1.85 + ix * 0.52, 6.77, 2.23) for ix in range(8)], group="interior_modern/main_sandtable", name="cba")
+city_blocks_b = inst(_city_blk_mid, at=[(-1.60 + ix * 0.52, 6.74, 2.24) for ix in range(7)], group="interior_modern/main_sandtable", name="cbb")
+
+# Iconic Miniature North Temple Pagoda (北寺塔) & Twin Pagodas (双塔) rising from the city sandtable!
+city_beisita = cyl(0.085, 0.16, segs=8, z0=2.20, at=(-1.55, 7.38, 0))
+  | add(cyl(0.068, 0.16, segs=8, z0=2.36, at=(-1.55, 7.38, 0)))
+  | add(cyl(0.052, 0.15, segs=8, z0=2.52, at=(-1.55, 7.38, 0)))
+  | add(cone(0.048, 0.008, 0.14, segs=8, z0=2.67, at=(-1.55, 7.38, 0)))
+  | mat("exhibit_white", color=(0.94, 0.92, 0.86), roughness=0.45) | group("interior_modern/main_sandtable")
+
+city_shuangta = cyl(0.042, 0.28, segs=8, z0=2.20, at=(0.56, 6.22, 0))
+  | add(cyl(0.042, 0.28, segs=8, z0=2.20, at=(0.72, 6.22, 0)))
+  | mat("exhibit_white", color=(0.92, 0.90, 0.84), roughness=0.48) | group("interior_modern/main_sandtable")
+
+# Giant 《又见姑苏繁华梦》 Central Main Screen + Flanking Side Wing Screens + Blue Theater Headers (allin1_2.jpg)
+main_scr_frame = box(6.30, 0.26, 3.68, at=(0.0, 9.85, 4.30))
+  | add(box(0.24, 0.30, 1.24, at=(-2.85, 9.85, 1.90)))
+  | add(box(0.24, 0.30, 1.24, at=(2.85, 9.85, 1.90)))
+  | mat("exhibit_dark_frame", color=(0.10, 0.12, 0.16), metallic=0.45, roughness=0.38) | group("interior_modern/main_sandtable")
+
+wing_scr_l = box(1.86, 0.18, 2.75) | rot(0, 0, 34) | move(-3.92, 9.18, 4.18)
+  | mat("exhibit_dark_frame", color=(0.12, 0.14, 0.18), metallic=0.45, roughness=0.38) | group("interior_modern/main_sandtable")
+wing_scr_r = box(1.86, 0.18, 2.75) | rot(0, 0, -34) | move(3.92, 9.18, 4.18)
+  | mat("exhibit_dark_frame", color=(0.12, 0.14, 0.18), metallic=0.45, roughness=0.38) | group("interior_modern/main_sandtable")
+
+# Signature glowing cobalt-blue theater side-header fascia beams (allin1_2.jpg)
+wing_blue_l = box(1.94, 0.22, 0.34) | rot(0, 0, 34) | move(-3.92, 9.18, 5.76)
+  | mat("exhibit_canal_blue", color=(0.14, 0.42, 0.92), emissive=(0.10, 0.38, 0.92), emissive_strength=1.1) | group("interior_modern/main_sandtable")
+wing_blue_r = box(1.94, 0.22, 0.34) | rot(0, 0, -34) | move(3.92, 9.18, 5.76)
+  | mat("exhibit_canal_blue", color=(0.14, 0.42, 0.92), emissive=(0.10, 0.38, 0.92), emissive_strength=1.1) | group("interior_modern/main_sandtable")
+
+
+# ---------- D) EAST EXHIBITION WING (法规体系 + 桌台玻璃展柜 + 古城肌理四幅垂幔 + 天际线标高斜台 + 互动触屏) ----------
+# Clean light-grey gallery backdrop wall along East wall (x=14.32)
+east_backdrop = box(0.14, 11.40, 4.35, at=(14.32, 6.00, 3.455))
+  | mat("exhibit_grey_wall", color=(0.76, 0.78, 0.80), roughness=0.68) | group("interior_modern/east_wing")
+
+# Red Xi Jinping quote backing plaque near SE front lattice window (sohu_10.jpg, facing North into hall!)
+east_red_quote = box(1.66, 0.12, 1.18, at=(5.90, -0.36, 2.78))
+  | mat("exhibit_red_quote", color=(0.82, 0.14, 0.12), emissive=(0.48, 0.06, 0.05), emissive_strength=0.65, roughness=0.34)
+  | group("interior_modern/east_wing")
+
+# Continuous slanted pure-white display counter running along East wall (y in [0.9, 11.4], tilted toward -X!)
+east_counter_top = box(1.12, 10.60, 0.10) | rot(0, -14, 0) | move(13.05, 6.15, 2.16)
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/east_wing")
+_ec_leg = box(0.76, 0.08, 0.82, z0=1.28) | mat("exhibit_dark_frame", color=(0.16, 0.18, 0.21), roughness=0.45)
+east_counter_legs = inst(_ec_leg, at=[(13.05, 1.4 + i * 2.35, 0) for i in range(5)], group="interior_modern/east_wing", name="eclg")
+
+# 2 Black-Plinth Small Tabletop Glass Vitrines on South-East counter (sohu_10.jpg)
+_tb_vit_base = box(0.54, 0.84, 0.24, z0=2.16) | mat("exhibit_dark_frame", color=(0.14, 0.15, 0.18), roughness=0.38)
+_tb_vit_glass = box(0.50, 0.80, 0.44, z0=2.40) | mat("reflective_glass", color=(0.82, 0.90, 0.94), alpha=0.30, metallic=0.10, roughness=0.06)
+_tb_vit_art = cyl(0.08, 0.22, segs=10, z0=2.40) | mat("gold_ornament", color=(0.84, 0.68, 0.26), metallic=0.78, roughness=0.28)
+east_vitrines_b = inst(_tb_vit_base, at=[(13.12, 1.85, 0), (13.12, 3.15, 0)], group="interior_modern/east_wing", name="evb")
+east_vitrines_g = inst(_tb_vit_glass, at=[(13.12, 1.85, 0), (13.12, 3.15, 0)], group="interior_modern/east_wing", name="evg")
+east_vitrines_a = inst(_tb_vit_art, at=[(13.12, 1.85, 0), (13.12, 3.15, 0)], group="interior_modern/east_wing", name="eva")
+
+# 3D Raised Golden Architectural Skyline Reliefs on North-East slanted counter (北寺塔76M/瑞光塔53M/双塔33M/玄妙观30M/盘门21M/大成殿15M, sohu_02/12.jpg)
+_gold_pagoda_tall = box(0.06, 0.16, 0.56) | rot(0, -14, 0) | mat("gold_ornament", color=(0.82, 0.66, 0.26), metallic=0.75, roughness=0.32)
+_gold_pagoda_mid = box(0.06, 0.22, 0.36) | rot(0, -14, 0) | mat("gold_ornament", color=(0.82, 0.66, 0.26), metallic=0.75, roughness=0.32)
+_gold_hall_low = box(0.06, 0.44, 0.22) | rot(0, -14, 0) | mat("gold_ornament", color=(0.82, 0.66, 0.26), metallic=0.75, roughness=0.32)
+east_skyline_t = inst(_gold_pagoda_tall, at=[(13.06, 7.65, 2.38), (13.06, 9.25, 2.35)], group="interior_modern/east_wing", name="eskt")
+east_skyline_m = inst(_gold_pagoda_mid, at=[(13.06, 6.25, 2.32), (13.06, 6.95, 2.32), (13.06, 10.15, 2.30)], group="interior_modern/east_wing", name="eskm")
+east_skyline_h = inst(_gold_hall_low, at=[(13.06, 8.45, 2.28)], group="interior_modern/east_wing", name="eskh")
+
+# 2 Freestanding Black-Framed Vertical Interactive Touchscreen Kiosks (allin2_2.jpg, sohu_12.jpg)
+_vert_kiosk = box(0.54, 0.54, 0.08, z0=1.28)
+  | add(cyl(0.055, 0.96, segs=10, z0=1.36))
+  | add(box(0.12, 0.82, 1.38, at=(0, 0, 2.66)))
+  | mat("exhibit_dark_frame", color=(0.13, 0.15, 0.18), metallic=0.58, roughness=0.34)
+east_kiosks = inst(_vert_kiosk, at=[(9.35, 3.85, 0), (9.35, 8.55, 0)], group="interior_modern/east_wing", name="eksk")
+
+
+# ---------- E) NORTH PLANNING ARCH, CURVED HISTORIC-DISTRICT TABLE & CLASSICAL GARDENS ARCHWAY ----------
+# 1) North-East Sculptural White Parabolic Projection Arch ("解读 苏州总体规划 / 古城保护脉络", allin1_4.jpg, sohu_07.jpg)
+def pa_x(i) = 9.00 + (-1.0 + i / 6.0) * 2.35
+def pa_top(i) = 2.02 + 2.58 * cos((-1.0 + i / 6.0) * 1.48) * cos((-1.0 + i / 6.0) * 1.48)
+def pa_bot(i) = 1.92 - 0.16 * cos((-1.0 + i / 6.0) * 1.40)
+
+north_proj_arch = sheet([[(pa_x(i), 11.75 - 0.22 * cos((-1.0 + i / 6.0) * 1.45), pa_bot(i) + (j / 4.0) * (pa_top(i) - pa_bot(i))) for i in range(13)] for j in range(5)], t=0.14)
+  | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.38) | group("interior_modern/north_zone")
+north_arch_legs = inst(box(0.10, 0.16, 0.64, z0=1.28) | mat("exhibit_dark_frame", color=(0.14, 0.16, 0.19), roughness=0.45), at=[(7.4, 11.68, 0), (10.6, 11.68, 0)], group="interior_modern/north_zone", name="nalg")
+
+# 2) North-Center-East Curved White Cantilevered 《历史街区保护规划》 Table + Red Quote Plaque (allin1_3.jpg)
+def hd_x(i) = 4.25 + (-1.0 + i / 4.0) * 1.65
+def hd_y(i) = 10.65 + 0.24 * (-1.0 + i / 4.0) * (-1.0 + i / 4.0)
+north_hd_table = sheet([[(hd_x(i), hd_y(i) + j * 0.92, 2.02 + j * 0.16) for i in range(9)] for j in range(2)], t=0.10)
+  | mat("exhibit_white", color=(0.94, 0.94, 0.95), roughness=0.36) | group("interior_modern/north_zone")
+north_hd_legs = inst(box(0.08, 0.68, 0.78, z0=1.28) | mat("exhibit_dark_frame", color=(0.16, 0.18, 0.21), roughness=0.45), at=[(3.0, 11.05, 0), (5.5, 11.05, 0)], group="interior_modern/north_zone", name="nhlg")
+north_red_quote = box(1.56, 0.12, 1.08, at=(4.25, 12.16, 3.16))
+  | mat("exhibit_red_quote", color=(0.82, 0.14, 0.12), emissive=(0.48, 0.06, 0.05), emissive_strength=0.65, roughness=0.34)
+  | group("interior_modern/north_zone")
+
+# 3) North-West Pure-White Semi-Circular Sculptural Archway framing 《环古城风貌带/桃花坞》 Wall (sohu_16.jpg)
+north_white_arch = arc_tube(center=(-7.60, 10.85, 2.65), rx=2.05, rz=2.05, start=-12, end=192, r=0.26)
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.32) | group("interior_modern/north_zone")
+north_arch_pier_l = box(0.52, 0.56, 1.44, at=(-9.62, 10.85, 2.00))
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.32) | group("interior_modern/north_zone")
+north_arch_pier_r = box(0.52, 0.56, 1.44, at=(-5.58, 10.85, 2.00))
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.32) | group("interior_modern/north_zone")
+north_nw_wall = box(5.40, 0.16, 3.90, at=(-7.60, 12.22, 3.23))
+  | mat("exhibit_white", color=(0.92, 0.92, 0.93), roughness=0.52) | group("interior_modern/north_zone")
+
+# 4) Backlit White 《苏州古典园林 · 百园之城》 Tabletop Map with 3D Garden Pin Markers (sohu_16.jpg)
+garden_tbl_base = box(2.58, 1.32, 0.82, at=(-7.60, 8.75, 1.69))
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/north_zone")
+garden_tbl_glow = box(1.56, 1.06, 0.05, at=(-7.60, 8.75, 2.11))
+  | mat("exhibit_canal_blue", color=(0.68, 0.88, 0.98), emissive=(0.42, 0.72, 0.92), emissive_strength=0.95, roughness=0.16)
+  | group("interior_modern/north_zone")
+_gpin_col = cyl(0.014, 0.12, segs=6, z0=2.14, at=(0, -0.33, 0))
+  | add(sphere(0.040, at=(0, -0.33, 2.27)))
+  | add(cyl(0.014, 0.12, segs=6, z0=2.14, at=(0, -0.11, 0)))
+  | add(sphere(0.040, at=(0, -0.11, 2.27)))
+  | add(cyl(0.014, 0.12, segs=6, z0=2.14, at=(0, 0.11, 0)))
+  | add(sphere(0.040, at=(0, 0.11, 2.27)))
+  | add(cyl(0.014, 0.12, segs=6, z0=2.14, at=(0, 0.33, 0)))
+  | add(sphere(0.040, at=(0, 0.33, 2.27)))
+  | mat("exhibit_white", color=(0.96, 0.96, 0.98), roughness=0.28)
+garden_pins = inst(_gpin_col, at=[(-8.12 + ix * 0.26, 8.75, 0) for ix in range(5)], group="interior_modern/north_zone", name="gpin")
+
+
+# ---------- F) WEST WING: PINGJIANG HISTORIC DISTRICT MODEL, MASTER PLANNERS & SHANTANG STREET RELIEF CABINET ----------
+# Clean gallery backdrop wall along West wall (x=-14.32)
+west_backdrop = box(0.14, 11.40, 4.35, at=(-14.32, 6.00, 3.455))
+  | mat("exhibit_grey_wall", color=(0.76, 0.78, 0.80), roughness=0.68) | group("interior_modern/west_wing")
+
+# 1) Detailed 粉墙黛瓦 Pingjiang Historic District Physical Sandtable (sohu_01, 04, 06, 13, 14.jpg)
+pj_tbl_base = box(3.26, 2.18, 0.80, at=(-9.35, 4.10, 1.68))
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/west_wing")
+pj_tbl_rim = box(3.40, 2.32, 0.08, at=(-9.35, 4.10, 2.12))
+  | mat("exhibit_white", color=(0.97, 0.97, 0.98), roughness=0.30) | group("interior_modern/west_wing")
+pj_tbl_ground = box(3.16, 2.08, 0.04, at=(-9.35, 4.10, 2.15))
+  | mat("granite_stone", color=(0.74, 0.74, 0.72), roughness=0.76) | group("interior_modern/west_wing")
+# Bright blue Pingjiang Canal running right down the center of the model (sohu_06.jpg)
+pj_canal = box(0.18, 2.04, 0.05, at=(-9.35, 4.10, 2.16))
+  | add(box(3.06, 0.12, 0.05, at=(-9.35, 3.28, 2.16)))
+  | mat("exhibit_canal_blue", color=(0.18, 0.58, 0.82), emissive=(0.10, 0.42, 0.68), emissive_strength=0.60, roughness=0.16)
+  | group("interior_modern/west_wing")
+# Miniature white-plaster dark-roof Suzhou courtyard rows (粉墙黛瓦)
+_pj_house_col = box(0.32, 0.18, 0.12, z0=2.17, at=(0, -0.54, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.90), roughness=0.65)
+  | add(box(0.35, 0.21, 0.05, z0=2.29, at=(0, -0.54, 0)) | mat("dark_roof_tile", color=(0.24, 0.26, 0.29), roughness=0.70))
+  | add(box(0.32, 0.18, 0.12, z0=2.17, at=(0, -0.18, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.90), roughness=0.65))
+  | add(box(0.35, 0.21, 0.05, z0=2.29, at=(0, -0.18, 0)) | mat("dark_roof_tile", color=(0.24, 0.26, 0.29), roughness=0.70))
+  | add(box(0.32, 0.18, 0.12, z0=2.17, at=(0, 0.18, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.90), roughness=0.65))
+  | add(box(0.35, 0.21, 0.05, z0=2.29, at=(0, 0.18, 0)) | mat("dark_roof_tile", color=(0.24, 0.26, 0.29), roughness=0.70))
+  | add(box(0.32, 0.18, 0.12, z0=2.17, at=(0, 0.54, 0)) | mat("suzhou_white_plaster", color=(0.93, 0.92, 0.90), roughness=0.65))
+  | add(box(0.35, 0.21, 0.05, z0=2.29, at=(0, 0.54, 0)) | mat("dark_roof_tile", color=(0.24, 0.26, 0.29), roughness=0.70))
+pj_houses_w = inst(_pj_house_col, at=[(-10.55 + ix * 0.44, 4.18, 0) for ix in range(3)], group="interior_modern/west_wing", name="pjhw")
+pj_houses_e = inst(_pj_house_col, at=[(-8.88 + ix * 0.44, 4.02, 0) for ix in range(3)], group="interior_modern/west_wing", name="pjhe")
+# White multi-story school buildings & terracotta-green sports court inside the model (sohu_01, 04, 13.jpg)
+pj_school_bldg = box(0.56, 0.30, 0.24, at=(-8.35, 4.78, 2.29))
+  | add(box(0.46, 0.24, 0.22, at=(-8.35, 4.42, 2.28)))
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.38) | group("interior_modern/west_wing")
+pj_school_court = box(0.42, 0.26, 0.03, at=(-9.88, 4.86, 2.18))
+  | mat("vermilion_wood", color=(0.76, 0.34, 0.24), roughness=0.68) | group("interior_modern/west_wing")
+
+# 2) West-South Slanted White CIM+数字孪生古城 / 01-03 Counter under Master Planners Banners (sohu_04.jpg)
+west_s_counter = box(1.08, 4.45, 0.10) | rot(0, 14, 0) | move(-13.05, 3.00, 2.16)
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/west_wing")
+west_s_legs = inst(_ec_leg, at=[(-13.05, 1.35, 0), (-13.05, 3.00, 0), (-13.05, 4.65, 0)], group="interior_modern/west_wing", name="wslg")
+
+# 3) West-North Long Illuminated 《山塘街 SHAN TANG STREET》 3D Wooden Relief + Painted Scroll Cabinet (sohu_05, 08, 09, 15.jpg)
+shantang_cab_top = box(0.56, 5.75, 0.28, at=(-13.94, 8.55, 4.58))
+  | add(box(0.56, 5.75, 0.10, at=(-13.94, 8.55, 2.98)))
+  | add(box(0.56, 5.75, 0.16, at=(-13.94, 8.55, 2.22)))
+  | add(box(0.56, 0.16, 2.52, at=(-13.94, 5.75, 3.40)))
+  | add(box(0.56, 0.16, 2.52, at=(-13.94, 11.35, 3.40)))
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.32) | group("interior_modern/west_wing")
+# Warm backlit recess LED strip inside top cabinet
+shantang_led = box(0.14, 5.45, 0.05, at=(-13.78, 8.55, 4.42))
+  | mat("exhibit_led_glow", color=(1.0, 0.98, 0.94), emissive=(1.0, 0.96, 0.88), emissive_strength=1.6)
+  | group("interior_modern/west_wing")
+# Upper tier: 3D basswood architectural relief + blue Shantang Canal mounted on vertical white relief board (sohu_05, 09, 15.jpg)
+shantang_relief_bg = box(0.06, 5.46, 1.40, at=(-14.14, 8.55, 3.72))
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.52) | group("interior_modern/west_wing")
+shantang_canal = box(0.08, 5.20, 0.14, at=(-14.10, 8.55, 3.55))
+  | mat("exhibit_canal_blue", color=(0.24, 0.62, 0.84), roughness=0.28) | group("interior_modern/west_wing")
+_st_wood_blk = box(0.10, 0.42, 0.34) | mat("exhibit_basswood", color=(0.84, 0.68, 0.44), roughness=0.52)
+shantang_relief_u = inst(_st_wood_blk, at=[(-14.07, 6.25 + i * 0.56, 3.88) for i in range(9)], group="interior_modern/west_wing", name="stru")
+shantang_relief_l = inst(_st_wood_blk, at=[(-14.07, 6.45 + i * 0.62, 3.30) for i in range(8)], group="interior_modern/west_wing", name="strl")
+# Lower tier glass cover over painted Shantang scroll
+shantang_scroll_glass = box(0.04, 5.46, 0.66, at=(-13.68, 8.55, 2.60))
+  | mat("reflective_glass", color=(0.86, 0.92, 0.94), alpha=0.22, metallic=0.10, roughness=0.06) | group("interior_modern/west_wing")
+# Front slanted white Shantang counter with red miniature pavilions (sohu_05, 08, 15.jpg)
+shantang_counter = box(1.16, 5.75, 0.10) | rot(0, 14, 0) | move(-12.92, 8.55, 2.14)
+  | mat("exhibit_white", color=(0.95, 0.95, 0.96), roughness=0.34) | group("interior_modern/west_wing")
+shantang_c_legs = inst(_ec_leg, at=[(-12.92, 6.2, 0), (-12.92, 8.55, 0), (-12.92, 10.9, 0)], group="interior_modern/west_wing", name="stlg")
+_mini_pav = box(0.10, 0.10, 0.12, z0=2.18) | add(cone(0.09, 0.01, 0.06, segs=4, z0=2.30))
+  | mat("exhibit_red_quote", color=(0.76, 0.16, 0.14), roughness=0.40)
+shantang_pavs = inst(_mini_pav, at=[(-12.76, 6.9, 0), (-12.76, 8.4, 0), (-12.76, 10.0, 0)], group="interior_modern/west_wing", name="stpv")
+
+
+# ---------- G) CURVED WHITE SUSPENDED SPOTLIGHT TRACKS (白色弧形射灯导轨带, sohu_02/04/10/12.jpg) ----------
+def trk_y(i) = 0.80 + (i / 10.0) * 10.60
+def trk_ex(i) = 11.95 + 0.55 * sin((i / 10.0) * 3.14159)
+def trk_wx(i) = -11.95 - 0.55 * sin((i / 10.0) * 3.14159)
+
+track_ribbon_e = sheet([[(trk_ex(i) + (j - 0.5) * 0.24, trk_y(i), 5.42) for j in range(2)] for i in range(11)], t=0.06)
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.30) | group("interior_modern/lights")
+track_ribbon_w = sheet([[(trk_wx(i) + (j - 0.5) * 0.24, trk_y(i), 5.42) for j in range(2)] for i in range(11)], t=0.06)
+  | mat("exhibit_white", color=(0.96, 0.96, 0.97), roughness=0.30) | group("interior_modern/lights")
+
+_spot = cyl(0.048, 0.16, segs=8) | rot(0, 28, 0) | mat("exhibit_led_glow", color=(0.98, 0.98, 0.98), emissive=(1.0, 0.97, 0.90), emissive_strength=1.9)
+spots_e = inst(_spot, at=[(trk_ex(i), trk_y(i), 5.30) for i in range(11)], group="interior_modern/lights", name="spe")
+spots_w = inst(_spot, at=[(trk_wx(i), trk_y(i), 5.30) for i in range(11)], group="interior_modern/lights", name="spw")

@@ -119,6 +119,11 @@ MAT_SPECS = {
     "ebike_tire": dict(slot=None, color=(0.12, 0.12, 0.13), rough=0.84, metallic=0.0, normal=0.0),
     "ebike_seat": dict(slot=None, color=(0.22, 0.17, 0.14), rough=0.72, metallic=0.0, normal=0.0),
     "ebike_helmet": dict(slot=None, color=(0.90, 0.72, 0.18), rough=0.30, metallic=0.10, normal=0.0),
+    "exhibit_white": dict(slot=None, color=(0.95, 0.95, 0.96), rough=0.34, metallic=0.04, normal=0.0),
+    "exhibit_grey_wall": dict(slot=None, color=(0.76, 0.78, 0.80), rough=0.68, metallic=0.0, normal=0.0),
+    "exhibit_pebble": dict(slot=None, color=(0.88, 0.87, 0.84), rough=0.88, metallic=0.0, normal=0.0),
+    "exhibit_basswood": dict(slot=None, color=(0.84, 0.68, 0.44), rough=0.52, metallic=0.0, normal=0.0),
+    "exhibit_dark_frame": dict(slot=None, color=(0.15, 0.17, 0.20), rough=0.36, metallic=0.55, normal=0.0),
 }
 
 
@@ -184,25 +189,31 @@ def configure_scalar_material(mat, orig_color=None, orig_emissive=None, orig_alp
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
-    if base_name == "reflective_glass":
+    if base_name in ("reflective_glass", "exhibit_coral_glass"):
         col = orig_color[:3] if orig_color else (0.28, 0.38, 0.46)
         bsdf.inputs["Base Color"].default_value = (*col, 1.0)
-        bsdf.inputs["Roughness"].default_value = 0.06
-        bsdf.inputs["Metallic"].default_value = 0.14
+        bsdf.inputs["Roughness"].default_value = 0.18 if base_name == "exhibit_coral_glass" else 0.06
+        bsdf.inputs["Metallic"].default_value = 0.08 if base_name == "exhibit_coral_glass" else 0.14
         if "Alpha" in bsdf.inputs:
             bsdf.inputs["Alpha"].default_value = orig_alpha
         if orig_alpha < 0.85 and hasattr(mat, "blend_method"):
             mat.blend_method = 'BLEND'
         return
 
-    if base_name in ("window_shoji", "classroom_interior", "lantern_silk"):
+    if base_name in ("window_shoji", "classroom_interior", "lantern_silk", "exhibit_led_glow", "exhibit_canal_blue", "exhibit_red_quote"):
         col = orig_color[:3] if orig_color else (1.0, 0.88, 0.65)
         emi = orig_emissive[:3] if orig_emissive else col
         bsdf.inputs["Base Color"].default_value = (*col, 1.0)
-        bsdf.inputs["Roughness"].default_value = 0.55
+        bsdf.inputs["Roughness"].default_value = 0.26 if base_name in ("exhibit_canal_blue", "exhibit_led_glow") else 0.48
         if "Emission Color" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value = (*emi, 1.0)
-            bsdf.inputs["Emission Strength"].default_value = 0.45 if base_name == "window_shoji" else 0.85
+            strength_map = {
+                "window_shoji": 0.45,
+                "exhibit_led_glow": 1.45,
+                "exhibit_canal_blue": 0.55,
+                "exhibit_red_quote": 0.45,
+            }
+            bsdf.inputs["Emission Strength"].default_value = strength_map.get(base_name, 0.85)
         return
 
     spec = MAT_SPECS.get(base_name)

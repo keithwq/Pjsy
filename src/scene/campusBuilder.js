@@ -159,11 +159,14 @@ const EBIKE_PAINT_PALETTE = [
 export const LANDMARK_META = [
   {
     id: 'dacheng_hall',
-    name: '长洲县学大成殿（可步入室内）',
+    name: '长洲县学大成殿（苏州古城保护展示馆）',
     era: 'both',
     position: [0, 5.0, -18.0],
-    subtitle: '苏州市文物保护单位 · 明嘉靖迁建今址 · 清光绪八年重修',
-    description: '面阔七间（约32米）、重檐歇山顶苏式青黑黛瓦。正门敞开，明代为「先师庙 / 至圣先师孔子神位」，当代为苏州平江校史馆。',
+    enterViewpoint: 'dacheng_in',
+    enterLabelModern: '进入展示馆',
+    enterLabelAncient: '进入先师庙',
+    subtitle: '苏州市文物保护单位 · 明嘉靖二十年迁建 · 清光绪八年(1882)重建 · 2020改建展示馆',
+    description: '面阔七间32米、进深六檩17米、高约18米，重檐歇山顶扁作梁架，正门上方悬「大成殿」竖匾与「德润文光」校训横匾。明嘉靖为「先师庙」木主神龛；当代于2020年改造为「苏州历史文化名城保护展示馆」（2024年五一首次对公众开放），内设纯白弧形二层夹层、《又见姑苏繁华梦》大屏与古城全城沙盘、平江街区模型、山塘街木雕长卷、古典园林百园之城与古城肌理等实景展陈。',
   },
   {
     id: 'panchi_bridge',
@@ -186,6 +189,8 @@ export const LANDMARK_META = [
     name: '明伦堂（可步入室内）',
     era: 'ancient',
     position: [0, 4.5, -48.5],
+    enterViewpointAncient: 'classroom_in',
+    enterLabelAncient: '进入明伦堂',
     subtitle: '明 · 长洲县学讲学正堂（含洪武卧碑）',
     description: '悬山青瓦、粉墙马头墙规制。堂内设韩训导讲坛与十二张书案，东壁恭立「明太祖洪武卧碑」。',
   },
@@ -194,6 +199,8 @@ export const LANDMARK_META = [
     name: '东翼 · 平江书院、润德楼与嘉树楼（可入内）',
     era: 'modern',
     position: [60, 6.0, -45.0],
+    enterViewpointModern: 'classroom_in',
+    enterLabelModern: '进入六(5)班',
     subtitle: '今 · 图书馆与西侧楼梯(上)/雨棚 · 润德楼(3F) · 11号楼(3F) · 嘉树楼及东/北小园',
     description: '银杏大道东沿布置图书馆与西侧上行楼梯、贯穿各排的南北雨棚；由南向北依次为图书馆、两进小园与两排3层教学楼（润德楼2F左为六(5)班、右为六年级办公室）及靠西高挑的「嘉树楼」，嘉树楼东侧与北侧均留出苏式小园。',
   },
@@ -202,6 +209,8 @@ export const LANDMARK_META = [
     name: '西南区 · 长元学斋双合院综合体（可入内）',
     era: 'modern',
     position: [-50, 4.5, 33.0],
+    enterViewpointModern: 'changyuan_in',
+    enterLabelModern: '进入德润大礼堂',
     subtitle: '今 · 干将路与平江路口新建江南文化传习中心（地上3845/地下3040㎡）',
     description: '2021年西区建筑整治改造新建的双进围合苏式院落综合体，含可步入的东院德润报告厅、书画非遗传习室以及紧贴平江路的西院综合楼群。',
   },
@@ -210,6 +219,8 @@ export const LANDMARK_META = [
     name: '西侧行健空间 · 200m跑道与四连片篮球场',
     era: 'modern',
     position: [-46.5, 3.0, -34.0],
+    enterViewpointModern: 'pe_in',
+    enterLabelModern: '进入行健体育室',
     subtitle: '今 · 大成殿正西侧南北向塑胶操场 · 2×2标准篮球场 · 西北综合楼',
     description: '紧邻大成殿西侧的200米环形红塑胶跑道，内场规整划设4片标准室外篮球场，配西侧体育辅助配房、升旗台与西北教学楼。',
   },
@@ -218,6 +229,8 @@ export const LANDMARK_META = [
     name: '殿后52m文保控建广场 & 正北主教学楼',
     era: 'modern',
     position: [2.0, 6.0, -78.0],
+    enterViewpointModern: 'principal_in',
+    enterLabelModern: '进入校长室/行政',
     subtitle: '今 · 文保北控50米开阔条石广场 · 正北54米一字型启智主楼',
     description: '严格遵循苏州市文保单位“北至保护范围外50米”控建红线，大成殿后留出52米古树与条石礼仪广场，最北端矗立一字型主教学楼。',
   },
@@ -684,9 +697,15 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
 
   addLandmarkHitBox(sharedGroup, 0, 7.5, -22.5, 33, 15, 18, LANDMARK_META[0]);
 
-  const dachengPlaque = createPlaqueMesh('大成殿', 4.3, 1.48, 'ancient_gold');
-  dachengPlaque.position.set(0, 8.85, -18.0 + 0.78);
+  // Authentic vertical indigo-gold "大成殿" plaque between eaves (verified from real photos sohu_03.jpg & allin1_1.jpg)
+  const dachengPlaque = createPlaqueMesh('大成殿', 1.32, 2.04, 'dacheng_vert_blue');
+  dachengPlaque.position.set(0, 8.70, -18.0 + 0.78);
   sharedGroup.add(dachengPlaque);
+
+  // Authentic modern horizontal "德润文光" motto plaque right above the open front lattice doors (sohu_03.jpg)
+  const derunPlaque = createPlaqueMesh('德润文光', 3.72, 1.08, 'derun_wenguang');
+  derunPlaque.position.set(0, 5.26, -18.0 + 0.96);
+  modernGroup.add(derunPlaque);
 
   // Suzhou Polychrome Friezes (苏式彩画) & Dragon Danbi Carving on Dacheng Exterior
   for (const [fx, fw] of [[-7.8, 5.2], [0, 4.6], [7.8, 5.2]]) {
@@ -839,98 +858,213 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
         if (modernMuseum) {
           modernMuseum.position.set(0, 0, -18.0);
           modernGroup.add(modernMuseum);
-          const boardL = createExhibitionBoardMesh(
-            '长洲县学 · 八百年文脉源流',
-            ['• 1265年(南宋咸淳元年) 初创于苏州旧学前', '• 1541年(明嘉靖二十年) 御史舒汀迁建今址(新学前)', '• 1882年(清光绪八年) 重建现存七间扁作重檐大成殿'],
-            2.75, 2.00, 'museum'
-          );
-          boardL.position.set(-3.5, 2.54, -28.68);
-          modernGroup.add(boardL);
+          const museumObjects = [modernMuseum];
+          const addMuseumObj = (obj) => {
+            modernGroup.add(obj);
+            museumObjects.push(obj);
+            return obj;
+          };
 
-          const pingjiangMap = createCulturalArtworkMesh('pingjiang_map', 2.75, 2.00);
-          pingjiangMap.position.set(0, 2.54, -28.68);
-          modernGroup.add(pingjiangMap);
+          // 1) South Entrance Foyer: Vertical glowing animated 《平江图》 screen + Song 《平江图》 stele rubbing lightbox
+          const foyerDigital = createCulturalArtworkMesh('pingjiang_digital_pillar', 1.34, 2.58);
+          foyerDigital.position.set(0.0, 2.68, -21.02);
+          addMuseumObj(foyerDigital);
 
-          const boardR = createExhibitionBoardMesh(
-            '苏州市平江实验学校 · 古城保护',
-            ['• 严守文保北控50米红线与十八棵古银杏生态廊道', '• 一体两翼五空间：大成殿、平江书院、长元学斋、行健操场', '• 江南扁作抬梁架与重檐高窗作为古建筑保护活教材'],
-            2.75, 2.00, 'museum'
-          );
-          boardR.position.set(3.5, 2.54, -28.68);
-          modernGroup.add(boardR);
+          const steleRad = (24 * Math.PI) / 180;
+          const steleFace = createCulturalArtworkMesh('pingjiang_stele_rubbing', 1.38, 2.48);
+          steleFace.position.set(-4.55 + Math.sin(steleRad) * 0.16, 2.64, -20.25 + Math.cos(steleRad) * 0.16);
+          steleFace.rotation.y = steleRad;
+          addMuseumObj(steleFace);
 
-          // West & East Aisle Thematic Exhibition Walls (状元榜与尊师景墙 + 古城保护时间轴)
-          const zhuangyuanWall = createExhibitionBoardMesh(
-            '状元母校 · 历代状元与先师文化墙',
-            ['• 科举佳话：陆肯堂、陆润庠、张书勋等清代状元皆出长洲学宫', '• 校友星河：明代吴门宗师文徵明早年入县学，近代学者胡绳幼年就读于此', '• 尊师重教：开学“三礼”与跨泮桥入泮仪式薪火相传八百年'],
-            5.0, 2.05, 'museum'
-          );
-          zhuangyuanWall.position.set(-13.48, 2.56, -23.8);
-          zhuangyuanWall.rotation.y = Math.PI / 2;
-          modernGroup.add(zhuangyuanWall);
+          // 2) Central Multimedia Theater: Giant 《又见姑苏繁华梦》 main screen + 2 angled side wing screens
+          const mainScreen = createCulturalArtworkMesh('youjian_gusu_screen', 6.02, 3.40, { title: '又见姑苏繁华梦' });
+          mainScreen.position.set(0.0, 4.30, -27.68);
+          addMuseumObj(mainScreen);
 
-          const timelineWall = createExhibitionBoardMesh(
-            '苏州古城保护展示 · 平江实验百年时间轴',
-            ['• 1229 南宋《平江图》定型“水陆并行、河街相邻”双棋盘格局', '• 1907 清末由长洲县学改办初等小学堂，开启现代新式教育', '• 2021 西区整治建成「长元学斋」江南文化传习中心与风雨连廊'],
-            5.0, 2.05, 'museum'
-          );
-          timelineWall.position.set(13.48, 2.56, -23.8);
-          timelineWall.rotation.y = -Math.PI / 2;
-          modernGroup.add(timelineWall);
+          const wingRad = (34 * Math.PI) / 180;
+          const wingL = createCulturalArtworkMesh('youjian_gusu_screen', 1.70, 2.52, { title: '姑苏胜景' });
+          wingL.position.set(-3.92 + Math.sin(wingRad) * 0.12, 4.18, -27.18 + Math.cos(wingRad) * 0.12);
+          wingL.rotation.y = wingRad;
+          addMuseumObj(wingL);
 
-          const vitrineBatch = createPlaqueBatchBuilder();
-          for (const [txt, vx, vz] of [
-            ['明刊《长洲县志》', -8.8, -20.12],
-            ['明代青铜礼鼎', -8.8, -23.32],
-            ['大成殿斗拱榫卯模型', -8.8, -26.52],
-            ['文徵明行书卷轴', 8.8, -20.12],
-            ['南宋《平江图》拓片', 8.8, -23.32],
-            ['百年状元母校奖杯', 8.8, -26.52],
-          ]) {
-            vitrineBatch.add(txt, 1.02, 0.26, 'modern_gold', { pos: [vx, 1.88, vz] });
+          const wingR = createCulturalArtworkMesh('youjian_gusu_screen', 1.70, 2.52, { title: '水城文脉' });
+          wingR.position.set(3.92 - Math.sin(wingRad) * 0.12, 4.18, -27.18 + Math.cos(wingRad) * 0.12);
+          wingR.rotation.y = -wingRad;
+          addMuseumObj(wingR);
+
+          // 3) East Wing: Red Xi Jinping quote plaque, 3 intro banners, 苏州名城保护法规体系, 4 古城肌理 banners, skyline heights counter & 2 vertical kiosks
+          const eastRed = createCulturalArtworkMesh('xi_red_quote', 1.56, 1.08, {
+            title: '—— 习近平',
+            lines: ['“历史文化是城市的灵魂，', '要像爱惜自己的生命一样', '保护好城市历史文化遗产。”'],
+          });
+          eastRed.position.set(5.90, 2.78, -17.73);
+          eastRed.rotation.y = Math.PI;
+          addMuseumObj(eastRed);
+
+          const introBannerSpecs = [
+            { x: 7.75, title: '千年古城', sub: '名城典范', accent: '#2c6b8e', lines: ['2500多年以来', '城址未变 格局依旧'] },
+            { x: 9.05, title: '遗产名城', sub: '遗产典范', accent: '#365878', lines: ['历史悠久', '独具魅力的吴文化'] },
+            { x: 10.35, title: '宜居天堂', sub: '发展典范', accent: '#2a787c', lines: ['物华天宝 人杰地灵', '历久而弥新'] },
+          ];
+          for (const b of introBannerSpecs) {
+            const bm = createCulturalArtworkMesh('exhibit_tall_banner', 1.06, 3.15, b);
+            bm.material = bm.material.clone();
+            bm.material.side = THREE.DoubleSide;
+            bm.position.set(b.x, 3.92, -17.85);
+            bm.rotation.y = Math.PI;
+            addMuseumObj(bm);
           }
-          vitrineBatch.add('苏州古城与长洲县学立体沙盘', 1.68, 0.30, 'modern_gold', { pos: [0, 1.84, -22.14] });
-          const vitrinePlaquesMesh = vitrineBatch.build();
-          modernGroup.add(vitrinePlaquesMesh);
 
-          // Clickable Museum POI Hit Proxies (Sandtable, Pingjiang Map, Zhuangyuan Wall, Dougong Model)
-          const sandHit = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.4, 2.4), hiddenProxyMat);
-          sandHit.position.set(0, 2.2, -23.4);
-          modernGroup.add(sandHit);
-          tagInteractable(sandHit, {
-            name: '苏州古城与长洲县学大型立体沙盘',
-            role: '古城保护展示馆核心展项',
-            era: 'modern',
-            isSmallPoi: true,
-            position: [0, 2.3, -23.4],
-            subtitle: '苏州市古城保护展示馆 · 1:200 立体模型',
-            description: '微缩呈现干将河、平江河“水陆并行”古城肌理，以及大成殿中轴、半月泮池、东翼五进合院、西区长元学斋与北侧52米文保控建广场。',
+          const lawChart = createCulturalArtworkMesh('suzhou_law_matrix', 3.85, 2.15);
+          lawChart.position.set(14.20, 3.48, -21.15);
+          lawChart.rotation.y = -Math.PI / 2;
+          addMuseumObj(lawChart);
+
+          const textureBannerSpecs = [
+            { z: -24.10, title: '视 廊', sub: 'VISUAL GALLERY', accent: '#4d7850', lines: ['虎丘/北寺/瑞光/双塔/寒山寺', '5处古塔视线走廊通透保护'] },
+            { z: -25.45, title: '建 筑', sub: 'ARCHITECTURE', accent: '#9a7c42', lines: ['坡屋顶 · 檐口最高双控', '黑白色灰 · 淡素雅特色'] },
+            { z: -26.80, title: '街 巷', sub: 'STREETS & LANES', accent: '#36628c', lines: ['小桥流水人家生活画卷', '曲折变化韵律街巷肌理'] },
+            { z: -28.15, title: '水 系', sub: 'RIVER SYSTEM', accent: '#34725a', lines: ['水陆并行 · 河街相邻', '东方水城双棋盘水网'] },
+          ];
+          for (const tb of textureBannerSpecs) {
+            const bm = createCulturalArtworkMesh('exhibit_tall_banner', 1.12, 3.05, tb);
+            bm.position.set(14.16, 3.96, tb.z);
+            bm.rotation.y = -Math.PI / 2;
+            addMuseumObj(bm);
+          }
+
+          const skylinePanel = createCulturalArtworkMesh('skyline_heights_panel', 5.20, 0.92);
+          skylinePanel.position.set(13.00, 2.24, -26.55);
+          skylinePanel.rotation.order = 'YXZ';
+          skylinePanel.rotation.y = -Math.PI / 2;
+          skylinePanel.rotation.x = -Math.PI / 2 + (14 * Math.PI) / 180;
+          addMuseumObj(skylinePanel);
+
+          const kiosk1 = createCulturalArtworkMesh('kiosk_ui_screen', 0.72, 1.24, {
+            title: '塔寺保护',
+            lines: ['长洲县学大成殿', '甲辰巷砖塔', '瑞光塔', '罗汉院双塔'],
+          });
+          kiosk1.position.set(9.26, 2.66, -21.85);
+          kiosk1.rotation.y = -Math.PI / 2;
+          addMuseumObj(kiosk1);
+
+          const kiosk2 = createCulturalArtworkMesh('kiosk_ui_screen', 0.72, 1.24, {
+            title: '基础设施规划',
+            lines: ['古城空间视廊', '古典园林保护', '古建老宅活化', '架空线整治入地'],
+          });
+          kiosk2.position.set(9.26, 2.66, -26.55);
+          kiosk2.rotation.y = -Math.PI / 2;
+          addMuseumObj(kiosk2);
+
+          // 4) North Rear Planning & Classical Gardens Zone
+          const planArchProj = createCulturalArtworkMesh('planning_arch_proj', 4.10, 2.18);
+          planArchProj.position.set(9.00, 3.12, -29.42);
+          addMuseumObj(planArchProj);
+
+          const histDistMap = createCulturalArtworkMesh('historic_districts_map', 3.15, 0.86);
+          histDistMap.position.set(4.25, 2.18, -29.12);
+          histDistMap.rotation.x = -Math.PI / 2 + 0.16;
+          addMuseumObj(histDistMap);
+
+          const northRed = createCulturalArtworkMesh('xi_red_quote', 1.48, 0.98, {
+            title: '—— 习近平',
+            lines: ['“既要保护历史文化底蕴，', '让历史文化和现代生活', '融为一体。”'],
+          });
+          northRed.position.set(4.25, 3.16, -30.08);
+          addMuseumObj(northRed);
+
+          const ringWall = createCulturalArtworkMesh('ring_moat_taohuawu', 4.85, 2.75);
+          ringWall.position.set(-7.60, 3.30, -30.10);
+          addMuseumObj(ringWall);
+
+          const gardensMap = createCulturalArtworkMesh('classical_gardens_map', 2.38, 1.15);
+          gardensMap.position.set(-7.60, 2.15, -26.75);
+          gardensMap.rotation.x = -Math.PI / 2;
+          addMuseumObj(gardensMap);
+
+          // 5) West Wing: 6 Master Planners vertical banners + Shantang Street painted scroll & counter graphics
+          const masterBanners = [
+            { z: -19.20, title: '贝聿铭', sub: '与苏州博物馆', accent: '#2c5884', lines: ['现代建筑大师', '不高不大不突出'] },
+            { z: -20.00, title: '齐 康', sub: '与古城风貌', accent: '#566d82', lines: ['建筑学者院士', '保护江南水城肌理'] },
+            { z: -20.80, title: '阮仪三', sub: '与平江历史街区', accent: '#2b5888', lines: ['古城保护卫士', '留住平江原真风貌'] },
+            { z: -21.60, title: '谢孝思', sub: '与苏州文化', accent: '#24476c', lines: ['苏州名城守护者', '倡议建城2500年保护'] },
+            { z: -22.40, title: '周干峙', sub: '与古城保护', accent: '#48627a', lines: ['两院院士规划家', '保护古城 开发新区'] },
+            { z: -23.20, title: '吴良镛', sub: '与古城保护', accent: '#223d5a', lines: ['人居环境科学泰斗', '有机更新理论先驱'] },
+          ];
+          for (const mb of masterBanners) {
+            const bm = createCulturalArtworkMesh('exhibit_tall_banner', 0.72, 3.05, mb);
+            bm.position.set(-14.16, 3.96, mb.z);
+            bm.rotation.y = Math.PI / 2;
+            addMuseumObj(bm);
+          }
+
+          const shantangScroll = createCulturalArtworkMesh('shantang_scroll', 5.36, 0.62);
+          shantangScroll.position.set(-14.08, 2.60, -26.55);
+          shantangScroll.rotation.y = Math.PI / 2;
+          addMuseumObj(shantangScroll);
+
+          const shantangCounterTop = createCulturalArtworkMesh('shantang_counter_top', 5.36, 0.92);
+          shantangCounterTop.position.set(-12.88, 2.22, -26.55);
+          shantangCounterTop.rotation.order = 'YXZ';
+          shantangCounterTop.rotation.y = Math.PI / 2;
+          shantangCounterTop.rotation.x = -Math.PI / 2 + (14 * Math.PI) / 180;
+          addMuseumObj(shantangCounterTop);
+
+          // 6) Clickable Verified Real-World Exhibition POI Hit Proxies
+          const addMuseumPoi = (x, y, z, w, h, d, meta) => {
+            const hit = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), hiddenProxyMat);
+            hit.position.set(x, y, z);
+            addMuseumObj(hit);
+            tagInteractable(hit, { ...meta, era: 'modern', isSmallPoi: true, position: [x, y, z] });
+          };
+
+          addMuseumPoi(0.0, 2.45, -24.80, 5.2, 1.6, 2.9, {
+            name: '《又见姑苏繁华梦》大屏与苏州古城全城实体沙盘',
+            role: '苏州历史文化名城保护展示馆 · 核心展项',
+            subtitle: '2020年改建 · 14.2平方公里古城全景物理模型 + 三联多媒体大屏',
+            description: '依托清光绪八年重建的长洲县学大成殿「殿中建馆」打造：正中大屏与双侧翼幕放映《又见姑苏繁华梦》，前方为精密微缩的苏州古城护城河水网、粉墙黛瓦街坊与北寺塔、双塔立体沙盘，四周环绕纯白弧形二层玻璃夹层观景廊道。',
           });
 
-          const zyHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 2.1, 5.0), hiddenProxyMat);
-          zyHit.position.set(-13.45, 2.56, -23.8);
-          modernGroup.add(zyHit);
-          tagInteractable(zyHit, {
-            name: '“状元母校”历代状元与名人校友墙',
-            role: '平江实验学校校史馆展墙',
-            era: 'modern',
-            isSmallPoi: true,
-            position: [-13.45, 2.56, -23.8],
-            subtitle: '陆肯堂 · 陆润庠 · 文徵明 · 胡绳',
-            description: '回顾长洲县学走出十余位状元及文徵明、胡绳等名家先贤的辉煌校史，展现尊师重教与吴门文脉传承。',
+          addMuseumPoi(-9.35, 2.30, -22.10, 3.4, 1.4, 2.3, {
+            name: '平江历史文化街区粉墙黛瓦实景模型',
+            role: '实景实体沙盘',
+            subtitle: '平江河水陆双棋盘格局 · 含平江实验学校与周边传统街坊',
+            description: '纯白弧边展台内精细还原平江历史文化街区的粉墙黛瓦民居、平江河与古桥水巷，以及平江实验学校白色教学楼与红色操场，侧壁垂挂吴良镛、周干峙、谢孝思、阮仪三、齐康、贝聿铭六位古城保护名家垂幔。',
           });
 
-          const dgHit = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.6, 1.0), hiddenProxyMat);
-          dgHit.position.set(-8.8, 2.4, -27.0);
-          modernGroup.add(dgHit);
-          tagInteractable(dgHit, {
-            name: '大成殿江南扁作斗拱榫卯拆解模型',
-            role: '古建筑活教材展柜',
-            era: 'modern',
-            isSmallPoi: true,
-            position: [-8.8, 2.4, -27.0],
-            subtitle: '清光绪八年扁作抬梁架与外檐桁间牌科',
-            description: '抬头即可观摩大成殿真实露明江南扁作七架梁、五架梁、瓜柱与重檐明层高窗，配合展柜拆解模型直观理解苏式大木营造技艺。',
+          addMuseumPoi(-13.40, 3.10, -26.55, 1.4, 2.6, 5.6, {
+            name: '《七里山塘 SHAN TANG STREET》木雕浮雕与风貌长卷',
+            role: '重点工程展区',
+            subtitle: '全长3600米 · 上层原木建筑浮雕 + 下层彩绘山塘长卷 + 一至四期工程',
+            description: '西侧通长白色背光展柜分上下两层：上层以椴木立体浮雕与蓝色山塘河展示街区肌理，下层玻璃展柜陈列连续彩绘《山塘风貌长卷》，前侧斜台配立体“SHAN TANG STREET”字标与一至四期保护修复工程历程。',
+          });
+
+          addMuseumPoi(13.20, 3.20, -26.55, 1.6, 2.8, 5.4, {
+            name: '《古城肌理》垂幔与古塔高度天际线斜台',
+            role: '规划管控展区',
+            subtitle: '视廊 · 建筑 · 街巷 · 水系 ｜ 北寺塔76M · 瑞光塔53M · 双塔33M · 玄妙观30M',
+            description: '东壁高悬“视廊、建筑、街巷、水系”四幅巨幅垂幔，下方斜台以金色立体剪影对比北寺塔（76米）、瑞光塔（53米）、罗汉院双塔（33米）、玄妙观（30米）、盘门（21米）与苏州文庙大成殿（15米）等古城制高点天际线控制标准。',
+          });
+
+          addMuseumPoi(9.00, 3.05, -29.40, 4.4, 2.4, 0.8, {
+            name: '《解读 苏州总体规划 / 古城保护脉络》白色拱形投影墙',
+            role: '规划解读多媒体展项',
+            subtitle: '雕塑感抛物线白墙投影 · 衔接《历史街区保护规划》弧形展台',
+            description: '北侧以江南拱桥与远山轮廓为灵感的纯白弧形投影幕，动态演绎1982年首批国家历史文化名城以来的总体规划演进，旁设环抱红木古柱的《历史街区保护规划》弧形展台。',
+          });
+
+          addMuseumPoi(-7.60, 2.50, -26.75, 2.8, 1.6, 1.6, {
+            name: '《苏州古典园林 · 百园之城》背光桌台与纯白拱门',
+            role: '遗产保护展区',
+            subtitle: '《苏州园林名录》108处园林立体点位 + 环古城风貌带/桃花坞片区',
+            description: '北侧标志性纯白半圆雕塑拱门前设背光桌台，以立体微缩坐标针标注苏州108处古典园林分布，两侧玻璃展匣陈列苏州市人民政府保护文件，后墙展示环古城风貌带与桃花坞综合整治工程。',
+          });
+
+          addMuseumPoi(0.0, 2.65, -21.00, 1.6, 2.6, 0.5, {
+            name: '南宋《平江图》竖屏数字序景与碑刻拓片灯箱',
+            role: '序厅数字交互展项',
+            subtitle: '白砾石枯山水弧形底座 + 磨砂珊瑚玻璃隔断 + 全幅《平江图》石刻灯箱',
+            description: '步入大成殿正门首先映入眼帘的蓝金动态竖屏《平江图》，两侧环绕置于白色砾石池上的弧形玻璃屏风，西侧立有高耸的南宋《平江图》全幅背光拓片灯箱。',
           });
 
           interiorZones.push({
@@ -938,7 +1072,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
             x: 0,
             z: -23.5,
             radius: 34,
-            objects: [modernMuseum, boardL, pingjiangMap, boardR, zhuangyuanWall, timelineWall, vitrinePlaquesMesh, sandHit, zyHit, dgHit],
+            objects: museumObjects,
           });
         }
       });
@@ -1060,6 +1194,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       role: '校园安防与出入口值守空间',
       era: 'modern',
       isSmallPoi: true,
+      enterViewpointModern: 'guardhouse_in',
+      enterLabelModern: '进入保安室',
       position: [-13.1, 1.5, 45.7],
       subtitle: '可步入透明保安室 · 校园安防监控大屏与护学器械架',
       description: '配备L型值班台、访客登记簿、校园视频监控大屏、防暴盾牌/钢叉架与电动伸缩门控制开关，早晚高峰联动护学岗值守。',
@@ -1656,6 +1792,8 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
             role: '体育教研与器材室',
             era: 'modern',
             isSmallPoi: true,
+            enterViewpointModern: 'pe_in',
+            enterLabelModern: '进入体育室',
             position: [-72.4, 1.6, -56.0],
             subtitle: '紧邻200m跑道 · 乒乓球台 / 球车 / 体操垫 / 体测仪 / 奖杯柜',
             description: '敞开双开门面向西侧操场，室内分区存放篮足球车、体操垫、跳箱跨栏、乒乓球台，并设有体育教师办公桌、体质监测仪与区运动会奖杯荣誉柜。',

@@ -387,6 +387,15 @@ async function bootstrap() {
     atmosphere.setEra(era);
     nav.setEra(era);
     cruise.setEra(era);
+    // If camera is inside Dacheng Hall when switching eras, smoothly re-frame to the target era's optimal indoor vantage!
+    if (
+      Math.abs(camera.position.x) <= 14.5 &&
+      camera.position.z >= -30.5 &&
+      camera.position.z <= -17.0 &&
+      nav.getMode() === 'orbit'
+    ) {
+      nav.goToViewpoint('dacheng_in');
+    }
     if (campusMap) campusMap.setEra(era);
     if (withRipple) atmosphere.triggerEraRipple(era);
     const snap = twin.getSnapshot();
@@ -454,7 +463,12 @@ async function bootstrap() {
     onFlyToSpace(space) {
       if (cruise.isActive()) cruise.stop();
       nav.goToSpace(space.id);
-      if (hud) hud.syncActiveViewpoint(null);
+      if (hud) {
+        hud.syncActiveViewpoint(null);
+        if (space.indoor) {
+          hud.showToast(`已进入室内：${space.name}（按 Esc 返回全景）`);
+        }
+      }
     },
     onWalkToSpace(space) {
       nav.walkTo(new THREE.Vector3(space.walkTarget[0], 0, space.walkTarget[1]), { run: false });
@@ -659,6 +673,26 @@ async function bootstrap() {
       const pos = Array.isArray(meta.position) ? new THREE.Vector3(...meta.position) : meta.position.clone();
       nav.walkTo(pos, { run: false });
     },
+    onFocusMeta(meta) {
+      if (!meta?.position) return;
+      if (cruise.isActive()) cruise.stop();
+      const zoomDist = meta.isSmallPoi ? 5.2 : meta.isActor ? 7.0 : 28.0;
+      nav.focusPoint(meta.position, { zoomDist, dur: 0.6 });
+      hud.syncActiveViewpoint(null);
+    },
+    onEnterMeta(meta) {
+      const vp = currentEra === 'ancient'
+        ? (meta?.enterViewpointAncient || meta?.enterViewpoint)
+        : (meta?.enterViewpointModern || meta?.enterViewpoint);
+      if (!vp) return;
+      if (cruise.isActive()) cruise.stop();
+      if (nav.getControlledActor()) {
+        actorSys.releaseTakeover();
+        nav.setControlledActor(null);
+      }
+      nav.goToViewpoint(vp);
+      hud.syncActiveViewpoint(vp);
+    },
     onSelectViewpoint(id) {
       if (cruise.isActive()) cruise.stop();
       if (nav.getControlledActor()) {
@@ -708,6 +742,48 @@ async function bootstrap() {
 
   canvas.addEventListener('pointerdown', (e) => {
     pointerDownPos = { x: e.clientX, y: e.clientY };
+  });
+
+  let lastHoverCheck = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons !== 0 || nav.getMode() !== 'orbit' || cruise.isActive()) {
+      if (canvas.style.cursor !== '') canvas.style.cursor = '';
+      if (canvas.title !== '') canvas.title = '';
+      return;
+    }
+    const now = performance.now();
+    if (now - lastHoverCheck < 95) return;
+    lastHoverCheck = now;
+
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+
+    const smallHits = raycaster.intersectObjects(campus.smallPoiMeshes.filter(isObjVisible), false);
+    if (smallHits.length > 0 && smallHits[0].object.userData.interactable) {
+      const meta = smallHits[0].object.userData.interactable;
+      const enterVp = currentEra === 'ancient'
+        ? (meta.enterViewpointAncient || meta.enterViewpoint)
+        : (meta.enterViewpointModern || meta.enterViewpoint);
+      canvas.style.cursor = 'pointer';
+      canvas.title = enterVp ? `${meta.name} · 单击查看进入方式` : `${meta.name} · 单击查看详情`;
+      return;
+    }
+
+    const landmarkHits = raycaster.intersectObjects(campus.landmarkHitMeshes.filter(isObjVisible), false);
+    if (landmarkHits.length > 0 && landmarkHits[0].object.userData.interactable) {
+      const meta = landmarkHits[0].object.userData.interactable;
+      const enterVp = currentEra === 'ancient'
+        ? (meta.enterViewpointAncient || meta.enterViewpoint)
+        : (meta.enterViewpointModern || meta.enterViewpoint);
+      canvas.style.cursor = 'pointer';
+      canvas.title = enterVp ? `${meta.name} · 单击查看 / 双击直接进入室内` : `${meta.name} · 单击查看详情`;
+      return;
+    }
+
+    if (canvas.style.cursor !== '') canvas.style.cursor = '';
+    if (canvas.title !== '') canvas.title = '';
   });
 
   canvas.addEventListener('pointerup', (e) => {
@@ -769,10 +845,14 @@ async function bootstrap() {
       return;
     }
 
-    // 2.5 Small Historical Relics / Steles (instant check against 3 small POI planes!)
+    // 2.5 Small Historical Relics / Steles / Indoor Exhibits (instant check against small POI proxies!)
     const smallHits = raycaster.intersectObjects(campus.smallPoiMeshes.filter(isObjVisible), false);
     if (smallHits.length > 0 && smallHits[0].object.userData.interactable) {
-      hud.showInspector(smallHits[0].object.userData.interactable);
+      const poi = smallHits[0].object.userData.interactable;
+      if (isDoubleClick && mode === 'orbit') {
+        nav.focusPoint(poi.position || smallHits[0].point, { zoomDist: 4.6, dur: 0.48 });
+      }
+      hud.showInspector(poi);
       return;
     }
 
@@ -785,16 +865,85 @@ async function bootstrap() {
       }
     }
 
+    // 3.5 Double-click indoor floor while already indoors -> glide smoothly to that exhibit spot!
+    const cameraIndoor = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+    if (isDoubleClick && mode === 'orbit' && cameraIndoor) {
+      const floorHits = raycaster.intersectObjects(getWalkableMeshes(currentEra), false);
+      if (floorHits.length > 0) {
+        nav.focusPoint(floorHits[0].point, { zoomDist: 4.8, dur: 0.48 });
+        hud.syncActiveViewpoint(null);
+        return;
+      }
+    }
+
     // 4. Whole Landmarks (lightweight bounding-box proxy raycast: ~168 tris instead of 110,000+!)
     const landmarkHits = raycaster.intersectObjects(campus.landmarkHitMeshes.filter(isObjVisible), false);
     if (landmarkHits.length > 0 && landmarkHits[0].object.userData.interactable) {
-      hud.showInspector(landmarkHits[0].object.userData.interactable);
+      const meta = landmarkHits[0].object.userData.interactable;
+      const enterVp = currentEra === 'ancient'
+        ? (meta.enterViewpointAncient || meta.enterViewpoint)
+        : (meta.enterViewpointModern || meta.enterViewpoint);
+      if (isDoubleClick && mode === 'orbit') {
+        if (enterVp && !cameraIndoor) {
+          nav.goToViewpoint(enterVp);
+          hud.syncActiveViewpoint(enterVp);
+          hud.showToast(`已直达室内：${meta.name.replace(/（.*?）/g, '')}（按 Esc 返回全景）`);
+        } else {
+          nav.focusPoint(landmarkHits[0].point, { zoomDist: cameraIndoor ? 5.0 : 26, dur: 0.55 });
+          hud.syncActiveViewpoint(null);
+        }
+        return;
+      }
+      hud.showInspector(meta);
+      return;
+    }
+
+    // 5. Double-click Ground / Walkable Surfaces in Orbit mode -> smoothly move clicked point to center of view!
+    if (isDoubleClick && mode === 'orbit') {
+      const groundHits = raycaster.intersectObjects(getWalkableMeshes(currentEra), false);
+      if (groundHits.length > 0) {
+        nav.focusPoint(groundHits[0].point, { dur: 0.52 });
+        hud.syncActiveViewpoint(null);
+      }
     }
   });
 
-  // Global Hotkeys (T = era, P = quick takeover/exit, M = map, V = walk/orbit, C = cruise)
+  // Global Hotkeys (1-6 quick viewpoints/indoor, Esc = exit indoor, T = era, P = takeover, M = map, V = walk/orbit, C = cruise)
+  const QUICK_VIEWPOINT_KEYS = {
+    Digit1: 'overview',
+    Digit2: 'dacheng',
+    Digit3: 'dacheng_in',
+    Digit4: 'classroom_in',
+    Digit5: 'library_in',
+    Digit6: 'changyuan_in',
+  };
   window.addEventListener('keydown', (e) => {
     if (e.target.closest('dialog, input, textarea, select')) return;
+    if (QUICK_VIEWPOINT_KEYS[e.code] && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const vpId = QUICK_VIEWPOINT_KEYS[e.code];
+      if (cruise.isActive()) cruise.stop();
+      if (nav.getControlledActor()) {
+        actorSys.releaseTakeover();
+        nav.setControlledActor(null);
+      }
+      nav.goToViewpoint(vpId);
+      hud.syncActiveViewpoint(vpId);
+      return;
+    }
+    if (e.code === 'Escape' && !e.repeat) {
+      if (cruise.isActive()) {
+        cruise.stop();
+        nav.setMode('orbit');
+      } else if (nav.getControlledActor()) {
+        actorSys.releaseTakeover();
+        nav.setControlledActor(null);
+        nav.releaseToSafeOrbit();
+      } else if (isPositionIndoor(camera.position.x, camera.position.z, currentEra) || nav.getMode() === 'walk') {
+        nav.goToViewpoint('overview');
+        hud.syncActiveViewpoint('overview');
+      }
+      return;
+    }
     if (e.code === 'KeyT' && !e.repeat) {
       const next = currentEra === 'modern' ? 'ancient' : 'modern';
       applyEra(next, true).then(() => hud.syncEra(next));
@@ -1056,7 +1205,8 @@ async function bootstrap() {
     campus.update(dt, elapsed, camera.position);
     actorSys.update(dt, elapsed, camera);
     atmosphere.setLanternGlow(env.getLanternBoost());
-    atmosphere.update(dt, elapsed, camera.position);
+    const camIsIndoor = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+    atmosphere.update(dt, elapsed, camera.position, camIsIndoor);
 
     const focusPos = nav.getPlayerFocusPosition();
     const distToSports = Math.hypot(focusPos.x + 67.5, focusPos.z + 39.0);

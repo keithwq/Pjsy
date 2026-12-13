@@ -44,6 +44,8 @@ export function initHud({
   onTeacherBell,
   onStandUp,
   onWalkToMeta,
+  onFocusMeta,
+  onEnterMeta,
   onSelectViewpoint,
   onStartCruise,
   onStopCruise,
@@ -116,11 +118,13 @@ export function initHud({
   // Viewpoint Strip
   const vpBar = document.getElementById('viewpoint-bar');
   const vpBtnDacheng = document.getElementById('vp-btn-dacheng');
+  const vpBtnDachengIn = document.getElementById('vp-btn-dacheng-in');
   const vpBtnCls = document.getElementById('vp-btn-cls');
   const vpBtnLib = document.getElementById('vp-btn-lib');
   const vpBtnCy = document.getElementById('vp-btn-cy');
   const vpBtnGate = document.getElementById('vp-btn-gate');
   const vpBtnNorth = document.getElementById('vp-btn-north');
+  const vpBtnAllIndoor = document.getElementById('vp-btn-all-indoor');
   const popBtnCls = document.getElementById('pop-btn-cls');
   const popBtnLib = document.getElementById('pop-btn-lib');
   const popBtnCy = document.getElementById('pop-btn-cy');
@@ -164,6 +168,9 @@ export function initHud({
   const inspectorName = document.getElementById('inspector-name');
   const inspectorSubtitle = document.getElementById('inspector-subtitle');
   const inspectorDesc = document.getElementById('inspector-desc');
+  const inspectorEnterHint = document.getElementById('inspector-enter-hint');
+  const inspectorEnterBtn = document.getElementById('inspector-enter-btn');
+  const inspectorFocusBtn = document.getElementById('inspector-focus-btn');
   const inspectorTakeoverBtn = document.getElementById('inspector-takeover-btn');
   const inspectorWalkBtn = document.getElementById('inspector-walk-btn');
   const inspectorClose = document.getElementById('inspector-close');
@@ -224,9 +231,10 @@ export function initHud({
       eraTitle.textContent = '明 · 长洲县学';
       if (eraSubtitle) eraSubtitle.textContent = '舒汀迁建今址 · 先师庙 / 明伦堂卧碑 / 尊经阁 / 射圃';
       if (vpBtnDacheng) vpBtnDacheng.textContent = '先师庙';
+      if (vpBtnDachengIn) vpBtnDachengIn.textContent = '庙内';
       if (vpBtnCls) vpBtnCls.textContent = '明伦堂';
       if (vpBtnLib) vpBtnLib.textContent = '东庑';
-      if (vpBtnCy) vpBtnCy.textContent = '西庑廊下';
+      if (vpBtnCy) vpBtnCy.textContent = '西庑';
       if (vpBtnGate) vpBtnGate.textContent = '棂星门';
       if (vpBtnNorth) vpBtnNorth.textContent = '尊经阁';
       if (popBtnCls) popBtnCls.textContent = '明伦堂室内';
@@ -241,9 +249,10 @@ export function initHud({
       eraTitle.textContent = '苏州市平江实验学校';
       if (eraSubtitle) eraSubtitle.textContent = '干将东路518号 · 长洲县学旧址 · 一体两翼五空间';
       if (vpBtnDacheng) vpBtnDacheng.textContent = '大成殿';
+      if (vpBtnDachengIn) vpBtnDachengIn.textContent = '殿内';
       if (vpBtnCls) vpBtnCls.textContent = '六(5)班';
       if (vpBtnLib) vpBtnLib.textContent = '平江书院';
-      if (vpBtnCy) vpBtnCy.textContent = '长元学斋';
+      if (vpBtnCy) vpBtnCy.textContent = '大礼堂';
       if (vpBtnGate) vpBtnGate.textContent = '南门';
       if (vpBtnNorth) vpBtnNorth.textContent = '行健操场';
       if (popBtnCls) popBtnCls.textContent = '六(5)班(2F)';
@@ -599,11 +608,16 @@ export function initHud({
 
   // Viewpoint buttons
   function jumpViewpoint(id) {
-    document.querySelectorAll('.vp-btn').forEach((b) => b.classList.toggle('is-active', b.dataset.vp === id));
+    document.querySelectorAll('.vp-btn[data-vp]').forEach((b) => b.classList.toggle('is-active', b.dataset.vp === id));
     onSelectViewpoint(id);
   }
-  document.querySelectorAll('.vp-btn').forEach((btn) => {
+  document.querySelectorAll('.vp-btn[data-vp]').forEach((btn) => {
     btn.addEventListener('click', () => jumpViewpoint(btn.dataset.vp));
+  });
+  vpBtnAllIndoor?.addEventListener('click', () => {
+    const indoorTab = document.getElementById('tab-tour-indoor');
+    indoorTab?.click();
+    tourPopover?.showPopover?.();
   });
   document.querySelectorAll('.indoor-jump').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -614,6 +628,17 @@ export function initHud({
 
   // Inspector Card
   inspectorClose.addEventListener('click', () => { inspectorCard.hidden = true; });
+  inspectorEnterBtn?.addEventListener('click', () => {
+    if (inspectedMeta && onEnterMeta) {
+      onEnterMeta(inspectedMeta);
+      inspectorCard.hidden = true;
+    }
+  });
+  inspectorFocusBtn?.addEventListener('click', () => {
+    if (inspectedMeta && onFocusMeta) {
+      onFocusMeta(inspectedMeta);
+    }
+  });
   inspectorTakeoverBtn.addEventListener('click', () => {
     if (inspectedMeta?.actorId) {
       onTakeoverActor(inspectedMeta.actorId);
@@ -762,6 +787,34 @@ export function initHud({
       inspectorName.textContent = meta.name || '';
       inspectorSubtitle.textContent = meta.subtitle || '';
       inspectorDesc.textContent = meta.description || '';
+      const enterVp = currentEra === 'ancient'
+        ? (meta.enterViewpointAncient || meta.enterViewpoint)
+        : (meta.enterViewpointModern || meta.enterViewpoint);
+      const enterLabel = enterVp
+        ? (currentEra === 'ancient'
+          ? (meta.enterLabelAncient || meta.enterLabel || '进入室内')
+          : (meta.enterLabelModern || meta.enterLabel || '进入室内'))
+        : '';
+      if (inspectorEnterBtn) {
+        inspectorEnterBtn.hidden = !enterVp;
+        if (enterVp) {
+          inspectorEnterBtn.textContent = `🚪 ${enterLabel}`;
+        }
+      }
+      if (inspectorEnterHint) {
+        if (enterVp) {
+          const isWalking = currentMode === 'walk' || currentMode === 'actor_tp' || currentMode === 'actor_fp' || currentMode === 'locked';
+          inspectorEnterHint.textContent = isWalking
+            ? `步入指引：可直接从正门走入，或点击下方「${enterLabel}」一键直达室内。`
+            : `步入指引：点下方「${enterLabel}」一键直达、双击建筑模型，或切换「漫游」从正门走入。`;
+          inspectorEnterHint.hidden = false;
+        } else {
+          inspectorEnterHint.hidden = true;
+        }
+      }
+      if (inspectorFocusBtn) {
+        inspectorFocusBtn.hidden = !(!controlledActor && meta.position && !meta.isSeat);
+      }
       const canTakeover = !!(meta.isActor && (meta.actorRole === 'student' || meta.actorRole === 'teacher'));
       inspectorTakeoverBtn.hidden = !canTakeover;
       inspectorWalkBtn.hidden = !(controlledActor && meta.position && !meta.isSeat);

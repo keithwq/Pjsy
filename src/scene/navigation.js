@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
+  CAMPUS_BOUNDS,
   CAMPUS_SPACES,
   findSparsePath,
   smoothWaypoints,
@@ -16,8 +17,8 @@ export const VIEWPOINTS = [
   {
     id: 'dacheng_in',
     label: '大成殿室内',
-    posModern: [-2.2, 3.25, -19.6],
-    targetModern: [0, 2.45, -26.5],
+    posModern: [6.4, 2.85, -22.2],
+    targetModern: [-1.6, 2.90, -26.8],
     posAncient: [0, 3.1, -20.5],
     targetAncient: [0, 2.7, -28.2],
   },
@@ -171,15 +172,27 @@ export function createNavigation(
   const controls = new OrbitControls(camera, domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.07;
-  controls.minDistance = 1.4;
+  controls.screenSpacePanning = false;
+  controls.panSpeed = 1.15;
+  controls.mouseButtons = {
+    LEFT: THREE.MOUSE.ROTATE,
+    MIDDLE: THREE.MOUSE.PAN,
+    RIGHT: THREE.MOUSE.PAN,
+  };
+  controls.minDistance = 1.2;
   controls.maxDistance = 235;
-  controls.maxPolarAngle = Math.PI * 0.488;
+  controls.maxPolarAngle = Math.PI * 0.56;
   controls.target.set(2, 2, -24);
 
   // Modes: 'orbit' | 'walk' | 'actor_tp' | 'actor_fp' | 'locked' | 'cruise'
   let mode = 'orbit';
   let currentEra = 'modern';
   let tween = null;
+  let focusRingHideAt = 0;
+
+  controls.addEventListener('start', () => {
+    tween = null;
+  });
 
   let controlledActor = null;
   let activeSeat = null;
@@ -297,6 +310,42 @@ export function createNavigation(
       fromTarget: controls.target.clone(),
       toTarget: new THREE.Vector3(...targetArr),
     };
+  }
+
+  function focusPoint(point, { zoomDist = null, dur = 0.55, showIndicator = true } = {}) {
+    if (!point) return;
+    if (mode !== 'orbit') setMode('orbit');
+    const px = THREE.MathUtils.clamp(
+      Array.isArray(point) ? point[0] : point.x,
+      CAMPUS_BOUNDS.xMin,
+      CAMPUS_BOUNDS.xMax
+    );
+    const pz = THREE.MathUtils.clamp(
+      Array.isArray(point) ? point[2] : point.z,
+      CAMPUS_BOUNDS.zMin,
+      CAMPUS_BOUNDS.zMax
+    );
+    const rawY = Array.isArray(point) ? point[1] : point.y;
+    const py = Number.isFinite(rawY) ? THREE.MathUtils.clamp(rawY, 0.4, 18.0) : 1.5;
+
+    const toTarget = new THREE.Vector3(px, py, pz);
+    const offset = camera.position.clone().sub(controls.target);
+    const curDist = Math.max(1.8, offset.length());
+    const nextDist = typeof zoomDist === 'number'
+      ? THREE.MathUtils.clamp(zoomDist, 3.0, 140.0)
+      : THREE.MathUtils.clamp(curDist > 36 ? curDist * 0.72 : curDist, 6.5, 110.0);
+    if (offset.lengthSq() < 0.01) offset.set(0, 12, 16);
+    offset.normalize().multiplyScalar(nextDist);
+
+    const toPos = toTarget.clone().add(offset);
+    if (toPos.y < py + 1.2) toPos.y = py + 1.2;
+
+    if (showIndicator) {
+      const gy = sampleGroundFast(px, pz, currentEra).y;
+      targetRing.show(px, gy, pz);
+      focusRingHideAt = performance.now() + 1250;
+    }
+    flyTo([toPos.x, toPos.y, toPos.z], [toTarget.x, toTarget.y, toTarget.z], dur);
   }
 
   function goToViewpoint(id) {
@@ -509,6 +558,7 @@ export function createNavigation(
     triggerEmote,
     goToViewpoint,
     goToSpace,
+    focusPoint,
     releaseToSafeOrbit,
     setEra(era) {
       currentEra = era;
@@ -518,6 +568,10 @@ export function createNavigation(
     },
     update(dt, elapsed) {
       targetRing.update(elapsed);
+      if (focusRingHideAt > 0 && performance.now() >= focusRingHideAt && pathQueue.length === 0) {
+        focusRingHideAt = 0;
+        targetRing.hide();
+      }
       if (mode === 'cruise') return;
 
       if (tween) {
@@ -531,12 +585,6 @@ export function createNavigation(
         return;
       }
 
-      if (mode === 'orbit') {
-        controls.update();
-        if (camera.position.y < 0.8) camera.position.y = 0.8;
-        return;
-      }
-
       const isShift = keys.has('ShiftLeft') || keys.has('ShiftRight');
       let moveF = 0;
       let moveR = 0;
@@ -544,6 +592,40 @@ export function createNavigation(
       if (keys.has('KeyS') || keys.has('ArrowDown')) moveF -= 1;
       if (keys.has('KeyD') || keys.has('ArrowRight')) moveR += 1;
       if (keys.has('KeyA') || keys.has('ArrowLeft')) moveR -= 1;
+
+      if (mode === 'orbit') {
+        if (moveF !== 0 || moveR !== 0) {
+          const len = Math.hypot(moveF, moveR);
+          const nf = moveF / len;
+          const nr = moveR / len;
+          camera.getWorldDirection(tmpCamFwd);
+          tmpCamFwd.y = 0;
+          if (tmpCamFwd.lengthSq() < 1e-5) tmpCamFwd.set(0, 0, -1);
+          tmpCamFwd.normalize();
+          const rightX = -tmpCamFwd.z;
+          const rightZ = tmpCamFwd.x;
+          const dist = camera.position.distanceTo(controls.target);
+          const panSpd = THREE.MathUtils.clamp(dist * 0.48, 5.5, 52.0) * (isShift ? 1.85 : 1.0);
+          const dx = (tmpCamFwd.x * nf + rightX * nr) * panSpd * dt;
+          const dz = (tmpCamFwd.z * nf + rightZ * nr) * panSpd * dt;
+          const nextTx = THREE.MathUtils.clamp(controls.target.x + dx, CAMPUS_BOUNDS.xMin - 18, CAMPUS_BOUNDS.xMax + 18);
+          const nextTz = THREE.MathUtils.clamp(controls.target.z + dz, CAMPUS_BOUNDS.zMin - 18, CAMPUS_BOUNDS.zMax + 18);
+          const appliedDx = nextTx - controls.target.x;
+          const appliedDz = nextTz - controls.target.z;
+          controls.target.x = nextTx;
+          controls.target.z = nextTz;
+          camera.position.x += appliedDx;
+          camera.position.z += appliedDz;
+        }
+        controls.update();
+        controls.target.x = THREE.MathUtils.clamp(controls.target.x, CAMPUS_BOUNDS.xMin - 24, CAMPUS_BOUNDS.xMax + 24);
+        controls.target.z = THREE.MathUtils.clamp(controls.target.z, CAMPUS_BOUNDS.zMin - 24, CAMPUS_BOUNDS.zMax + 24);
+        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 24.0);
+        const indoorNow = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+        controls.maxPolarAngle = indoorNow ? Math.PI * 0.56 : Math.PI * 0.488;
+        if (camera.position.y < 0.8) camera.position.y = 0.8;
+        return;
+      }
 
       if (moveF !== 0 || moveR !== 0) {
         clearAutoPath();

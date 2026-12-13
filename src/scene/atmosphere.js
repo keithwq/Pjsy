@@ -453,8 +453,12 @@ export function createAtmosphereSystem(scene) {
     setEra(era) {
       smokeInst.visible = era === 'ancient';
     },
-    update(dt, elapsed, cameraPos = null) {
+    update(dt, elapsed, cameraPos = null, isCameraIndoor = false) {
       uTime.value = elapsed;
+      const showRain = !isCameraIndoor && (currentWeather.precip === 'rain' || currentWeather.precip === 'heavy_rain');
+      const showSnow = !isCameraIndoor && currentWeather.precip === 'snow';
+      if (rainInst.visible !== showRain) rainInst.visible = showRain;
+      if (snowInst.visible !== showSnow) snowInst.visible = showSnow;
       if (cameraPos && (rainInst.visible || snowInst.visible)) {
         uAnchor.value.set(
           THREE.MathUtils.clamp(cameraPos.x, -45, 45),

@@ -685,6 +685,17 @@ body[data-era="ancient"] .legend-modern-only {
   font-weight: 600;
 }
 
+.vp-btn-indoor {
+  color: #a9f4eb;
+}
+
+.vp-btn-more-indoor {
+  border-left: 1px solid rgba(255, 255, 255, 0.14);
+  margin-left: 0.1rem;
+  padding-left: 0.6rem;
+  color: #f3d284;
+}
+
 /* Auto-Cruise Bar */
 .cruise-bar {
   position: fixed;
@@ -784,9 +795,20 @@ body[data-era="ancient"] .legend-modern-only {
 .inspector-name { margin: 0 0 0.18rem; font-size: 1.02rem; font-weight: 600; }
 .inspector-subtitle { margin: 0 0 0.45rem; font-size: 0.78rem; color: var(--accent-jade); }
 .inspector-desc { margin: 0; font-size: 0.84rem; line-height: 1.5; color: #e6e0d4; }
-.inspector-actions { display: flex; gap: 0.45rem; margin-top: 0.65rem; }
+.inspector-enter-hint {
+  margin: 0.55rem 0 0;
+  padding: 0.4rem 0.58rem;
+  border-radius: 9px;
+  background: rgba(224, 184, 92, 0.14);
+  border: 1px solid rgba(224, 184, 92, 0.34);
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #f8e3a6;
+}
+.inspector-actions { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-top: 0.65rem; }
 .inspector-walk-btn {
   flex: 1;
+  min-width: 96px;
   border: 1px solid rgba(78, 168, 160, 0.55);
   background: rgba(78, 168, 160, 0.22);
   color: #a9f4eb;
@@ -796,6 +818,22 @@ body[data-era="ancient"] .legend-modern-only {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+}
+.inspector-enter-btn {
+  flex-basis: 100%;
+  border-color: rgba(224, 184, 92, 0.82);
+  background: linear-gradient(135deg, rgba(224, 184, 92, 0.36), rgba(196, 146, 48, 0.28));
+  color: #fff1c2;
+  padding: 0.46rem 0.85rem;
+  box-shadow: 0 4px 14px rgba(224, 184, 92, 0.18);
+}
+.inspector-enter-btn:hover {
+  background: linear-gradient(135deg, rgba(224, 184, 92, 0.48), rgba(196, 146, 48, 0.38));
+}
+.inspector-focus-btn {
+  border-color: rgba(154, 198, 232, 0.52);
+  background: rgba(110, 164, 212, 0.20);
+  color: #d3ebff;
 }
 .inspector-takeover-btn {
   border-color: rgba(224, 184, 92, 0.65);
@@ -1198,6 +1236,21 @@ dialog[open] { display: flex; }
 }
 .map-dialog-footer .mini-map-legend {
   margin-top: 0;
+}
+.map-indoor-tip {
+  color: #f6e2a6;
+  font-weight: 500;
+}
+.map-indoor-tip::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 1.5px solid rgba(246, 232, 190, 0.85);
+  background: rgba(224, 184, 92, 0.25);
+  border-radius: 2px;
 }
 
 .dialog-header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }

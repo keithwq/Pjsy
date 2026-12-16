@@ -12,7 +12,7 @@ export const stops = {
   waiting: { place: 'mod_panchi', back: 'memory' },
   window: {
     place: 'mod_classroom_inside', back: 'choose', label: '教室窗边',
-    eye: [54.12, 5.37, -38.84], look: [52.65, 5.46, -35.8],
+    eye: [63.30, 5.58, -39.66], look: [56.60, 3.86, -33.10],
     farewell: '那本书后来读完了。毕业这天，我又看了一眼窗边，想起每天等我一起翻页的人。',
     stay: '留在窗边',
     line: '下课了。我把书摊在窗边，等同桌回来，接着读昨天那一页。',

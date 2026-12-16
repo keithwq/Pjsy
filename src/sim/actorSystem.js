@@ -1562,8 +1562,8 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       if (!cameraPos) return [];
       const hints = [];
       // Leave the teaching display unobstructed during the classroom scene.
-      if (currentEra === 'modern' && cameraPos.x > 46.6 && cameraPos.x < 59.1 &&
-          cameraPos.z > -44.2 && cameraPos.z < -36.2 && cameraPos.y < 7.35) return hints;
+      if (currentEra === 'modern' && cameraPos.x > 52.4 && cameraPos.x < 65.7 &&
+          cameraPos.z > -46.8 && cameraPos.z < -38.5 && cameraPos.y < 7.35) return hints;
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         if (a.era !== currentEra || !a.rig.root.visible || a.controlledByPlayer) continue;

@@ -31,8 +31,8 @@ export const VIEWPOINTS = [
     id: 'classroom_in',
     labelModern: '教室(2F)',
     labelAncient: '明伦堂室内',
-    posModern: [57.4, 5.65, -40.3],
-    targetModern: [46.9, 5.40, -40.3],
+    posModern: [64.3, 5.65, -42.35],
+    targetModern: [52.75, 5.40, -42.35],
     posAncient: [0, 2.4, -45.4],
     targetAncient: [1.0, 2.1, -52.0],
   },
@@ -540,9 +540,9 @@ export function createNavigation(
 
   function faceClassroomBoard() {
     const { x, z } = activeSeat;
-    yaw = Math.atan2(x - 46.81, z + 40.3);
+    yaw = Math.atan2(x - 52.71, z + 42.35);
     const height = controlledActor.eyeHeight - 0.34;
-    pitch = Math.atan2(1.60 - height, Math.hypot(x - 46.81, z + 40.3));
+    pitch = Math.atan2(1.60 - height, Math.hypot(x - 52.71, z + 42.35));
   }
 
   function setMode(nextMode) {

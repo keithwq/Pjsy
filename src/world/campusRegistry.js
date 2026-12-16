@@ -157,13 +157,14 @@ export const CAMPUS_SPACES = {
       era: 'modern',
       indoor: true,
       color: '#466f9a',
-      rect: { xMin: 46.2, xMax: 59.1, zMin: -46.8, zMax: -36.2 },
-      camPos: [57.4, 5.65, -40.3],
-      camTarget: [46.9, 5.40, -40.3],
-      walkTarget: [55.0, -43.33],
-      arrivalYaw: -1.37,
-      subtitle: '沿雨棚走进润德楼，上二楼后向左转',
-      description: '教室里的课桌朝向西侧的讲台，窗外能看见银杏树。沿原路走出教室就能回到楼梯。',
+      rect: { xMin: 52.4, xMax: 65.7, zMin: -47.0, zMax: -36.0 },
+      extraRect: { xMin: 46.3, xMax: 52.4, zMin: -47.0, zMax: -34.7 },
+      camPos: [64.3, 5.65, -42.35],
+      camTarget: [52.75, 5.40, -42.35],
+      walkTarget: [64.15, -42.35],
+      arrivalYaw: -1.57,
+      subtitle: '沿雨棚走进润德楼，上二楼直走见办公室、左转过走廊入教室',
+      description: '上了楼梯直走是教师办公室，左转沿二楼外走廊便走进教室。课桌朝向西侧讲台，窗外走廊边能望见庭院银杏。',
     },
     {
       id: 'mod_jiashu_garden',
@@ -400,15 +401,15 @@ export const CAMPUS_SPACES = {
 
 // All Interactive Seats (shared by AI schedule seating & Player click-to-sit!)
 // Layout mirrors _places in modern_runde_hall.forma. Local X is scaled by 0.82.
-const classroomRows = Array.from({ length: 6 }, (_, row) => 60.6 + 0.82 * (-13.35 + row * 1.60));
+const classroomRows = Array.from({ length: 6 }, (_, row) => 60.6 + 0.82 * (-5.65 + row * 1.60));
 // Allow a child to pass between a chair back and the next desk.
 const rowPassageOffset = 0.865;
 export function inDeskRows(x, z, era) {
-  return era === 'modern' && x > 49.3 && x < 57.15 && z > -43.1 && z < -36.5;
+  return era === 'modern' && x > 55.55 && x < 63.45 && z > -45.05 && z < -39.05;
 }
 const classroomSeats = classroomRows.flatMap((deskX, row) =>
   Array.from({ length: 7 }, (_, column) => {
-    const z = -41.5 + 4.38 - column * 0.86;
+    const z = -39.58 - column * 0.82;
     return {
       id: `seat_cls_${row}_${column}`,
       room: 'classroom',
@@ -491,7 +492,7 @@ export const INTERACTIVE_SEATS = {
 // Teacher Podiums & Duty Anchors — EVERY teacher has a distinct non-overlapping station!
 export const PODIUMS = {
   modern: [
-    { id: 'pod_classroom', room: 'classroom', label: '教室讲台', x: 47.81, z: -41.54, yaw: Math.PI / 2 },
+    { id: 'pod_classroom', room: 'classroom', label: '教室讲台', x: 53.55, z: -42.35, yaw: Math.PI / 2 },
     { id: 'pod_library', room: 'library', label: '平江书院二楼借阅导读台', x: 63.3, z: -13.2, yaw: Math.PI / 2 },
     { id: 'pod_changyuan', room: 'changyuan', label: '德润大礼堂标准舞台讲台', x: -26.75, z: 38.25, yaw: -Math.PI / 2 },
     { id: 'pod_museum', room: 'museum', label: '大成殿展示馆导览位', x: 1.4, z: -19.7, yaw: 0 },
@@ -771,15 +772,20 @@ const WAYPOINT_NODES = {
   e_yard_ne_s:   { x: 72.5, z: -71.0 },
   e_yard_ne:     { x: 76.0, z: -83.5 },
   e_yard_n_top:  { x: 64.0, z: -90.0 },
-  rd_porch:      { x: 61.4, z: -34.6 },
-  rd_lob:        { x: 61.4, z: -37.6 },
-  rd_st_mid:     { x: 61.4, z: -41.5 },
-  rd_2f_land:    { x: 61.4, z: -45.5 },
-  rd_2f_corr:    { x: 57.1, z: -45.5 },
-  rd_2f_door:    { x: 57.1, z: -43.4 },
-  rd_2f_in_e:    { x: 57.1, z: -40.3 },
-  rd_2f_in_nw:   { x: 48.9, z: -43.4 },
-  rd_2f_in_w:    { x: 48.9, z: -40.3 },
+  rd_porch:      { x: 47.82, z: -33.7 },
+  rd_lob:        { x: 47.82, z: -37.2 },
+  rd_st_mid:     { x: 47.82, z: -41.4 },
+  rd_half_w:     { x: 47.82, z: -45.1 },
+  rd_half_e:     { x: 50.80, z: -45.1 },
+  rd_f2_mid:     { x: 50.80, z: -41.6 },
+  rd_2f_land:    { x: 50.80, z: -38.25 },
+  rd_2f_turn:    { x: 52.00, z: -37.70 },
+  rd_2f_corr:    { x: 54.65, z: -37.50 },
+  rd_2f_door:    { x: 64.43, z: -37.50 },
+  rd_2f_in_w:    { x: 54.65, z: -42.35 },
+  rd_2f_in_nw:   { x: 54.65, z: -45.75 },
+  rd_2f_in_e:    { x: 64.43, z: -42.35 },
+  rd_2f_in_ne:   { x: 64.43, z: -45.75 },
 
   // Ancient Cloisters
   cl_w_in:  { x: -25.2, z: -15.0 },
@@ -927,12 +933,18 @@ const WAYPOINT_EDGES = [
   ['e_yard_m', 'rd_porch', { era: 'modern' }],
   ['rd_porch', 'rd_lob', { era: 'modern' }],
   ['rd_lob', 'rd_st_mid', { era: 'modern' }],
-  ['rd_st_mid', 'rd_2f_land', { era: 'modern' }],
-  ['rd_2f_land', 'rd_2f_corr', { era: 'modern' }],
+  ['rd_st_mid', 'rd_half_w', { era: 'modern' }],
+  ['rd_half_w', 'rd_half_e', { era: 'modern' }],
+  ['rd_half_e', 'rd_f2_mid', { era: 'modern' }],
+  ['rd_f2_mid', 'rd_2f_land', { era: 'modern' }],
+  ['rd_2f_land', 'rd_2f_turn', { era: 'modern' }],
+  ['rd_2f_turn', 'rd_2f_corr', { era: 'modern' }],
   ['rd_2f_corr', 'rd_2f_door', { era: 'modern' }],
+  ['rd_2f_corr', 'rd_2f_in_w', { era: 'modern' }],
+  ['rd_2f_in_w', 'rd_2f_in_nw', { era: 'modern' }],
   ['rd_2f_door', 'rd_2f_in_e', { era: 'modern' }],
-  ['rd_2f_door', 'rd_2f_in_nw', { era: 'modern' }],
-  ['rd_2f_in_nw', 'rd_2f_in_w', { era: 'modern' }],
+  ['rd_2f_in_e', 'rd_2f_in_ne', { era: 'modern' }],
+  ['rd_2f_in_nw', 'rd_2f_in_ne', { era: 'modern' }],
   ['e_yard_m', 'e_yard_n', { era: 'modern' }],
   ['e_yard_n', 'e_yard_nw', { era: 'modern' }],
   ['e_yard_nw', 'e_yard_ne_s', { era: 'modern' }],
@@ -1145,11 +1157,13 @@ const MODERN_OBSTACLES = [
   ...classroomSeats.map(({ deskX, z, id }) => ({
     type: 'aabb',
     xMin: deskX - 0.23, xMax: deskX + 0.23,
-    zMin: z - 0.34, zMax: z + 0.34,
+    zMin: z - 0.32, zMax: z + 0.32,
     seatId: id,
   })),
-  { type: 'aabb', xMin: 47.6, xMax: 48.4, zMin: -39.4, zMax: -38.0 },
-  { type: 'aabb', xMin: 58.2, xMax: 58.8, zMin: -42.9, zMax: -37.1 },
+  { type: 'circle', x: 54.6, z: -28.8, r: 0.68 },
+  { type: 'circle', x: 67.0, z: -29.2, r: 0.68 },
+  { type: 'aabb', xMin: 53.25, xMax: 53.95, zMin: -44.65, zMax: -43.45 },
+  { type: 'aabb', xMin: 65.12, xMax: 65.62, zMin: -45.05, zMax: -39.80 },
 
   // North Side 「品」字形: NW 3F Parallel Hall (-46.5,-85.0) + North-Center 3F Hall w/ Basement (-14.0,-97.5)
   { type: 'aabb', xMin: -61.2, xMax: -31.8, zMin: -90.8, zMax: -79.2 },
@@ -1298,7 +1312,10 @@ function pushCircleOutOfCircle(x, z, r, ox, oz, or) {
 // Solid exterior volumes. The same boundaries constrain walking, path goals,
 // free cameras and the interpolated positions between tour stops.
 const CLOSED_WINGS = [
-  { left: 63.8, right: 75.2, north: -47.0, south: -35.9, roof: 14.0 },
+  { left: 65.75, right: 75.2, north: -47.3, south: -35.8, roof: 14.0 },
+  { left: 49.15, right: 51.55, north: -37.35, south: -34.65, roof: 7.4 },
+  { left: 51.45, right: 52.55, north: -36.35, south: -34.65, roof: 7.4 },
+  { left: 46.0, right: 49.15, north: -37.35, south: -34.65, floor: 3.8, roof: 7.4 },
   { left: -35.9, right: -20.9, north: 15.1, south: 26.1, roof: 14.0 },
   { left: 1.9, right: 31.1, north: -90.9, south: -79.9, roof: 17.5 },
   { left: -15.4, right: -10.9, north: 44.1, south: 47.3, roof: 4.3 },
@@ -1307,7 +1324,7 @@ const CLOSED_WINGS = [
 
 function closedWingAt(x, z, y = 0) {
   for (const wing of CLOSED_WINGS) {
-    if (x > wing.left && x < wing.right && z > wing.north && z < wing.south && y < wing.roof) return wing;
+    if (x > wing.left && x < wing.right && z > wing.north && z < wing.south && y >= (wing.floor ?? -1) && y < wing.roof) return wing;
   }
   return null;
 }
@@ -1368,14 +1385,18 @@ function resolveArchitectureWalls(x, z, era, ignoreGateLock) {
     ({ x, z } = clampWallSegment(x, z, 58.3, 58.65, -15.5, -9.8)); // Stairwell West balustrade
     ({ x, z } = clampWallSegment(x, z, 62.15, 62.55, -15.5, -9.8)); // Stairwell East balustrade
 
-    // Public classroom, stairwell and landing
-    ({ x, z } = clampWallSegment(x, z, 46.0, 46.7, -47.0, -36.0)); // West Classroom blackboard wall
-    ({ x, z } = clampWallSegment(x, z, 46.0, 75.2, -47.0, -46.4)); // Full North corridor & stairwell wall
-    ({ x, z } = clampWallSegment(x, z, 46.0, 59.9, -36.5, -35.9)); // South wall West of 1F lobby door
-    ({ x, z } = clampWallSegment(x, z, 62.9, 75.2, -36.5, -35.9)); // South wall East of 1F lobby door
-    ({ x, z } = clampWallSegment(x, z, 58.7, 59.1, -44.2, -36.2)); // Stairwell / Classroom wall
-    ({ x, z } = clampWallSegment(x, z, 46.6, 56.1, -44.4, -44.0)); // 2F Corridor West of Classroom doorway
-    ({ x, z } = clampWallSegment(x, z, 58.0, 59.1, -44.4, -44.0)); // 2F Corridor East of Classroom doorway
+    // Public classroom, 2F corridor, Teachers' Office & U-turn stairwell
+    ({ x, z } = clampWallSegment(x, z, 46.0, 46.62, -47.3, -34.7));     // West outer stairwell wall
+    ({ x, z } = clampWallSegment(x, z, 46.0, 75.2, -47.3, -46.68));     // Full North wall
+    ({ x, z } = clampWallSegment(x, z, 49.02, 49.32, -43.80, -37.18));  // Stairwell divider & 2F West landing parapet
+    ({ x, z } = clampWallSegment(x, z, 49.15, 51.55, -37.35, -34.65));  // 2F Teachers' Office & closed 1F bay
+    ({ x, z } = clampWallSegment(x, z, 51.45, 52.55, -36.35, -34.65));  // Office SE corner return
+    ({ x, z } = clampWallSegment(x, z, 52.32, 52.68, -47.20, -38.55));  // Stairwell / Classroom West blackboard wall
+    ({ x, z } = clampWallSegment(x, z, 52.35, 75.20, -36.36, -35.95));  // 2F Veranda Corridor outer South balustrade
+    ({ x, z } = clampWallSegment(x, z, 52.45, 53.96, -38.72, -38.38));  // Classroom South wall West pier
+    ({ x, z } = clampWallSegment(x, z, 55.35, 63.76, -38.72, -38.38));  // Classroom South window wall (Front & Rear doors open!)
+    ({ x, z } = clampWallSegment(x, z, 65.08, 65.85, -38.72, -38.38));  // Classroom South wall East pier
+    ({ x, z } = clampWallSegment(x, z, 65.58, 66.00, -47.20, -35.85));  // Classroom & Corridor East partition wall
 
     // SW Corner Changyuan Xuezhai Complex:
     //  a) Walkable Changyuan North Wing (-35.5, 21.0) -> Music Classroom (West)
@@ -1764,16 +1785,25 @@ export function analyticalGroundHeight(x, z, era = 'modern') {
       if (ax >= 21.8 && ax < 22.9) return 0.02 + ((ax - 21.8) / 1.1) * 0.40;
     }
   } else {
-    // Row 3 Runde Teaching Hall (60.6, -41.5, scaleX=0.82): 1F Lobby (0.50) -> Staircase (0.50..3.95) -> Full 2F (3.95)!
-    if (z >= -46.8 && z <= -35.8) {
-      if (x >= 58.9 && x <= 64.0) {
-        if (z >= -39.3) return 0.50;
-        if (z <= -44.7) return 3.95;
-        const t = (-39.3 - z) / 5.4;
-        return 0.50 + Math.max(0, Math.min(1, t)) * 3.45;
+    // Row 3 Runde Teaching Hall (60.6, -41.5, scaleX=0.82): 1F SW Lobby (0.50) -> Flight 1 North (0.50..2.225) -> Half-Landing (2.225) -> Flight 2 South (2.225..3.95) -> 2F Corridor & Classroom (3.95)!
+    if (z >= -34.7 && z < -33.9 && x >= 46.5 && x <= 49.15) {
+      return 0.02 + ((-33.9 - z) / 0.8) * 0.48;
+    }
+    if (z >= -47.2 && z <= -34.6 && x >= 46.3 && x <= 65.85) {
+      if (x <= 52.35 && z < -43.80) return 2.225;
+      if (x < 49.16) {
+        if (z >= -39.00) return 0.50;
+        const t1 = (-39.00 - z) / 4.80;
+        return 0.50 + Math.max(0, Math.min(1, t1)) * 1.725;
       }
-      if (x >= 46.2 && x < 58.9) {
-        if (x >= 46.9 && x <= 48.4 && z >= -43.0 && z <= -37.6) return 4.15;
+      if (x <= 52.45) {
+        if (z > -37.25) return 0.02;
+        if (z >= -39.40) return 3.95;
+        const t2 = (z - (-43.80)) / 4.40;
+        return 2.225 + Math.max(0, Math.min(1, t2)) * 1.725;
+      }
+      if (z <= -35.85) {
+        if (x >= 52.65 && x <= 53.88 && z >= -44.95 && z <= -39.75) return 4.15;
         return 3.95;
       }
     }
@@ -1881,7 +1911,7 @@ export function sampleGroundFast(x, z, era = 'modern') {
 function classroomAisle(x, z) {
   if (!inDeskRows(x, z, 'modern')) return null;
   const row = classroomRows.findLast((deskX) => x > deskX);
-  return row == null ? null : { x: row + rowPassageOffset, z: -43.34 };
+  return row == null ? null : { x: row + rowPassageOffset, z: -45.75 };
 }
 
 export function findSparsePath(sx, sz, gx, gz, era = 'modern', { ignoreGateLock = false } = {}) {
@@ -2076,19 +2106,25 @@ function buildWalkableMeshesGroup(era) {
     peInGeo.rotateX(-Math.PI / 2);
     addSurface(peInGeo, -72.4, 0.40, -56.0, 'indoor');
 
-    // Public lobby, stairs, landing and classroom.
-    const rdLobGeo = new THREE.PlaneGeometry(5.1, 3.5);
+    // Public SW lobby, dual-flight U-turn stairs, half-landing, 2F landing, veranda corridor and classroom.
+    const rdLobGeo = new THREE.PlaneGeometry(2.8, 4.4);
     rdLobGeo.rotateX(-Math.PI / 2);
-    addSurface(rdLobGeo, 61.4, 0.50, -37.6, 'indoor');
-    const rdStairGeo = new THREE.PlaneGeometry(4.6, Math.hypot(5.4, 3.45));
-    rdStairGeo.rotateX(-Math.PI / 2 + Math.atan2(3.45, 5.4));
-    addSurface(rdStairGeo, 61.4, 2.225, -42.0, 'indoor');
-    const rdLandGeo = new THREE.PlaneGeometry(5.1, 2.2);
+    addSurface(rdLobGeo, 47.82, 0.50, -36.8, 'indoor');
+    const rdStair1Geo = new THREE.PlaneGeometry(2.6, Math.hypot(4.8, 1.725));
+    rdStair1Geo.rotateX(-Math.PI / 2 + Math.atan2(1.725, 4.8));
+    addSurface(rdStair1Geo, 47.82, 1.3625, -41.4, 'indoor');
+    const rdHalfGeo = new THREE.PlaneGeometry(5.8, 3.0);
+    rdHalfGeo.rotateX(-Math.PI / 2);
+    addSurface(rdHalfGeo, 49.4, 2.225, -45.3, 'indoor');
+    const rdStair2Geo = new THREE.PlaneGeometry(3.0, Math.hypot(4.4, 1.725));
+    rdStair2Geo.rotateX(-Math.PI / 2 - Math.atan2(1.725, 4.4));
+    addSurface(rdStair2Geo, 50.80, 3.0875, -41.6, 'indoor');
+    const rdLandGeo = new THREE.PlaneGeometry(3.2, 2.3);
     rdLandGeo.rotateX(-Math.PI / 2);
-    addSurface(rdLandGeo, 61.4, 3.95, -45.6, 'indoor');
-    const rd2fGeo = new THREE.PlaneGeometry(12.6, 10.4);
+    addSurface(rdLandGeo, 50.85, 3.95, -38.3, 'indoor');
+    const rd2fGeo = new THREE.PlaneGeometry(13.4, 11.2);
     rd2fGeo.rotateX(-Math.PI / 2);
-    addSurface(rd2fGeo, 52.6, 3.95, -41.5, 'indoor');
+    addSurface(rd2fGeo, 59.1, 3.95, -41.4, 'indoor');
   }
 
   grp.updateMatrixWorld(true);

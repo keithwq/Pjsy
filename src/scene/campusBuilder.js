@@ -140,10 +140,12 @@ const GINKGO_LOCATIONS = [
   [15.5, 41.0, 0.95, 3.8],
 ];
 
-// Modern-Only Garden Ginkgos (Dacheng North 小花园 graceful accents & Jiashu East/North 小园 — hidden in Ancient era!)
+// Modern-Only Garden Ginkgos (Dacheng North 小花园 graceful accents, Runde South 小园, & Jiashu East/North 小园 — hidden in Ancient era!)
 const MODERN_GINKGO_LOCATIONS = [
   [-9.5, -47.5, 0.78, 1.3],
   [9.5, -47.5, 0.78, 4.1],
+  [54.6, -28.8, 0.90, 2.1],
+  [67.0, -29.2, 0.86, 3.8],
   [76.0, -78.0, 1.00, 1.4],
   [56.0, -94.5, 0.98, 4.9],
   [79.0, -94.5, 0.96, 2.2],
@@ -632,7 +634,7 @@ function addInstancedPropBucket(parent, protoNode, transforms, { castShadow = fa
 // On the west wall local +X points north, toward decreasing world Z.
 function createClassroomBoard() {
   const root = new THREE.Group();
-  root.position.set(46.81, 5.55, -40.3);
+  root.position.set(52.71, 5.55, -42.35);
   root.rotation.y = Math.PI / 2;
   const width = 1.54;
   const rails = new THREE.MeshStandardMaterial({ color: 0x23534b, metalness: 0.02, roughness: 0.82 });
@@ -1907,7 +1909,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     }
 
     // Row 3: Dedicated Walkable 2-Story Runde Teaching Hall (润德教学楼 at 60.6, -41.5, scaleX=0.82, West-aligned against 雨棚!)
-    // 1F Lobby + Climbable 1F->2F Staircase -> Public classroom on the left
+    // 1F SW Lobby + Dual-Flight U-Turn Staircase -> 2F Teachers' Office straight ahead, turn left onto 2F Veranda Corridor -> Classroom
     if (glbCache.modern_runde_hall) {
       const rundeHall = enhanceModelMaterials(glbCache.modern_runde_hall);
       rundeHall.position.set(60.6, 0, -41.5);
@@ -1917,16 +1919,18 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
       registerOccluders(rundeHall, 'modern');
       addLandmarkHitBox(modernGroup, 60.6, 6.0, -41.5, 29.2, 12.0, 11.0, LANDMARK_META[4]);
 
-      modernExtPlaques.add('润德教学楼 · 二楼教室', 4.8, 0.80, 'modern_gold', { pos: [61.42, 4.18, -36.12] });
-      modernExtPlaques.add('← 教室', 4.2, 0.44, 'guard_blue', { pos: [61.42, 6.22, -46.42] });
-      modernExtPlaques.add('教室', 0.96, 0.34, 'guard_blue', { pos: [58.39, 6.45, -44.38], rotY: Math.PI });
+      modernExtPlaques.add('润德教学楼', 3.6, 0.72, 'modern_gold', { pos: [47.82, 4.08, -32.60] });
+      modernExtPlaques.add('← 教室', 1.36, 0.36, 'guard_blue', { pos: [50.80, 6.88, -37.35], rotY: Math.PI });
+      modernExtPlaques.add('教师办公室', 1.44, 0.34, 'guard_blue', { pos: [50.80, 6.42, -37.35], rotY: Math.PI });
+      modernExtPlaques.add('教室', 0.96, 0.34, 'guard_blue', { pos: [54.65, 6.48, -38.41] });
+      modernExtPlaques.add('教室', 0.96, 0.34, 'guard_blue', { pos: [64.43, 6.48, -38.41] });
 
       const rundeIn = findGroupNode(rundeHall, 'runde_in');
       interiorZones.push({
         era: 'modern',
-        x: 54.0,
-        z: -40.3,
-        radius: 26,
+        x: 59.0,
+        z: -41.5,
+        radius: 28,
         objects: [rundeIn].filter(Boolean),
       });
     }
@@ -2243,28 +2247,28 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
     slidingBoard = createClassroomBoard();
     const classroomBoard = slidingBoard.root;
     wallClock = createWallClockMesh(0.56);
-    wallClock.mesh.position.set(46.79, 6.90, -37.53);
+    wallClock.mesh.position.set(52.71, 6.90, -39.65);
     wallClock.mesh.rotation.y = Math.PI / 2;
     const classroomBackArt = createCulturalArtworkMesh('blackboard_art', 4.4, 1.62);
-    classroomBackArt.position.set(58.70, 5.55, -39.3);
+    classroomBackArt.position.set(65.56, 5.95, -41.55);
     classroomBackArt.rotation.y = -Math.PI / 2;
     const classroomTimetable = createCulturalArtworkMesh('timetable_wall', 2.6, 1.72);
-    classroomTimetable.position.set(58.70, 5.55, -42.7);
+    classroomTimetable.position.set(65.56, 5.95, -44.85);
     classroomTimetable.rotation.y = -Math.PI / 2;
     const classroomHit = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, 6.0), hiddenProxyMat);
-    classroomHit.position.set(46.85, 5.52, -40.3);
+    classroomHit.position.set(52.75, 5.52, -42.35);
     modernGroup.add(classroomBoard, wallClock.mesh, classroomBackArt, classroomTimetable, classroomHit);
     tagInteractable(classroomHit, {
       name: '教室（润德楼二楼）',
       role: '校园故事 · 教室',
       era: 'modern',
       isSmallPoi: true,
-      position: [46.85, 5.52, -40.3],
-      subtitle: '沿雨棚步入润德楼二楼左转即达',
+      position: [52.75, 5.52, -42.35],
+      subtitle: '上二楼直走见教师办公室，左转沿外走廊步入教室',
       description: '中间是固定电子屏。点击两边的绿板，或拖动它们左右推拉。',
     });
     interiorZones.push({
-      era: 'modern', x: 54.0, z: -40.3, radius: 26,
+      era: 'modern', x: 59.0, z: -41.5, radius: 28,
       objects: [classroomBoard, wallClock.mesh, classroomBackArt, classroomTimetable, classroomHit],
     });
   }
@@ -2736,7 +2740,7 @@ export async function buildCampus(scene, initialEra = 'modern', onProgress, { on
           if (currentEra === 'modern') {
             if (!libArtMounted && Math.hypot(cameraPos.x - 64.0, cameraPos.z + 8.0) <= 26) ensureModernLibraryArt();
             if (!audArtMounted && Math.hypot(cameraPos.x + 33.0, cameraPos.z - 39.5) <= 24) ensureModernAuditoriumArt();
-            if (!clsArtMounted && Math.hypot(cameraPos.x - 54.0, cameraPos.z + 40.3) <= 26) ensureModernClassroomArt();
+            if (!clsArtMounted && Math.hypot(cameraPos.x - 59.0, cameraPos.z + 41.5) <= 28) ensureModernClassroomArt();
             if (!modernCampusIntMounted && Math.hypot(cameraPos.x + 41.0, cameraPos.z - 21.0) <= 20) ensureModernCampusInteriors();
           }
           if (currentEra === 'ancient' && !minglunIntMounted && Math.hypot(cameraPos.x, cameraPos.z + 48.5) <= 26) ensureMinglunInterior();

@@ -5,7 +5,7 @@ import { assetUrl } from '../scene/quality.js';
 const textureCache = new Map();
 const sharedScalarMatCache = new Map();
 const artworkMatCache = new Map();
-const loader = new THREE.TextureLoader();
+const imageLoader = new THREE.ImageLoader();
 const glowMaterials = new Set();
 const registeredPbrEntries = [];
 
@@ -63,12 +63,10 @@ function loadSharedTexture(url, { srgb = true, repeatX = 1, repeatY = 1, flipY =
   const key = `${url}|${repeatX}|${repeatY}|${flipY}`;
   if (textureCache.has(key)) return textureCache.get(key);
 
-  const tex = loader.load(url);
-  // Prevent black-ground flash on Frame 1 before diffuse WebP finishes streaming!
-  if (srgb && !tex.image) {
-    tex.image = getWhitePlaceholderCanvas();
-    tex.needsUpdate = true;
-  }
+  const tex = new THREE.Texture(srgb ? getWhitePlaceholderCanvas() : undefined);
+  // Prevent black-ground flash on Frame 1 before diffuse WebP finishes streaming,
+  // and swap tex.source on load so WebGL2 reallocates instead of updating a 2x2 texStorage2D.
+  if (srgb) tex.needsUpdate = true;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeatX, repeatY);
@@ -76,6 +74,12 @@ function loadSharedTexture(url, { srgb = true, repeatX = 1, repeatY = 1, flipY =
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
   tex.anisotropy = currentAnisotropy;
   textureCache.set(key, tex);
+
+  imageLoader.load(url, (img) => {
+    tex.dispose();
+    tex.source = new THREE.Source(img);
+    tex.needsUpdate = true;
+  });
   return tex;
 }
 

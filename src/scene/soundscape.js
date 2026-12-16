@@ -18,11 +18,22 @@ export function createSoundscape({ initialMuted = false } = {}) {
   let caliStep = 0;
   let caliActive = false;
   let muted = initialMuted;
+  let suspended = false;
+  const bellVoices = new Set();
+
+  function cancelBell() {
+    for (const osc of bellVoices) {
+      osc.disconnect();
+      osc.stop();
+    }
+    bellVoices.clear();
+  }
   let lastFootstepTime = 0;
 
   function ensureContext() {
+    if (suspended || muted) return false;
     if (ctx) {
-      if (ctx.state === 'suspended') {
+      if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
         ctx.resume().catch(() => {});
       }
       return true;
@@ -74,7 +85,7 @@ export function createSoundscape({ initialMuted = false } = {}) {
     src.start();
   }
 
-  function playTone(freq, startOffset, dur, { type = 'sine', gain = 0.18, targetGainNode = masterGain } = {}) {
+  function playTone(freq, startOffset, dur, { type = 'sine', gain = 0.18, targetGainNode = masterGain, bell = false } = {}) {
     if (!ctx || muted || !targetGainNode) return;
     const t0 = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
@@ -86,43 +97,53 @@ export function createSoundscape({ initialMuted = false } = {}) {
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     osc.connect(g);
     g.connect(targetGainNode);
+    if (bell) {
+      bellVoices.add(osc);
+      osc.onended = () => bellVoices.delete(osc);
+    }
     osc.start(t0);
     osc.stop(t0 + dur + 0.03);
   }
 
   function playBell(bellType = 'class_bell') {
-    if (muted || !ensureContext()) return;
-    if (bellType === 'calisthenics_bell') {
+    if (muted || suspended || ctx?.state !== 'running') return;
+    cancelBell();
+    const chime = (freq, offset, duration, opts) => playTone(freq, offset, duration, { ...opts, bell: true });
+    if (bellType === 'story_farewell') {
+      // A short original two-note sign-off, distinct from the simulated schedule.
+      chime(587.33, 0, .72, { gain: .12 });
+      chime(440, .36, 1.18, { gain: .10 });
+    } else if (bellType === 'calisthenics_bell') {
       // Crisp twin signal chimes + upbeat intro triad
-      playTone(659.25, 0.0, 0.35, { type: 'triangle', gain: 0.22 });
-      playTone(880.0, 0.18, 0.45, { type: 'triangle', gain: 0.24 });
-      playTone(523.25, 0.48, 0.28, { type: 'sine', gain: 0.18 });
-      playTone(659.25, 0.66, 0.28, { type: 'sine', gain: 0.18 });
-      playTone(783.99, 0.84, 0.55, { type: 'sine', gain: 0.22 });
+      chime(659.25, 0.0, 0.35, { type: 'triangle', gain: 0.22 });
+      chime(880.0, 0.18, 0.45, { type: 'triangle', gain: 0.24 });
+      chime(523.25, 0.48, 0.28, { type: 'sine', gain: 0.18 });
+      chime(659.25, 0.66, 0.28, { type: 'sine', gain: 0.18 });
+      chime(783.99, 0.84, 0.55, { type: 'sine', gain: 0.22 });
     } else if (bellType === 'dismissal_bell') {
       // Joyful dismissal melody C5-E5-G5-E5-C6
       const notes = [[523.25, 0], [659.25, 0.22], [783.99, 0.44], [659.25, 0.68], [1046.5, 0.92]];
       for (const [f, d] of notes) {
-        playTone(f, d, 0.48, { type: 'triangle', gain: 0.20 });
+        chime(f, d, 0.48, { type: 'triangle', gain: 0.20 });
       }
     } else if (bellType === 'ming_cloud_gong') {
       // Resonant bronze cloud-board / chime strike (云板钟磬)
       for (const f of [293.66, 440.0, 587.33, 739.99]) {
-        playTone(f, 0.0, 1.4, { type: 'sine', gain: 0.12 });
+        chime(f, 0.0, 1.4, { type: 'sine', gain: 0.12 });
       }
-      playTone(220.0, 0.36, 1.6, { type: 'sine', gain: 0.16 });
+      chime(220.0, 0.36, 1.6, { type: 'sine', gain: 0.16 });
     } else {
       // Classic school Westminster chime E5-C5-D5-G4
       const notes = [[659.25, 0], [523.25, 0.32], [587.33, 0.64], [392.0, 0.96], [392.0, 1.45], [587.33, 1.77], [659.25, 2.09], [523.25, 2.41]];
       for (const [f, d] of notes) {
-        playTone(f, d, 0.55, { type: 'sine', gain: 0.18 });
+        chime(f, d, 0.55, { type: 'sine', gain: 0.18 });
       }
     }
   }
 
   function setCalisthenicsMusic(active, distToField = 20) {
     caliActive = !!active;
-    if (!caliActive || muted) {
+    if (!caliActive || muted || suspended) {
       if (caliGain && ctx) {
         caliGain.gain.setTargetAtTime(0.0, ctx.currentTime, 0.15);
       }
@@ -132,7 +153,7 @@ export function createSoundscape({ initialMuted = false } = {}) {
       }
       return;
     }
-    if (!ensureContext()) return;
+    if (ctx?.state !== 'running') return;
     const atten = Math.max(0.03, Math.min(0.45, 1.0 - distToField / 88));
     caliGain.gain.setTargetAtTime(atten, ctx.currentTime, 0.2);
 
@@ -173,13 +194,15 @@ export function createSoundscape({ initialMuted = false } = {}) {
   return {
     unlock,
     playBell,
+    cancelBell,
     setCalisthenicsMusic,
     updateAmbience,
     setMuted(nextMuted) {
       muted = !!nextMuted;
-      if (!muted) ensureContext();
+      if (muted) cancelBell();
+      else ensureContext();
       if (masterGain && ctx) {
-        masterGain.gain.setTargetAtTime(muted ? 0.0 : 0.65, ctx.currentTime, 0.08);
+        masterGain.gain.setValueAtTime(muted ? 0 : 0.65, ctx.currentTime);
       }
       if (muted && caliInterval) {
         clearInterval(caliInterval);
@@ -187,11 +210,13 @@ export function createSoundscape({ initialMuted = false } = {}) {
       }
       return muted;
     },
-    setSuspended(suspended) {
+    setSuspended(next) {
+      suspended = !!next;
+      if (suspended) cancelBell();
       if (!ctx) return;
       if (suspended && ctx.state === 'running') {
         ctx.suspend().catch(() => {});
-      } else if (!suspended && !muted && ctx.state === 'suspended') {
+      } else if (!suspended && !muted && (ctx.state === 'suspended' || ctx.state === 'interrupted')) {
         ctx.resume().catch(() => {});
       }
     },
@@ -199,5 +224,6 @@ export function createSoundscape({ initialMuted = false } = {}) {
       return this.setMuted(!muted);
     },
     isMuted: () => muted,
+    isRunning: () => ctx?.state === 'running',
   };
 }

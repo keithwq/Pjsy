@@ -26,7 +26,7 @@ export const QUALITY_PRESETS = {
     useDetailMaps: false,
     canvasTexScale: 0.5,
     useBloom: false,
-    maxActors: 24,
+    maxActors: 20,
     maxEbikes: 10,
     maxAnisotropy: 2,
     npcFarThrottle: true,
@@ -44,16 +44,16 @@ export const QUALITY_PRESETS = {
     shadowFrustum: 76,
     shadowType: THREE.PCFShadowMap,
     treeCanopyShadow: true,
-    useHdri: true,
+    useHdri: false,
     usePointLights: false,
-    useDetailMaps: true,
+    useDetailMaps: false,
     canvasTexScale: 0.75,
     useBloom: false,
-    maxActors: 52,
-    maxEbikes: 16,
+    maxActors: 38,
+    maxEbikes: 14,
     maxAnisotropy: 4,
     npcFarThrottle: true,
-    lod1Distance: 20,
+    lod1Distance: 19,
     fallingLeaves: 80,
     disposeInactiveEra: false,
   },
@@ -72,11 +72,11 @@ export const QUALITY_PRESETS = {
     useDetailMaps: true,
     canvasTexScale: 1.0,
     useBloom: true,
-    maxActors: 65,
+    maxActors: 58,
     maxEbikes: 24,
     maxAnisotropy: 8,
     npcFarThrottle: false,
-    lod1Distance: 32,
+    lod1Distance: 30,
     fallingLeaves: 150,
     disposeInactiveEra: false,
   },
@@ -158,18 +158,25 @@ export function yieldToMain() {
 }
 
 /**
- * Retries transient network errors (e.g. HTTP/2 stream resets on slow links) with exponential backoff.
+ * Retries transient network errors (e.g. HTTP/2 stream resets on slow links) with exponential backoff
+ * and per-attempt timeout abort protection.
  */
-export async function loadWithRetry(task, { retries = 3, baseDelayMs = 350 } = {}) {
+export async function loadWithRetry(task, { retries = 2, baseDelayMs = 300, timeoutMs = 8000 } = {}) {
   let lastErr = null;
   for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = timeoutMs > 0 && controller
+      ? setTimeout(() => controller.abort(new Error(`Timeout after ${timeoutMs}ms`)), timeoutMs)
+      : null;
     try {
-      return await task();
+      return await task(controller?.signal);
     } catch (err) {
       lastErr = err;
       if (attempt < retries) {
         await new Promise((resolve) => setTimeout(resolve, baseDelayMs * (attempt + 1)));
       }
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
   throw lastErr;

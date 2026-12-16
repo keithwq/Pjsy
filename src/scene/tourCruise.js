@@ -1,99 +1,83 @@
+import { DAILY_SCENES } from '../sim/digitalTwinEngine.js';
+import { caption } from '../content/facts.js';
 import * as THREE from 'three';
+import { CAMPUS_SPACES } from '../world/campusRegistry.js';
+import { VIEWPOINTS } from './navigation.js';
 
 export const TOUR_ROUTES = {
   daily_theater: {
     id: 'daily_theater',
-    label: '校园一日时空剧场线',
+    label: '校园一日',
     duration: 52,
     stops: [
       {
         u: 0.0,
-        simMinute: 7 * 60 + 40,
-        title: '07:40 早入校 · 干将东路护学迎晨',
-        textModern: '清晨 07:40：南校门电动门大开，干将东路停满送学电动车，护学老师引导同学们跨过泮桥步入东西教学区。',
-        textAncient: '辰时 07:40：古城新学前街晨光微曦，长洲生员冠服整肃，跨过半月泮桥入泮问学。',
+        simMinute: DAILY_SCENES[0].minute,
+        title: '清晨过桥',
+        view: 'panchi',
+        textModern: '从校门走到泮桥，早晨的阳光落在水面上。',
+        textAncient: '跟着求学的人往前走，越过池上的小桥。',
       },
       {
         u: 0.28,
-        simMinute: 9 * 60 + 0,
-        title: '09:00 正式上课 · 操场清空与课堂实景',
-        textModern: '09:00 上课铃响：西侧行健操场彻底清空，同学们步上平江书院隔壁润德楼二楼左手边「六(5)班智慧教室」与「长元学斋」专心研学！',
-        textAncient: '巳时 09:00：明伦堂与北端尊经阁传出琅琅书声，生员端坐书案研读经史。',
+        simMinute: DAILY_SCENES[1].minute,
+        title: '上课了',
+        view: 'classroom_in',
+        textModern: '到润德楼二楼看看，教室里已经坐满了吗？',
+        textAncient: '明伦堂里，生员在书案前读书。',
       },
       {
         u: 0.54,
-        simMinute: 10 * 60 + 15,
-        title: '10:15 大课间活力 / 午初释奠礼',
-        textModern: '10:15 大课间：同学们奔向西侧南北向行健操场红跑道慢跑、篮球场对抗，平江书院阅览大厅书香阵阵。',
-        textAncient: '午初 10:15：先师庙内陈设「至圣先师孔子神位」木主与编钟编磬，司礼官率礼生肃行释奠之礼。',
+        simMinute: DAILY_SCENES[2].minute,
+        title: '课间与殿前',
+        ancientView: 'anc_courtyard',
+        view: 'north',
+        textModern: '操场有人跑步，书院里还有人静静地看书。',
+        textAncient: '下了课，生员在院子里散步、交谈。',
       },
       {
         u: 0.78,
-        simMinute: 17 * 60 + 0,
-        title: '17:00 放学高峰 · 门外电动车家长接娃',
-        textModern: '17:00 放学铃响：各栋教学楼陆续清校，学生成群跨泮桥走出南校门，与干将东路电动车旁挥手的家长汇合回家！',
-        textAncient: '申末 17:00：县学散学，生员整理典籍拱手辞师，步出棂星门与万仞宫墙踏上归途。',
+        simMinute: DAILY_SCENES[3].minute,
+        title: '放学了',
+        ancientView: 'anc_lingxing',
+        view: 'gate',
+        textModern: '孩子们走过泮桥，远远看见了等候的家人。',
+        textAncient: '临走时，生员收好书，向先生拱手告别。',
       },
-    ],
-    camPoints: [
-      [16, 8.5, 65],
-      [0, 4.2, 54],
-      [0, 3.8, 30],
-      [-24, 20.0, -34],
-      [61.4, 4.8, -45.2],
-      [57.4, 5.65, -40.3],
-      [-22, 18.0, -24],
-      [-32, 12.0, -34],
-      [-20, 8.0, 32],
-      [0, 3.2, -21.0],
-      [0, 4.2, -4.0],
-      [2.5, 4.0, 20.0],
-      [8.5, 6.2, 54.0],
-    ],
-    lookPoints: [
-      [0, 2.4, 50],
-      [0, 2.6, 46],
-      [0, 2.0, 15],
-      [-46.5, 1.5, -34],
-      [53.0, 5.4, -40.3],
-      [46.9, 5.4, -40.3],
-      [-46.5, 1.5, -34],
-      [-46.5, 1.5, -38],
-      [-42.0, 3.0, 35],
-      [0, 3.0, -29.0],
-      [0, 3.5, -18.0],
-      [0, 1.8, 48.0],
-      [-8, 1.5, 53.5],
     ],
   },
   axis: {
     id: 'axis',
-    label: '中轴古今穿越全景线',
+    label: '中轴漫游',
     duration: 46,
     stops: [
       {
         u: 0.0,
-        title: '干将东路与南校门 · 棂星广场',
-        textModern: '从干将东路护学接送区穿过南校门电动门禁，步入苏州市平江实验学校四万平方米合院校园。',
-        textAncient: '自新学前街绕过万仞宫墙与四柱三间棂星门，步入明嘉靖二十年(1541)迁建的长洲县学。',
+        title: '从街边到校门',
+        view: 'gate',
+        textModern: caption('guide'),
+        textAncient: caption('move'),
       },
       {
         u: 0.20,
-        title: '半月泮池与石拱泮桥',
-        textModern: '跨过半月形泮池与石拱泮桥，碧波间锦鲤畅游、金杏落叶随波轻漾。',
-        textAncient: '“入泮”之地：明代新晋生员身着玉色皂缘襕衫、头戴方巾跨桥入泮宫。',
+        title: '半月泮池与泮桥',
+        view: 'panchi',
+        textModern: '从桥上看水面，细看水里的倒影。',
+        textAncient: '画中的生员从桥上走过。桥的样子和当时的礼仪仍待考。',
       },
       {
         u: 0.42,
-        title: '步入大成殿室内',
-        textModern: '穿过大成殿「德润文光」敞开正门，露明扁作梁架下呈现苏州历史文化名城保护展示馆：纯白弧形玻璃夹层、《又见姑苏繁华梦》大屏与古城实景沙盘。',
-        textAncient: '步入先师庙正殿，「至圣先师孔子神位」木主神龛庄严肃穆，编钟编磬分列左右。',
+        title: '走近大殿',
+        view: 'dacheng',
+        textModern: caption('hall'),
+        textAncient: '从门前看向殿内。柱子两边的乐器是怎样摆放的？',
       },
       {
         u: 0.72,
-        title: '东区银杏雨棚院落 · 殿后小花园与北区品字三楼',
-        textModern: '掠过古银杏林带、平江书院拱门白墙、西沿雨棚、图书馆、润德/11号楼与嘉树双小园，穿览殿后苏式小花园、开阔北院广场与北区品字三楼，远眺200m跑道北端升旗台与西南长元学斋双合院。',
-        textAncient: '穿行敞开的东西庑廊道与百年银杏树群，仰望明伦堂、尊经阁与西侧射圃观德亭。',
+        title: '银杏与庭院',
+        view: 'mod_courtyard', ancientView: 'anc_courtyard',
+        textModern: '沿着树影找一找白墙上的拱门，再回头看看大殿。',
+        textAncient: '两侧廊庑渐渐退到身后，远处露出楼阁。',
       },
     ],
     camPoints: [
@@ -127,93 +111,45 @@ export const TOUR_ROUTES = {
   },
   indoor: {
     id: 'indoor',
-    label: '室内研学深度游（含教室/办公室/音乐/校长/体育室）',
+    label: '室内漫游',
     duration: 56,
     stops: [
       {
         u: 0.0,
-        title: '大成殿正堂内部',
-        textModern: '直入苏州古城保护展示馆，近观纯白二层玻璃夹层、全城实体沙盘、平江与山塘街区模型及《古城肌理》天际线展陈。',
-        textAncient: '直入先师庙正殿，近瞻「至圣先师孔子神位」木主、四配十哲与十六枚编钟编磬。',
+        title: '大成殿内',
+        view: 'dacheng_in',
+        textModern: caption('exhibit'),
+        textAncient: '画面把钟磬放在两侧，礼仪和陈设是推想。',
       },
       {
         u: 0.20,
-        title: '长元大报告厅 · 音乐教室与各年级办公室 / 西庑',
-        textModern: '步入西南长元学斋两层挑空20排德润大报告厅，再探访长元北楼专业音乐教室（三角钢琴与合唱台）及一至六年级教师办公室。',
-        textAncient: '步入敞开的西庑廊道，细赏从祀先贤木主供案与苏式青砖黛瓦。',
+        title: '礼堂与音乐教室 / 西庑',
+        view: 'music_in',
+        textModern: '从礼堂来到音乐教室，看看钢琴旁的谱架和合唱台。',
+        textAncient: '走进西庑，看看朱红的廊柱。',
       },
       {
         u: 0.48,
-        title: '润德楼2F 六(5)班教室与六年级办公室 / 明伦堂卧碑',
-        textModern: '步上平江书院隔壁润德楼二楼：左手边是语文王老师主讲的主力「六(5)班」智慧教室，右手边即是语数英三位老师的六年级办公室！',
-        textAncient: '步入明伦堂正堂，近距离瞻仰东壁「明太祖洪武卧碑」与十二书案。',
+        title: '润德楼教室 / 明伦堂',
+        view: 'classroom_in',
+        textModern: '在教室里找找电子屏两边的推拉板。',
+        textAncient: '从书案望向讲坛，想象当年的一堂课。',
       },
       {
         u: 0.72,
-        title: '平江书院阅览大厅 / 东庑长廊',
-        textModern: '走进东翼南厅平江书院阅览大厅，橡木长桌、典籍书墙伴着窗外古银杏金色秋光。',
-        textAncient: '漫步东庑敞廊，感受明代长洲县学清雅宁静的讲学氛围。',
+        title: '平江书院 / 东庑',
+        view: 'library_in',
+        textModern: '坐在窗边读书，抬头就能看见银杏。',
+        textAncient: '沿着东庑慢慢走，看看庭院的另一边。',
       },
       {
         u: 0.86,
-        title: '启智楼校长室 · 行健体育室与门岗保安室 / 尊经阁',
-        textModern: '最后串联正北启智行政楼校长室与校务会议室、西侧操场行健体育室（乒乓球台与器材库）及南门护学保安室！',
-        textAncient: '远眺北端尊经阁与西侧射圃观德亭，一览明代长洲县学完整学宫格局。',
+        title: '体育室 / 尊经阁',
+        ancientView: 'anc_zunjingge',
+        view: 'pe_in',
+        textModern: '体育室里有乒乓球台和器材架。',
+        textAncient: '站在高处，看看画中的楼阁和草地。',
       },
-    ],
-    camPoints: [
-      [-2.2, 3.25, -19.6],
-      [0, 3.1, -24.2],
-      [-41.5, 4.65, 38.25],
-      [-38.2, 2.25, 24.6],
-      [-33.6, 2.25, 24.4],
-      [61.4, 5.4, -45.2],
-      [57.4, 5.65, -40.3],
-      [65.6, 5.65, -42.8],
-      [59.2, 5.75, 4.4],
-      [16.5, 2.25, -81.6],
-      [-69.9, 2.15, -56.0],
-      [-11.3, 1.85, 45.7],
-    ],
-    lookPoints: [
-      [0, 2.45, -26.5],
-      [0, 3.1, -29.2],
-      [-24.5, 2.85, 38.25],
-      [-44.2, 1.78, 17.8],
-      [-27.5, 1.65, 18.4],
-      [53.0, 5.4, -40.3],
-      [46.9, 5.4, -40.3],
-      [70.2, 5.1, -40.2],
-      [66.2, 5.20, -10.5],
-      [8.1, 1.75, -87.5],
-      [-73.5, 1.55, -58.8],
-      [-14.2, 1.45, 45.9],
-    ],
-    camPointsAncient: [
-      [0, 3.1, -17.5],
-      [0, 3.1, -24.2],
-      [-4.2, 2.8, -22.2],
-      [-24.4, 2.2, -9.5],
-      [-24.8, 2.2, -20.5],
-      [0, 2.5, -43.5],
-      [3.2, 2.2, -47.2],
-      [24.4, 2.2, -9.5],
-      [24.8, 2.2, -20.5],
-      [14.0, 11.0, -56.0],
-      [-42.0, 6.0, -34.0],
-    ],
-    lookPointsAncient: [
-      [0, 3.2, -26.0],
-      [0, 3.2, -29.2],
-      [4.0, 2.8, -26.0],
-      [-25.6, 1.9, -18.5],
-      [-25.6, 1.9, -24.0],
-      [1.2, 2.1, -51.5],
-      [5.4, 1.7, -52.0],
-      [25.6, 1.9, -18.5],
-      [25.6, 1.9, -24.0],
-      [0, 5.0, -76.0],
-      [-54.0, 2.6, -40.0],
     ],
   },
   campus_life: {
@@ -223,21 +159,24 @@ export const TOUR_ROUTES = {
     stops: [
       {
         u: 0.0,
-        title: '泮桥邂逅师生',
-        textModern: '平江学子背着双肩包跨过泮桥，随时可点击画面暂停并接管身边任意师生！',
-        textAncient: '长洲生员捧书跨过石拱泮桥，点击画面即可随时接管任意生员或教谕！',
+        title: '从泮桥说起',
+        view: 'panchi',
+        textModern: caption('pinning'),
+        textAncient: '生员正走过泮桥，试着跟上一位，看看他往哪里去。',
       },
       {
         u: 0.34,
-        title: '百年银杏金叶大道',
-        textModern: '沿十八棵百年银杏漫步，漫天金叶飘落庭院，光影层次如画。',
-        textAncient: '穿过十八棵银杏树影与竹石小景，廊下书生潜心诵读。',
+        title: '银杏树下',
+        view: 'mod_courtyard', ancientView: 'anc_courtyard',
+        textModern: '穿过金色的树影，和同伴一起看落叶。',
+        textAncient: '庭院里有竹石，廊下有人在读书。',
       },
       {
         u: 0.68,
-        title: '200m跑道四连片篮球场与殿后广场',
-        textModern: '西侧200m红跑道与4片标准篮球场活力飞扬，大成殿后52米文保控建广场通透开阔，活态校园尽收眼底。',
-        textAncient: '西侧射圃亭观德习射，北端尊经阁典籍满架，尽显百年学府生机。',
+        title: '庭院的另一边',
+        view: 'north',
+        textModern: '红跑道围着球场，向东还能望见大成殿。',
+        textAncient: '从西侧的草地眺望，树木间露出尊经阁。',
       },
     ],
     camPoints: [
@@ -265,6 +204,7 @@ export const TOUR_ROUTES = {
 
 export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }) {
   let activeRouteId = 'daily_theater';
+  let reducedMotion = false;
   let isPlaying = false;
   let isPaused = false;
   let progress = 0;
@@ -276,15 +216,10 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
 
   const curves = {};
   for (const [id, r] of Object.entries(TOUR_ROUTES)) {
+    if (!r.camPoints) continue;
     curves[id] = {
       camCurve: new THREE.CatmullRomCurve3(r.camPoints.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35),
       lookCurve: new THREE.CatmullRomCurve3(r.lookPoints.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35),
-      camCurveAncient: r.camPointsAncient
-        ? new THREE.CatmullRomCurve3(r.camPointsAncient.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35)
-        : null,
-      lookCurveAncient: r.lookPointsAncient
-        ? new THREE.CatmullRomCurve3(r.lookPointsAncient.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.35)
-        : null,
     };
   }
 
@@ -296,12 +231,34 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
     let best = route.stops[0];
     let bestIdx = 0;
     route.stops.forEach((s, idx) => {
-      if (progress >= s.u - 0.005) {
+      if (progress >= s.u) {
         best = s;
         bestIdx = idx;
       }
     });
     return { stop: best, index: bestIdx, total: route.stops.length };
+  }
+
+  // Changing the stop, era or motion preference never flies through solid geometry.
+  function frameStop(route, camera) {
+    const { stop, index } = getActiveStop();
+    const end = route.stops[index + 1]?.u ?? 1;
+    const t = (progress - stop.u) / (end - stop.u);
+    const ancient = currentEra === 'ancient';
+    let id = ancient ? (stop.ancientView || stop.view) : stop.view;
+    if (id === 'music_in' && !ancient && !reducedMotion && t < 0.45) id = 'changyuan_in';
+    const space = CAMPUS_SPACES[currentEra].find((entry) => entry.id === id);
+    const view = VIEWPOINTS.find((entry) => entry.id === id);
+    const pos = space?.camPos || (ancient ? view.posAncient : view.posModern) || view.pos;
+    const target = space?.camTarget || (ancient ? view.targetAncient : view.targetModern) || view.target;
+    camera.position.set(...pos);
+    tmpLook.set(...target);
+    if (!reducedMotion) {
+      const pan = 0.045 * Math.sin(t * Math.PI * 2);
+      tmpLook.x += (target[2] - pos[2]) * pan;
+      tmpLook.z -= (target[0] - pos[0]) * pan;
+    }
+    camera.lookAt(tmpLook);
   }
 
   function applyStopSideEffects(stop, idx) {
@@ -319,6 +276,7 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
       isPlaying,
       isPaused,
       routeId: activeRouteId,
+      era: currentEra,
       routeLabel: TOUR_ROUTES[activeRouteId].label,
       progress,
       speedMult,
@@ -332,6 +290,11 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
 
   return {
     isActive: () => isPlaying,
+    setReducedMotion(value) {
+      reducedMotion = value;
+      if (value && isPlaying) isPaused = true;
+      if (isPlaying) emitState();
+    },
     setEra: (era) => {
       currentEra = era;
       if (isPlaying) emitState();
@@ -339,7 +302,7 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
     start(routeId = activeRouteId) {
       activeRouteId = TOUR_ROUTES[routeId] ? routeId : 'daily_theater';
       isPlaying = true;
-      isPaused = false;
+      isPaused = reducedMotion;
       progress = 0;
       swappedThisCycle = false;
       lastStopIndex = -1;
@@ -392,11 +355,14 @@ export function createTourCruise({ onEraToggle, onJumpSimMinute, onStateChange }
       }
 
       const c = curves[activeRouteId];
-      const useAnc = currentEra === 'ancient' && c.camCurveAncient && c.lookCurveAncient;
-      (useAnc ? c.camCurveAncient : c.camCurve).getPointAt(progress, tmpPos);
-      (useAnc ? c.lookCurveAncient : c.lookCurve).getPointAt(progress, tmpLook);
-      camera.position.lerp(tmpPos, Math.min(1, dt * 6.5));
-      camera.lookAt(tmpLook);
+      if (reducedMotion || !c) {
+        frameStop(route, camera);
+      } else {
+        c.camCurve.getPointAt(progress, tmpPos);
+        c.lookCurve.getPointAt(progress, tmpLook);
+        camera.position.copy(tmpPos);
+        camera.lookAt(tmpLook);
+      }
       emitState();
     },
   };

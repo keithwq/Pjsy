@@ -5,9 +5,9 @@ Headless Blender 4.2 High-Fineness Stylized 9-Class Campus Character Assembler &
 Generates 9 lightweight, 1-Draw-Call, Cycles-AO-baked SkinnedMesh GLBs (< 500 KB each after Meshopt):
   Modern (2026 Suzhou Pingjiang Experimental School — ALL roles wear trousers per user spec!):
     1. char_modern_student_m.glb  (Grade-5 Boy: layered short hair + sideburns, tracksuit jacket + zipper + ribbed cuffs,
-                                   side-striped athletic trousers, red scarf, school crest, detailed backpack)
+                                   side-striped athletic trousers, red scarf, ginkgo patch, detailed backpack)
     2. char_modern_student_f.glb  (Grade-5 Girl: smooth bangs + high ponytail, tracksuit jacket + zipper + ribbed cuffs,
-                                   side-striped athletic trousers, red scarf, school crest, berry backpack)
+                                   side-striped athletic trousers, red scarf, ginkgo patch, berry backpack)
     3. char_modern_teacher_m.glb  (Male Teacher: smooth side-part hair, thin glasses, 3D turn-down shirt collar, knotted tie,
                                    tailored blazer lapels + buttons + breast pocket + shirt cuffs, ID card, dress trousers, tablet)
     4. char_modern_teacher_f.glb  (Female Teacher: smooth low-bun bob, thin glasses, 3D blouse collar + pearl brooch,
@@ -39,7 +39,6 @@ from mathutils import Euler, Matrix, Quaternion, Vector
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 ASSET_DIR = os.path.join(SCRIPT_DIR, "assets", "stylized_cc0")
-SOPHIA_GLB = os.path.join(ASSET_DIR, "sophia_base.glb")
 ANIM_DIR = os.path.join(ASSET_DIR, "animations")
 
 ALL_ROLES = (
@@ -57,7 +56,8 @@ ALL_ROLES = (
 ROLE_CONFIGS = {
     "modern_student_m": {
         "height": 1.48,
-        "head_ratio": 0.95,
+        "head_ratio": 0.96,
+        "age_group": "child",
         "gender": "m",
         "era": "modern",
         "hair_mode": "boy_short",
@@ -71,13 +71,12 @@ ROLE_CONFIGS = {
         "sole_col": (0.19, 0.25, 0.36),
         "bag_col": (0.17, 0.39, 0.63),
         "weave_style": "twill",
-        "trouser_inflate": 0.017,
-        "keep_sneaker_pulltab": True,
         "prop": "backpack",
     },
     "modern_student_f": {
         "height": 1.45,
-        "head_ratio": 0.96,
+        "head_ratio": 0.97,
+        "age_group": "child",
         "gender": "f",
         "era": "modern",
         "hair_mode": "girl_ponytail",
@@ -91,13 +90,12 @@ ROLE_CONFIGS = {
         "sole_col": (0.78, 0.34, 0.44),
         "bag_col": (0.74, 0.28, 0.42),
         "weave_style": "twill",
-        "trouser_inflate": 0.015,
-        "keep_sneaker_pulltab": True,
         "prop": "backpack",
     },
     "modern_teacher_m": {
         "height": 1.75,
-        "head_ratio": 0.83,
+        "head_ratio": 0.76,
+        "age_group": "adult",
         "gender": "m",
         "era": "modern",
         "hair_mode": "male_parted",
@@ -111,14 +109,13 @@ ROLE_CONFIGS = {
         "sole_col": (0.09, 0.08, 0.08),
         "bag_col": (0.19, 0.21, 0.25),
         "weave_style": "herringbone",
-        "trouser_inflate": 0.019,
-        "keep_sneaker_pulltab": False,
         "glasses": True,
         "prop": "tablet",
     },
     "modern_teacher_f": {
         "height": 1.64,
-        "head_ratio": 0.85,
+        "head_ratio": 0.78,
+        "age_group": "adult",
         "gender": "f",
         "era": "modern",
         "hair_mode": "female_bun",
@@ -132,14 +129,13 @@ ROLE_CONFIGS = {
         "sole_col": (0.10, 0.09, 0.09),
         "bag_col": (0.21, 0.23, 0.27),
         "weave_style": "herringbone",
-        "trouser_inflate": 0.016,
-        "keep_sneaker_pulltab": False,
         "glasses": True,
         "prop": "tablet",
     },
     "modern_parent_m": {
         "height": 1.74,
-        "head_ratio": 0.83,
+        "head_ratio": 0.76,
+        "age_group": "adult",
         "gender": "m",
         "era": "modern",
         "hair_mode": "male_casual",
@@ -153,13 +149,12 @@ ROLE_CONFIGS = {
         "sole_col": (0.91, 0.91, 0.89),
         "bag_col": (0.42, 0.27, 0.17),       # Leather messenger satchel
         "weave_style": "twill",
-        "trouser_inflate": 0.019,
-        "keep_sneaker_pulltab": False,
         "prop": "crossbody_bag",
     },
     "modern_parent_f": {
         "height": 1.63,
-        "head_ratio": 0.85,
+        "head_ratio": 0.78,
+        "age_group": "adult",
         "gender": "f",
         "era": "modern",
         "hair_mode": "female_shoulder",
@@ -173,13 +168,12 @@ ROLE_CONFIGS = {
         "sole_col": (0.13, 0.11, 0.10),
         "bag_col": (0.52, 0.32, 0.20),       # Cognac structured tote bag
         "weave_style": "herringbone",
-        "trouser_inflate": 0.015,
-        "keep_sneaker_pulltab": False,
         "prop": "tote_bag",
     },
     "modern_guard": {
         "height": 1.76,
-        "head_ratio": 0.83,
+        "head_ratio": 0.76,
+        "age_group": "adult",
         "gender": "m",
         "era": "modern",
         "hair_mode": "guard_cap",
@@ -193,17 +187,16 @@ ROLE_CONFIGS = {
         "sole_col": (0.06, 0.06, 0.07),
         "bag_col": (0.12, 0.13, 0.15),
         "weave_style": "twill",
-        "trouser_inflate": 0.020,
-        "keep_sneaker_pulltab": False,
         "prop": "guard_vest",
     },
     "ming_teacher": {
         "height": 1.75,
-        "head_ratio": 0.83,
+        "head_ratio": 0.76,
+        "age_group": "elder",
         "gender": "m",
         "era": "ancient",
         "hair_mode": "ming_wushamao",
-        "hair_col": (0.09, 0.08, 0.09),
+        "hair_col": (0.34, 0.33, 0.34),
         "primary_col": (0.13, 0.30, 0.36),   # Ming Jiaoyu teal silk-damask Yuanlingpao
         "pants_col": (0.15, 0.17, 0.20),
         "shirt_col": (0.96, 0.95, 0.91),     # Crisp white inner Huling & Zhongyi cuffs
@@ -213,14 +206,13 @@ ROLE_CONFIGS = {
         "sole_col": (0.94, 0.93, 0.90),      # Authentic Ming white boot soles
         "bag_col": (0.76, 0.66, 0.48),       # Bamboo & Xuan-paper folding fan
         "weave_style": "ming_damask",
-        "trouser_inflate": 0.015,
-        "keep_sneaker_pulltab": False,
         "beard": True,
         "prop": "folding_fan",
     },
     "ming_student": {
         "height": 1.68,
-        "head_ratio": 0.87,
+        "head_ratio": 0.84,
+        "age_group": "adult",
         "gender": "m",
         "era": "ancient",
         "hair_mode": "ming_pingdingjin",
@@ -234,8 +226,6 @@ ROLE_CONFIGS = {
         "sole_col": (0.92, 0.91, 0.88),      # White cloth shoe soles
         "bag_col": (0.94, 0.91, 0.84),       # Book paper edges
         "weave_style": "ming_damask",
-        "trouser_inflate": 0.015,
-        "keep_sneaker_pulltab": False,
         "prop": "classic_book",
     },
 }
@@ -304,92 +294,63 @@ def _fill_uv_rect(arr, uv_box, col_rgb, weave_style="flat", weave_amp=0.0, grad=
     arr[y0:y1, x0:x1, 3] = 1.0
 
 
-def _refine_hd_face_and_collar(sub_px, role, cfg):
-    """
-    Operates at full 1024x768 resolution on Sophia's painted face & collar:
-      1. Shifts sci-fi cyan iris smoothly to warm, soulful Chinese amber-espresso (preserving white catchlights!).
-      2. Cleanly removes cyan eyebrow & paints a smooth, sub-pixel anti-aliased gender-specific eyebrow!
-      3. On male characters, smoothly blends away the 3 vertical anime-girl eyelash spikes while keeping crisp eyelid!
-    """
-    # Exact forehead skin median at 1024x768: x=[150..200], y=[210..248]
-    skin_rgb = np.median(sub_px[210:248, 150:200, :3].reshape(-1, 3), axis=0).astype(np.float32)
+def paint_face(atlas, role, cfg):
+    """Orthographic front UVs use 1200 texels per metre in the fitting pose."""
+    skin = np.array((0.94, 0.695, 0.519) if cfg["gender"] == "m" else
+                    (0.999, 0.754, 0.608), dtype=np.float32)
+    age = cfg.get("age_group", "child" if "student" in role else "adult")
+    face = atlas[:768, :768, :3]
+    face[:] = skin
+    y, x = np.mgrid[:768, :768].astype(np.float32)
+    x = (x - 384) / 1200
+    y = (y - 384) / 1200
+    u = np.abs(x)
 
-    # --- 1. Soulful Warm Amber-Espresso Iris (x=[185..230], y=[144..166]) ---
-    iris_patch = sub_px[144:167, 185:230, :3]
-    cyan_amt = np.clip((iris_patch[..., 2] - iris_patch[..., 0]) / 0.28, 0.0, 1.0)[..., None]
-    lum = (0.2126 * iris_patch[..., 0] + 0.7152 * iris_patch[..., 1] + 0.0722 * iris_patch[..., 2])[..., None]
-    iy, _ix = np.mgrid[0:23, 0:45]
-    # Vertical honey-amber rim glow toward bottom of iris (iy=0 is bottom, iy=22 is top under upper lid)
-    rim_t = np.clip(1.0 - iy / 20.0, 0.0, 1.0)[..., None]
-    warm_top = np.array([0.22, 0.13, 0.10], dtype=np.float32)
-    warm_bot = np.array([0.62, 0.38, 0.23], dtype=np.float32)
-    warm_iris = (warm_top * (1.0 - rim_t) + warm_bot * rim_t) * np.clip(lum * 1.45, 0.18, 1.25)
-    sub_px[144:167, 185:230, :3] = np.clip(iris_patch * (1.0 - cyan_amt) + warm_iris * cyan_amt, 0.0, 1.0)
+    def paint(alpha, color):
+        face[:] += np.clip(alpha, 0, 1)[..., None] * (color - face)
 
-    # --- 2. Erase Original Cyan Eyebrow Cleanly (x=[183..235], y=[171..191]) ---
-    brow_erase = sub_px[171:191, 183:235, :3]
-    eb_cyan = np.clip((brow_erase[..., 2] - brow_erase[..., 0]) / 0.10, 0.0, 1.0)[..., None]
-    sub_px[171:191, 183:235, :3] = brow_erase * (1.0 - eb_cyan) + skin_rgb[None, None, :] * eb_cyan
+    def oval(cx, cy, rx, ry):
+        return np.clip((1 - ((u - cx) / rx)**2 - ((y - cy) / ry)**2) * 12, 0, 1)
 
-    # --- 3. Male vs Female Eyelashes, Blush & Smooth Anti-Aliased Eyebrow ---
-    brow_col = np.array([
-        min(0.24, cfg["hair_col"][0] * 1.08 + 0.03),
-        min(0.20, cfg["hair_col"][1] * 1.08 + 0.025),
-        min(0.20, cfg["hair_col"][2] * 1.08 + 0.025),
-    ], dtype=np.float32)
+    # Soft cheek colour, warm rim of the chin and age-tuned smile/contours.
+    blush = {"child": 0.44, "adult": 0.14, "elder": 0.05}[age]
+    paint(np.exp(-((u - .126) / .052)**2 - ((y + .046) / .028)**2) * blush, (.96, .31, .24))
+    paint(np.clip((-y - .10) * 5, 0, .25), (.71, .31, .22))
+    paint(oval(.0, -.041, .010, .0035) * .56, (.55, .205, .116))
+    width, arch, smile_y = {
+        "child": (.040, .012, -.080),
+        "adult": (.033, .007, -.082),
+        "elder": (.031, .004, -.083),
+    }[age]
+    curve = smile_y + arch * (x / width)**2
+    paint((.0043 - abs(curve - y)) * 870 * np.clip((width - u) * 500, 0, 1), (.235, .061, .045))
 
-    if cfg["gender"] == "m":
-        # Spotlessly wipe ALL upper eyelash spikes & dark/grey speckles above upper lid (y_768=[166..190], x=[185..235]),
-        # strictly protecting the black UV background outside the face island (where R+G+B < 0.08)!
-        lash_top = sub_px[166:190, 185:235, :3]
-        ly, _lx = np.mgrid[0:24, 0:50]
-        in_face_island = (lash_top.sum(axis=-1) > 0.10)[..., None]
-        feather_y = np.clip((ly + 0.7) / 1.8, 0.0, 1.0)[..., None] * in_face_island
-        sub_px[166:190, 185:235, :3] = lash_top * (1.0 - feather_y) + skin_rgb[None, None, :] * feather_y
+    if age == "elder":
+        paint(oval(.084, -.025, .030, .008) * .18, (.58, .33, .23))
+        nl_u = .050 + (-y - .050) * .45
+        nl_mask = np.clip((.0038 - np.abs(u - nl_u)) * 500, 0, 1) * np.clip((y + .095) * 80, 0, 1) * np.clip((-.045 - y) * 80, 0, 1)
+        paint(nl_mask * .20, (.48, .25, .17))
+        for fy in (.088, .102):
+            fl = np.clip((.0032 - np.abs(y - fy)) * 600, 0, 1) * np.clip((.068 - u) * 80, 0, 1)
+            paint(fl * .14, (.52, .29, .20))
 
-        wing = sub_px[154:168, 223:235, :3]
-        _wy, wx = np.mgrid[0:14, 0:12]
-        in_wing_island = (wing.sum(axis=-1) > 0.10)[..., None]
-        feather_x = np.clip((wx + 0.6) / 2.0, 0.0, 1.0)[..., None] * in_wing_island
-        sub_px[154:168, 223:235, :3] = wing * (1.0 - feather_x) + skin_rgb[None, None, :] * feather_x
-
-        # Soften pink cheek blush & pink lip tint for natural male complexion
-        cheek = sub_px[100:142, 182:234, :3]
-        sub_px[100:142, 182:234, :3] = cheek * 0.42 + skin_rgb[None, None, :] * 0.58
-        lips = sub_px[104:124, 152:182, :3]
-        sub_px[104:124, 152:182, :3] = lips * 0.55 + skin_rgb[None, None, :] * 0.45
-
-        # Paint crisp, sub-pixel anti-aliased Male Eyebrow in [170:188, 185:231]
-        by, bx = np.mgrid[170:188, 185:231]
-        t = (bx - 189.0) / 36.0  # 0 at inner brow (x=189), 1 at outer brow (x=225)
-        cy = 176.2 + 2.4 * t - 2.6 * np.maximum(0.0, t - 0.55) ** 2 * 3.2
-        half_th = np.where(t < 0.7, 2.35 + 0.35 * t, 2.60 * (1.0 - (t - 0.7) / 0.42))
-        half_th = np.clip(half_th, 0.0, 3.0)
-        in_x = np.clip((bx - 187.5) / 2.2, 0.0, 1.0) * np.clip((227.5 - bx) / 2.8, 0.0, 1.0)
-        dist = np.abs(by - cy)
-        alpha = np.clip((half_th - dist + 0.65) / 1.3, 0.0, 1.0) * in_x * 0.92
-        patch = sub_px[170:188, 185:231, :3]
-        sub_px[170:188, 185:231, :3] = patch * (1.0 - alpha[..., None]) + brow_col[None, None, :] * alpha[..., None]
-    else:
-        # Paint graceful, sub-pixel anti-aliased Female Arched Eyebrow in [171:189, 186:230]
-        by, bx = np.mgrid[171:189, 186:230]
-        t = (bx - 189.5) / 34.5
-        cy = 178.0 + 2.8 * np.sin(np.clip(t, 0.0, 1.0) * math.pi * 0.85)
-        half_th = 1.85 * (1.0 - 0.52 * np.clip(t, 0.0, 1.0) ** 1.4)
-        in_x = np.clip((bx - 188.0) / 2.0, 0.0, 1.0) * np.clip((226.0 - bx) / 2.8, 0.0, 1.0)
-        dist = np.abs(by - cy)
-        alpha = np.clip((half_th - dist + 0.65) / 1.3, 0.0, 1.0) * in_x * 0.88
-        patch = sub_px[171:189, 186:230, :3]
-        sub_px[171:189, 186:230, :3] = patch * (1.0 - alpha[..., None]) + brow_col[None, None, :] * alpha[..., None]
-
-    # --- 4. Recolor Sailor/Tracksuit Collar Stripes at Full 1024x768 (x=[576..704], y=[484..572]) ---
-    col_patch = sub_px[484:572, 576:704, :3]
-    pink_mask = (col_patch[..., 0] - col_patch[..., 2] > 0.18) & (col_patch[..., 0] > 0.52)
-    col_patch[pink_mask] = np.array(cfg["primary_col"], dtype=np.float32)
-    cyan_col_mask = (col_patch[..., 2] - col_patch[..., 0] > 0.16)
-    col_patch[cyan_col_mask] = np.array(cfg["trim_col"], dtype=np.float32)
-
-    return tuple(float(c) for c in skin_rgb)
+    # One light source, shared by both eyes. Leave a clear border at spectacle height.
+    rx, ry = {"child": (.040, .033), "adult": (.034, .023), "elder": (.033, .020)}[age]
+    ink = (.047, .024, .022)
+    lid = .002 + .003 * (u - .084) / rx
+    paint(oval(.084, lid + .004, rx + .004, ry + .003), ink)
+    white = oval(.084, lid, rx, ry)
+    paint(white, (.995, .954, .885))
+    iris = oval(.082, .003, ry * .87, ry * 1.07) * white
+    paint(iris, (.096, .048, .028))
+    paint(iris * np.clip(-y / ry, 0, 1), (.48, .221, .066))
+    paint(oval(.082, .006, ry * .53, ry * .76) * white, (.022, .014, .016))
+    paint(((abs(x + .008) - .082)**2 + (y - .014)**2 < .007**2) * white, (1., .976, .912))
+    paint(oval(.093, -.011, .0038, .0038) * iris, (.99, .79, .45))
+    brow = .055 + (.012 if cfg["gender"] == "f" else .008) * (1 - ((u - .085) / .038)**2)
+    brow_col = (0.46, 0.45, 0.44) if age == "elder" else cfg["hair_col"]
+    paint(oval(.085, brow, .040, .006 if cfg["gender"] == "f" else .008), brow_col)
+    return skin
 
 
 def _paint_hd_cultural_decals(atlas, role, cfg):
@@ -503,20 +464,10 @@ def _paint_hd_cultural_decals(atlas, role, cfg):
         atlas[y0:y1, x0:x1, :3][star] = (0.86, 0.18, 0.16)
 
 
-def build_role_atlas_image(role, cfg, base_sophia_img):
-    """Creates the crisp 1024x1024 single-material sRGB texture atlas for `role`."""
-    tmp = base_sophia_img.copy()
-    tmp.scale(1024, 768)
-    sub_px = np.empty(1024 * 768 * 4, dtype=np.float32)
-    tmp.pixels.foreach_get(sub_px)
-    bpy.data.images.remove(tmp)
-    sub_px = sub_px.reshape((768, 1024, 4))
-
-    skin_rgb = _refine_hd_face_and_collar(sub_px, role, cfg)
-
+def build_role_atlas_image(role, cfg):
     atlas = np.zeros((1024, 1024, 4), dtype=np.float32)
     atlas[..., 3] = 1.0
-    atlas[0:768, 0:1024, :] = sub_px
+    skin_rgb = paint_face(atlas, role, cfg)
     atlas[768:1024, 0:1024, :3] = 0.14
 
     w_style = cfg.get("weave_style", "twill")
@@ -552,15 +503,6 @@ def build_role_atlas_image(role, cfg, base_sophia_img):
 # ---------------------------------------------------------------------------
 # UV & Smooth Subdivision Helpers
 # ---------------------------------------------------------------------------
-def scale_existing_uvs_to_sophia_band(obj):
-    uv_layer = obj.data.uv_layers.active or obj.data.uv_layers.new(name="UVMap")
-    uv_layer.name = "UVMap"
-    for loop_uv in uv_layer.data:
-        u = min(0.998, max(0.002, loop_uv.uv.x))
-        v = min(0.998, max(0.002, loop_uv.uv.y)) * 0.75
-        loop_uv.uv = (u, v)
-
-
 def box_map_obj_to_swatch(obj, swatch_key):
     u0, v0, u1, v1 = SWATCH_UVS[swatch_key]
     pad_u = (u1 - u0) * 0.08
@@ -663,7 +605,7 @@ def make_disc_button(name, center, radius, thickness, swatch_key, rot_euler=(mat
     return _new_bmesh_obj(name, bm, swatch_key, rigid_bone=rigid_bone)
 
 
-def make_lofted_tube(name, rings, swatch_key, cap_ends=False, rigid_bone=None, subsurf=0):
+def make_lofted_tube(name, rings, swatch_key, cap_ends=False, rigid_bone=None, subsurf=0, cap_top=False):
     bm = bmesh.new()
     bm_rings = [[bm.verts.new(Vector(pt)) for pt in ring] for ring in rings]
     n_pts = len(rings[0])
@@ -674,6 +616,8 @@ def make_lofted_tube(name, rings, swatch_key, cap_ends=False, rigid_bone=None, s
             bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
     if cap_ends and n_pts >= 3:
         bm.faces.new(bm_rings[0][::-1])
+        bm.faces.new(bm_rings[-1])
+    elif cap_top and n_pts >= 3:
         bm.faces.new(bm_rings[-1])
     return _new_bmesh_obj(name, bm, swatch_key, rigid_bone=rigid_bone, subsurf=subsurf)
 
@@ -748,7 +692,7 @@ def build_tailored_adult_sleeves(sleeve_swatch="primary", cuff_swatch=None):
     parts = []
     for sign in (-1.0, 1.0):
         s_rings = []
-        # (x_pos, ry, rz, z_center) following Sophia's T-pose arm centerline (z ~ 1.335, y ~ 0.005)
+        # (x_pos, ry, rz, z_center) following the T-pose arm centerline (z ~ 1.335, y ~ 0.005)
         for x_pos, ry, rz, zc in [
             (0.104, 0.104, 0.102, 1.348),
             (0.198, 0.088, 0.090, 1.340),
@@ -775,14 +719,14 @@ def build_tailored_adult_sleeves(sleeve_swatch="primary", cuff_swatch=None):
     return parts
 
 
-def build_stylized_glasses():
+def build_stylized_glasses(face_w=1.0):
     parts = []
     for sign in (-1.0, 1.0):
         bm = bmesh.new()
         n = 22
-        r_out_x, r_out_z = 0.051, 0.039
-        r_in_x, r_in_z = 0.044, 0.032
-        cx, cy, cz = sign * 0.092, -0.204, 1.672
+        r_out_x, r_out_z = 0.051 * face_w, 0.039
+        r_in_x, r_in_z = 0.044 * face_w, 0.032
+        cx, cy, cz = sign * 0.092 * face_w, -0.204, 1.672
         rfo, rfi, rbo, rbi = [], [], [], []
         for i in range(n):
             ang = 2.0 * math.pi * i / n
@@ -800,10 +744,10 @@ def build_stylized_glasses():
         parts.append(_new_bmesh_obj(f"GlassesRim_{sign}", bm, "dark_metal", rigid_bone="head_leaf"))
         parts.append(make_strip_ribbon(
             f"GlassesArm_{sign}",
-            [(sign * 0.141, -0.200, 1.678), (sign * 0.195, -0.060, 1.694), (sign * 0.202, 0.048, 1.692)],
+            [(sign * 0.141 * face_w, -0.200, 1.678), (sign * 0.195 * face_w, -0.060, 1.694), (sign * 0.202 * face_w, 0.048, 1.692)],
             0.0038, (sign * 1.0, 0.0, 0.0), "dark_metal", thickness=0.0045, rigid_bone="head_leaf",
         ))
-    parts.append(make_box_part("GlassesBridge", (0.0, -0.206, 1.678), (0.080, 0.008, 0.007), "dark_metal", bevel=0.002, rigid_bone="head_leaf"))
+    parts.append(make_box_part("GlassesBridge", (0.0, -0.206, 1.678), (0.080 * face_w, 0.008, 0.007), "dark_metal", bevel=0.002, rigid_bone="head_leaf"))
     return parts
 
 
@@ -811,7 +755,7 @@ def build_security_peaked_cap():
     parts = []
     n = 24
     rings = []
-    # Properly contoured to Sophia skull + tucked hair (cy=0.046, rx>=0.206, ry>=0.242), dipping lower in back!
+    # Properly contoured to the skull + tucked hair (cy=0.046, rx>=0.206, ry>=0.242), dipping lower in back!
     for z, rx, ry, cy, tilt_z in [
         (1.754, 0.206, 0.242, 0.046,  0.016),
         (1.816, 0.210, 0.246, 0.046,  0.012),
@@ -884,13 +828,14 @@ def build_ming_wushamao_and_beard():
     # Smooth curved oval Zhanjiao wings (展角)
     for sign in (-1.0, 1.0):
         wing_pts = [
-            (sign * 0.184, 0.172, 1.844),
+            (sign * 0.119, 0.148, 1.844),
+            (sign * 0.163, 0.161, 1.844),
             (sign * 0.270, 0.178, 1.848),
             (sign * 0.358, 0.182, 1.854),
             (sign * 0.416, 0.184, 1.860),
         ]
         parts.append(make_strip_ribbon(
-            f"MingWing_{sign}", wing_pts, [0.021, 0.028, 0.030, 0.018],
+            f"MingWing_{sign}", wing_pts, [0.021, 0.021, 0.028, 0.030, 0.018],
             (0.0, -1.0, 0.15), "dark_metal", thickness=0.008, rigid_bone="head_leaf", subsurf=1,
         ))
 
@@ -950,14 +895,14 @@ def build_role_garment_and_props(role, cfg):
     rigid_props = []
 
     if role in ("modern_student_m", "modern_student_f"):
-        # 1. High-Res Pingjiang School Crest Badge + Front Tracksuit Zipper Seam & Zipper Pull!
+        # 1. High-Res Ginkgo Patch + Front Tracksuit Zipper Seam & Zipper Pull!
         body_overlays.append(make_box_part(
-            "SchoolCrest", (0.088, -0.161, 1.246), (0.048, 0.009, 0.048),
+            "GinkgoPatch", (0.088, -0.161, 1.246), (0.048, 0.009, 0.048),
             "decal_top", bevel=0.009, rot_euler=(0.08, 0.0, -0.10),
         ))
         body_overlays.append(make_strip_ribbon(
             "TracksuitZipper",
-            [(0.0, -0.158, 1.265), (0.0, -0.163, 1.050), (0.0, -0.148, 0.775)],
+            [(0.0, -0.158, 1.265), (0.0, -0.163, 1.050), (0.0, -0.156, 0.775)],
             0.006, (0.0, -1.0, 0.0), "shirt", thickness=0.005,
         ))
         body_overlays.append(make_box_part("ZipperPull", (0.0, -0.169, 1.215), (0.010, 0.008, 0.022), "silver_ref", bevel=0.002))
@@ -980,14 +925,6 @@ def build_role_garment_and_props(role, cfg):
                 c_rings.append(rg[::-1] if sign < 0 else rg)
             body_overlays.append(make_lofted_tube(f"StudentRibCuff_{sign}", c_rings, "shirt", cap_ends=False))
 
-        # 3. Classic Chinese School Tracksuit Trouser Outer Side-Stripes (hugging outer leg seam flush!)
-        for sign in (-1.0, 1.0):
-            body_overlays.append(make_strip_ribbon(
-                f"TrouserSideStripe_{sign}",
-                [(sign * 0.224, -0.010, 0.780), (sign * 0.222, -0.014, 0.520), (sign * 0.198, -0.022, 0.240)],
-                0.012, (sign * 1.0, 0.0, 0.0), "shirt", thickness=0.005,
-            ))
-
         # 4. Detailed Stylized School Backpack with Top Handle, Flap Seam & Straps
         body_overlays.append(make_box_part(
             "BackpackMain", (0.0, 0.228, 1.135), (0.255, 0.135, 0.315),
@@ -1007,16 +944,16 @@ def build_role_garment_and_props(role, cfg):
                 f"BackpackStrap_{sign}",
                 [
                     (sign * 0.088, 0.165, 1.275),
-                    (sign * 0.112, 0.040, 1.438),
-                    (sign * 0.118, -0.130, 1.355),
-                    (sign * 0.132, -0.158, 1.135),
+                    (sign * 0.112, 0.040, 1.418),
+                    (sign * 0.118, -0.118, 1.355),
+                    (sign * 0.132, -0.119, 1.135),
                     (sign * 0.135, 0.140, 0.995),
                 ],
                 0.017, (sign * 0.25, -0.65, 0.70), "bag", thickness=0.008,
             ))
 
     elif role in ("modern_teacher_m", "modern_teacher_f"):
-        rigid_props.extend(build_stylized_glasses())
+        rigid_props.extend(build_stylized_glasses(face_w=0.91))
         # 1. Seamless Continuous Tailored Blazer Sleeves + Crisp White Dress-Shirt Cuffs!
         body_overlays.extend(build_tailored_adult_sleeves("primary", cuff_swatch="shirt"))
         # 2. True 3D Wrap-Around Turn-Down Shirt / Blouse Collar!
@@ -1024,17 +961,17 @@ def build_role_garment_and_props(role, cfg):
         # 3. Smooth Dress-Shirt / Blouse Placket + Subdivided Curved Blazer Lapels!
         body_overlays.append(make_strip_ribbon(
             "TeacherShirtInsert",
-            [(0.0, -0.118, 1.415), (0.0, -0.158, 1.265), (0.0, -0.162, 1.055)],
-            [0.076, 0.056, 0.014], (0.0, -1.0, 0.08), "shirt", thickness=0.007,
+            [(0.0, -0.106, 1.408), (0.0, -0.150, 1.265), (0.0, -0.155, 1.055)],
+            [0.056, 0.044, 0.012], (0.0, -1.0, 0.08), "shirt", thickness=0.006,
         ))
         for sign in (-1.0, 1.0):
             body_overlays.append(make_strip_ribbon(
                 f"BlazerLapel_{sign}",
                 [
-                    (sign * 0.084, -0.070, 1.428),
-                    (sign * 0.100, -0.152, 1.305),
-                    (sign * 0.062, -0.164, 1.165),
-                    (sign * 0.012, -0.165, 1.025),
+                    (sign * 0.078, -0.108, 1.404),
+                    (sign * 0.092, -0.155, 1.298),
+                    (sign * 0.058, -0.165, 1.165),
+                    (sign * 0.014, -0.166, 1.025),
                 ],
                 [0.020, 0.032, 0.026, 0.014], (0.0, -1.0, 0.06), "primary", thickness=0.010, subsurf=1,
             ))
@@ -1045,11 +982,12 @@ def build_role_garment_and_props(role, cfg):
         btn_sw = "dark_metal" if role == "modern_teacher_m" else "gold"
         for bz in (0.985, 0.905):
             body_overlays.append(make_disc_button(f"BlazerBtn_{bz}", (0.0, -0.167, bz), 0.011, 0.006, btn_sw))
-        # Breast welt pocket (left chest x=+0.095) + two lower pocket flaps
-        body_overlays.append(make_box_part("BreastWelt", (0.098, -0.158, 1.215), (0.062, 0.008, 0.014), "primary", bevel=0.003, rot_euler=(0.05, 0.0, -0.08)))
-        body_overlays.append(make_box_part("PocketSquare", (0.098, -0.159, 1.226), (0.038, 0.006, 0.014), "shirt", bevel=0.002, rot_euler=(0.05, 0.0, -0.08)))
+        # Breast welt pocket (outboard of left lapel) + two lower pocket flaps
+        body_overlays.append(make_box_part("BreastWelt", (0.118, -0.146, 1.215), (0.048, 0.008, 0.014), "primary", bevel=0.003, rot_euler=(0.05, 0.0, -0.34)))
+        body_overlays.append(make_box_part("PocketSquare", (0.118, -0.147, 1.226), (0.030, 0.006, 0.014), "shirt", bevel=0.002, rot_euler=(0.05, 0.0, -0.34)))
+        flap_x = 0.125 if role == "modern_teacher_f" else 0.132
         for sign in (-1.0, 1.0):
-            body_overlays.append(make_box_part(f"SidePocketFlap_{sign}", (sign * 0.132, -0.142, 0.885), (0.075, 0.010, 0.024), "primary", bevel=0.004, rot_euler=(0.0, 0.0, -sign * 0.32)))
+            body_overlays.append(make_box_part(f"SidePocketFlap_{sign}", (sign * flap_x, -0.140, 0.885), (0.072, 0.010, 0.024), "primary", bevel=0.004, rot_euler=(0.0, 0.0, -sign * 0.32)))
 
         # 5. Sculpted Tie Knot + Silk Tie (Male Teacher) or Pearl Brooch (Female Teacher) + HD ID Card!
         if role == "modern_teacher_m":
@@ -1065,7 +1003,7 @@ def build_role_garment_and_props(role, cfg):
         for sign in (-1.0, 1.0):
             body_overlays.append(make_strip_ribbon(
                 f"Lanyard_{sign}",
-                [(sign * 0.082, -0.075, 1.418), (sign * 0.038, -0.166, 1.240), (0.0, -0.172, 1.132)],
+                [(sign * 0.068, -0.118, 1.358), (sign * 0.038, -0.166, 1.240), (0.0, -0.172, 1.132)],
                 0.005, (0.0, -1.0, 0.06), "trim", thickness=0.005,
             ))
         body_overlays.append(make_box_part(
@@ -1158,10 +1096,10 @@ def build_role_garment_and_props(role, cfg):
         for sign in (-1.0, 1.0):
             body_overlays.append(make_strip_ribbon(
                 f"GuardEpaulet_{sign}",
-                [(sign * 0.095, 0.005, 1.436), (sign * 0.175, 0.005, 1.408)],
+                [(sign * 0.095, 0.005, 1.413), (sign * 0.175, 0.005, 1.389)],
                 0.020, (0.0, 0.0, 1.0), "dark_metal", thickness=0.007,
             ))
-            body_overlays.append(make_disc_button(f"EpauletBtn_{sign}", (sign * 0.105, 0.005, 1.442), 0.008, 0.005, "gold", rot_euler=(0.0, 0.0, 0.0)))
+            body_overlays.append(make_disc_button(f"EpauletBtn_{sign}", (sign * 0.105, 0.005, 1.422), 0.008, 0.005, "gold", rot_euler=(0.0, 0.0, 0.0)))
 
         # 2. Smooth Contoured Hi-Vis Safety Vest with FLUSH Stitched Silver Reflective Bands + Zipper + Radio Mic!
         n = 24
@@ -1333,13 +1271,6 @@ def build_role_garment_and_props(role, cfg):
         body_overlays.append(make_lofted_tube("LanshanSkirt", robe_rings, "primary", cap_ends=False, subsurf=1))
         body_overlays.append(make_lofted_tube("LanshanZaoHem", hem_rings, "accent", cap_ends=False, subsurf=1))
 
-        # Authentic Horizontal Lan (襕) Seam Band around knee height (z=0.45m)
-        lan_pts = [
-            (math.sin(2.0 * math.pi * i / 24) * 0.253, -math.cos(2.0 * math.pi * i / 24) * 0.188, 0.455)
-            for i in range(25)
-        ]
-        body_overlays.append(make_strip_ribbon("LanshanHorizontalSeam", lan_pts, 0.008, (0.0, 0.0, 1.0), "primary", thickness=0.005))
-
         # 4. Woven Black Scholar Sash (丝绦) + Center Decorative Knot + Twin Hanging Ribbons
         sash_pts = [
             (math.sin(2.0 * math.pi * i / 24) * 0.216, -math.cos(2.0 * math.pi * i / 24) * 0.160, 0.905)
@@ -1368,338 +1299,253 @@ def build_role_garment_and_props(role, cfg):
 
 
 # ---------------------------------------------------------------------------
-# Classify, Subdivide & Refine Native Sophia Parts
+# Parametric school cast. No external body geometry, skin weights or portraits.
 # ---------------------------------------------------------------------------
-def customize_sophia_base(role, cfg):
+def campus_rig():
+    """Use only the CC0 skeleton carried by idle-a. Fit its T pose to our clothes."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.gltf(filepath=SOPHIA_GLB)
-
-    for o in list(bpy.data.objects):
-        if o.type == 'MESH' and o.name != "Object_7":
-            bpy.data.objects.remove(o, do_unlink=True)
-
-    arm = next(o for o in bpy.data.objects if o.type == 'ARMATURE')
+    bpy.ops.import_scene.gltf(filepath=os.path.join(ANIM_DIR, "idle-a.glb"))
+    arm, = [o for o in bpy.context.scene.objects if o.type == 'ARMATURE']
+    for obj in list(bpy.context.scene.objects):
+        if obj != arm:
+            bpy.data.objects.remove(obj, do_unlink=True)
+    if arm.type != 'ARMATURE' or len(arm.data.bones) != 66:
+        raise ValueError("Expected the Mesh2Motion 66-joint human rig")
     arm.name = "CharacterRig"
-    body_obj = bpy.data.objects["Object_7"]
-    base_img = next(img for img in bpy.data.images if "sophia" in img.name.lower())
+    arm.animation_data_clear()
+    for act in list(bpy.data.actions):
+        bpy.data.actions.remove(act)
+    for bone in arm.pose.bones:
+        bone.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for b in arm.data.edit_bones:
+        roll = b.roll
+        for p in (b.head, b.tail):
+            if b.name.startswith(("thigh", "calf", "foot", "ball")):
+                p.x *= 1.32
+            elif abs(p.x) > .15:
+                p.x = math.copysign(.154 + (abs(p.x) - .174) * .81, p.x)
+                p.y -= .061
+            p.z *= .93
+        b.roll = roll
+    bpy.ops.object.mode_set(mode='OBJECT')
+    return arm
 
-    while len(body_obj.data.uv_layers) > 1:
-        body_obj.data.uv_layers.remove(body_obj.data.uv_layers[-1])
-    body_obj.data.uv_layers[0].name = "UVMap"
 
-    bpy.ops.object.select_all(action='DESELECT')
-    body_obj.select_set(True)
-    bpy.context.view_layer.objects.active = body_obj
-    if body_obj.data.has_custom_normals:
-        bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    for poly in body_obj.data.polygons:
-        poly.use_smooth = True
-    body_obj.data.update()
+def shape(name, rings, swatch, bone=None, sides=16):
+    """Closed horizontal sections (height, half-width, half-depth, centre Y, centre X)."""
+    angles = [math.tau * i / sides for i in range(sides)]
+    return make_lofted_tube(name, [
+        [(cx + rx * math.sin(a), cy - ry * math.cos(a), z) for a in angles]
+        for z, rx, ry, cy, cx in rings
+    ], swatch, cap_ends=True, rigid_bone=bone)
 
-    bpy.ops.mesh.separate(type='LOOSE')
 
-    parts = [o for o in bpy.data.objects if o.type == 'MESH']
-    kept_parts = []
-    weight_donor_parts = []
+def blend_joints(obj, axis, stops):
+    """Linearly blend the adjacent two joint weights along a limb."""
+    groups = {name: obj.vertex_groups.new(name=name) for name in dict.fromkeys(b for _, b in stops)}
+    for vertex in obj.data.vertices:
+        v = abs(vertex.co[axis])
+        for (lo, a), (hi, b) in zip(stops, stops[1:]):
+            if v <= hi or hi == stops[-1][0]:
+                t = min(1., max(0., (v - lo) / (hi - lo)))
+                if t < 1:
+                    groups[a].add([vertex.index], 1 - t, 'REPLACE')
+                if t > 0:
+                    groups[b].add([vertex.index], t, 'REPLACE')
+                break
 
-    is_student = role in ("modern_student_m", "modern_student_f")
-    hair_mode = cfg["hair_mode"]
 
-    for p in parts:
-        me = p.data
-        n_v = len(me.vertices)
-        if n_v == 0:
-            bpy.data.objects.remove(p, do_unlink=True)
-            continue
+def campus_head(cfg):
+    age = cfg.get("age_group", "adult")
+    face_w = 1.00 if age == "child" else (0.91 if age == "adult" else 0.89)
+    jaw = 1.00 if age == "child" else (0.94 if age == "adult" else 0.91)
+    head = shape("Face", [
+        (1.469, .056 * face_w, .078, -.041, 0),
+        (1.490, .105 * face_w * jaw, .133, -.025, 0),
+        (1.545, .165 * face_w * jaw, .179, -.004, 0),
+        (1.603, .195 * face_w * (0.5 + 0.5 * jaw), .198, .009, 0),
+        (1.670, .204 * face_w, .210, .017, 0),
+        (1.760, .202 * face_w, .207, .022, 0),
+        (1.842, .169 * face_w, .172, .023, 0),
+        (1.888, .106 * face_w, .113, .024, 0),
+        (1.908, .038 * face_w, .040, .024, 0),
+    ], "skin", "head", 32)
+    me = head.data
+    for poly in me.polygons:
+        if poly.center.y < .015:
+            for idx in poly.loop_indices:
+                x, _, z = me.vertices[me.loops[idx].vertex_index].co
+                me.uv_layers.active.data[idx].uv = ((384 + (x / face_w) * 1200) / 1024, (384 + (z - 1.672) * 1200) / 1024)
+    parts = [head]
+    style = cfg["hair_mode"]
+    hat = style in ("guard_cap", "ming_wushamao", "ming_pingdingjin")
+    # Sweep the hairline from the nape around the ears to the fringe, closing the crown cleanly.
+    rings = []
+    for t, radius in [(0, .90), (.08, 1.), (.32, 1.04), (.6, .98), (.82, .76), (.94, .44), (.99, .18), (1., .03)]:
+        ring = []
+        for i in range(40):
+            a = math.tau * i / 40
+            c, s = math.cos(a), math.sin(a)
+            front = min(1., max(0., (c - .18) * 2.1))
+            nape = 1.352 if style == "female_shoulder" else 1.525
+            edge = nape + (1.765 - nape) * front
+            edge += front * (.008 * math.sin(7*a) + .012 * math.sin(13*a))
+            crown = 1.856 if hat else 1.961
+            z = edge + (crown - edge) * t + (0.004 if t >= 1.0 else 0.0)
+            r = radius * (.906 if hat and z > 1.775 else 1.)
+            ring.append((.224 * face_w * r * s, .035 - .257 * r * c, z))
+        rings.append(ring)
+    parts.append(make_lofted_tube("HairCap", rings, "hair", rigid_bone="head_leaf", cap_top=True))
+    for sign in (-1, 1):
+        parts.append(shape("Ear", [(z, r * face_w, r * .85, -.004, sign * .197 * face_w)
+                                   for z, r in [(1.586,.012),(1.613,.031),(1.65,.034),(1.675,.014)]],
+                           "skin", "head", 10))
+        tip = 1.59 if style.startswith("female") or style == "girl_ponytail" else 1.666
+        parts.append(shape("Temple", [(tip,.009,.012,-.079,sign*.188*face_w),
+            (1.732,.036,.060,-.072,sign*.189*face_w),(1.801,.036,.073,-.05,sign*.173*face_w)],
+            "hair", "head_leaf", 10))
+    if not hat:
+        part = {"male_parted": .057, "male_casual": -.066, "female_bun": .037}.get(style, 0.)
+        for i in range(-2, 3):
+            x = i * .062 * face_w
+            y = -.209 + (x / face_w)**2 * 2.3
+            tip = 1.746 + .016 * math.cos(i*4 + part*51)
+            if style == "girl_ponytail":
+                tip = 1.748 + abs(i * .062) * .044
+            parts.append(shape("Fringe", [
+                (tip,.009,.007,y,x), (tip+.043,.048,.019,y,x+.013*face_w),
+                (1.842,.057,.031,y+.029,x*.78+part*.37*face_w),
+                (1.912,.04,.033,-.091,x*.54+part*.54*face_w)
+            ], "hair", "head_leaf", 10))
+    if style in ("female_bun", "girl_ponytail"):
+        pony = style == "girl_ponytail"
+        z = 1.839 if pony else 1.652
+        parts.append(shape("Ribbon", [(z+dz,.063,.058,.245,0) for dz in (-.039,.04)],
+                           "accent", "head_leaf"))
+        parts.append(shape("Ponytail" if pony else "Bun", [
+            (z+dz, r, r, cy, 0) for dz, r, cy in
+            ([(-.352,.012,.39),(-.245,.071,.37),(-.086,.096,.338),(.024,.077,.295),(.056,.03,.289)]
+             if pony else [(-.092,.044,.275),(-.04,.095,.28),(.035,.095,.28),(.084,.04,.275)])
+        ], "hair", "head_leaf"))
+    return parts
 
-        vs = [p.matrix_world @ v.co for v in me.vertices]
-        xmin, xmax = min(v.x for v in vs), max(v.x for v in vs)
-        ymin, ymax = min(v.y for v in vs), max(v.y for v in vs)
-        zmin, zmax = min(v.z for v in vs), max(v.z for v in vs)
 
-        vg_totals = {}
-        for v in me.vertices:
-            for g in v.groups:
-                gn = p.vertex_groups[g.group].name
-                vg_totals[gn] = vg_totals.get(gn, 0.0) + g.weight
-        top_bone = max(vg_totals.items(), key=lambda kv: kv[1])[0] if vg_totals else ""
-
-        keep = True
-        uv_mode = "sophia"
-        do_subsurf = False
-
-        if top_bone == "head_leaf":
-            if n_v > 700:
-                # Sculpted 3D Head, Face, Eyes, Ears & Neck!
-                uv_mode = "sophia"
-            elif 190 <= n_v <= 215 and zmin < 1.55:
-                # Smooth Left/Right skull hair cap (Parts 14 & 70) -> subdivided for buttery-smooth silhouette!
-                uv_mode = "hair"
-                do_subsurf = True
-                if hair_mode == "female_shoulder":
-                    for v in me.vertices:
-                        if v.co.z < 1.66:
-                            t = (1.66 - v.co.z) / 0.17
-                            v.co.z -= 0.120 * t
-                            v.co.x *= (1.0 + 0.08 * t)
-                            v.co.y += 0.022 * t
-                elif hair_mode in ("boy_short", "male_parted", "male_casual", "guard_cap", "ming_wushamao", "ming_pingdingjin"):
-                    is_hat_role = hair_mode in ("guard_cap", "ming_wushamao", "ming_pingdingjin")
-                    # Smooth tapered nape (ends cleanly at z≈1.535, covering the full occiput with zero bald lower skull)
-                    # and gentle slimming around actual skull center y=0.042 (always staying outside skull radius!)
-                    sx_fit = 0.925 if is_hat_role else 0.958
-                    sy_fit = 0.910 if is_hat_role else 0.942
-                    for v in me.vertices:
-                        if v.co.z < 1.62:
-                            t_low = (1.62 - v.co.z) / 0.126
-                            v.co.z = 1.62 - (1.62 - v.co.z) * 0.675
-                            # Gently hug nape inward without ever entering the bare skull
-                            v.co.x *= (sx_fit - 0.03 * t_low)
-                            v.co.y = 0.042 + (v.co.y - 0.042) * (sy_fit - 0.03 * t_low)
-                        else:
-                            v.co.x *= sx_fit
-                            v.co.y = 0.042 + (v.co.y - 0.042) * sy_fit
-                    if is_hat_role:
-                        # ONLY taper the upper crown well INSIDE the hat (z > 1.83) so hair seamlessly rises into the hat rim
-                        # with ZERO bald scalp band between hat and hair from any angle!
-                        for v in me.vertices:
-                            if v.co.z > 1.83:
-                                t_top = min(1.0, (v.co.z - 1.83) / 0.16)
-                                v.co.z = 1.83 + (v.co.z - 1.83) * 0.44
-                                shrink = 1.0 - 0.14 * t_top
-                                v.co.x *= shrink
-                                v.co.y = 0.042 + (v.co.y - 0.042) * shrink
-            elif 110 <= n_v <= 122 and ymin < -0.23:
-                # Center bangs (Part 16): full bangs on girl, tapered sculpted parted locks on men (no flat horizontal bar!)
-                if hair_mode == "girl_ponytail":
-                    keep = True
-                    uv_mode = "hair"
-                    do_subsurf = True
-                elif hair_mode in ("boy_short", "male_parted", "male_casual"):
-                    keep = True
-                    uv_mode = "hair"
-                    do_subsurf = True
-                    for v in me.vertices:
-                        # Arch center slightly higher to create a natural layered V-part fringe instead of a flat bar!
-                        part_x = v.co.x - (0.035 if hair_mode == "male_parted" else (-0.035 if hair_mode == "male_casual" else 0.0))
-                        arch = 0.026 * math.exp(-(part_x * part_x) / 0.0025)
-                        v.co.z = 1.922 + (v.co.z - 1.922) * 0.56 + arch
-                        v.co.y = -0.105 + (v.co.y + 0.105) * 0.88
-                else:
-                    keep = False
-            elif 120 <= n_v <= 130 and ymin < -0.20 and zmin > 1.75:
-                # Parted front side-bangs (Parts 23 & 76)
-                do_subsurf = True
-                if hair_mode in ("girl_ponytail", "female_bun", "female_shoulder"):
-                    uv_mode = "hair"
-                elif hair_mode == "boy_short":
-                    uv_mode = "hair"
-                    for v in me.vertices:
-                        v.co.z = 1.865 + (v.co.z - 1.865) * 0.72
-                        v.co.y *= 0.94
-                elif hair_mode == "male_parted":
-                    uv_mode = "hair"
-                    is_left = (xmax > 0.05)
-                    for v in me.vertices:
-                        v.co.z = (1.865 if is_left else 1.895) + (v.co.z - 1.875) * (0.68 if is_left else 0.45)
-                        v.co.y *= 0.93
-                elif hair_mode == "male_casual":
-                    uv_mode = "hair"
-                    is_right = (xmin < -0.05)
-                    for v in me.vertices:
-                        v.co.z = (1.862 if is_right else 1.892) + (v.co.z - 1.875) * (0.72 if is_right else 0.48)
-                        v.co.y *= 0.94
-                else:
-                    keep = False
-            elif 120 <= n_v <= 130 and zmin < 1.62:
-                # Cheek side-locks / sideburns (Parts 43 & 95) -> soft locks on women, neat short sideburns in front of ears on men!
-                do_subsurf = True
-                uv_mode = "hair"
-                if hair_mode in ("girl_ponytail", "female_bun"):
-                    keep = True
-                elif hair_mode == "female_shoulder":
-                    keep = True
-                    for v in me.vertices:
-                        if v.co.z < 1.70:
-                            t = (1.70 - v.co.z) / 0.12
-                            v.co.z -= 0.100 * t
-                            v.co.x *= (1.0 + 0.06 * t)
-                elif hair_mode in ("boy_short", "male_parted", "male_casual", "guard_cap"):
-                    keep = True
-                    # Trim neatly into crisp male sideburns right above mid-ear (z >= 1.675)!
-                    for v in me.vertices:
-                        if v.co.z < 1.74:
-                            v.co.z = 1.74 + (v.co.z - 1.74) * 0.42
-                        v.co.x *= 0.96
-                else:
-                    keep = False
-            elif 295 <= n_v <= 320 and xmin > 0.0:
-                do_subsurf = True
-                if hair_mode == "girl_ponytail":
-                    uv_mode = "hair"
-                    cx = 0.5 * (xmin + xmax)
-                    for v in me.vertices:
-                        v.co.x -= cx
-                        v.co.y += 0.03
-                        v.co.z -= 0.02
-                elif hair_mode == "female_bun":
-                    uv_mode = "hair"
-                    cx, cy, cz = 0.5 * (xmin + xmax), 0.5 * (ymin + ymax), 0.5 * (zmin + zmax)
-                    for v in me.vertices:
-                        v.co.x = (v.co.x - cx) * 0.52
-                        v.co.y = 0.285 + (v.co.y - cy) * 0.42
-                        v.co.z = 1.635 + (v.co.z - cz) * 0.45
-                else:
-                    keep = False
-            elif 70 <= n_v <= 80 and xmin > 0.05 and 0.18 < ymin < 0.205 and zmin > 1.80:
-                if hair_mode == "girl_ponytail":
-                    do_subsurf = True
-                    uv_mode = "accent"
-                    cx = 0.5 * (xmin + xmax)
-                    for v in me.vertices:
-                        v.co.x -= cx
-                        v.co.y += 0.02
-                        v.co.z -= 0.02
-                elif hair_mode == "female_bun":
-                    do_subsurf = True
-                    uv_mode = "accent"
-                    cx, cy, cz = 0.5 * (xmin + xmax), 0.5 * (ymin + ymax), 0.5 * (zmin + zmax)
-                    for v in me.vertices:
-                        v.co.x = (v.co.x - cx) * 0.50
-                        v.co.y = 0.258 + (v.co.y - cy) * 0.40
-                        v.co.z = 1.635 + (v.co.z - cz) * 0.45
-                else:
-                    keep = False
+def campus_body(role, cfg):
+    arm = campus_rig()
+    parts = campus_head(cfg)
+    parts.append(shape("Neck", [(1.358,.08,.075,.0,0),(1.54,.073,.07,.0,0)], "skin", "neck_01"))
+    torso = shape("Jacket", [(z, w, d, cy, .0) for z, w, d, cy in [
+        (.746,.182,.128,.004),(.742,.206,.152,.004),(.768,.212,.157,.004),
+        (.835,.209,.159,.004),(.935,.200,.157,.002),(1.075,.196,.154,.000),
+        (1.225,.207,.157,.000),(1.330,.208,.147,.000),(1.390,.177,.114,.000),
+        (1.425,.085,.083,.000)
+    ]], "primary", sides=24)
+    age = cfg.get("age_group", "adult")
+    if role == "modern_guard":
+        for v in torso.data.vertices:
+            if .81 < v.co.z < 1.3:
+                v.co.x *= .9
+                v.co.y *= .9
+    elif age in ("adult", "elder"):
+        for v in torso.data.vertices:
+            if cfg["gender"] == "m":
+                if v.co.z >= 1.15:
+                    v.co.x *= 1.06
+                elif .85 <= v.co.z <= 1.12:
+                    v.co.x *= .94
             else:
-                keep = False
+                if .85 <= v.co.z <= 1.12:
+                    v.co.x *= .91
+                elif v.co.z < .85:
+                    v.co.x *= .96
+    blend_joints(torso, 2, [(.85,"pelvis"),(.976,"spine_01"),(1.123,"spine_02"),(1.295,"spine_03")])
+    parts.append(torso)
+    student = role.startswith("modern_student")
+    for sign, side in [(-1, "r"), (1, "l")]:
+        def joint(stem):
+            return f"{stem}_{side}"
 
-        elif n_v > 340 and 1.20 < zmin < 1.26:
-            keep = is_student
-            uv_mode = "sophia"
-            do_subsurf = is_student
-
-        elif ymax < -0.08 and 1.23 < zmin < 1.36 and 75 <= n_v <= 105:
-            # Red Scarf (红领巾) -> smooth subdivided cloth drape!
-            keep = is_student
-            uv_mode = "accent"
-            do_subsurf = is_student
-
-        elif n_v <= 12 and abs(xmax) < 0.12 and abs(xmin) < 0.12 and zmin > 1.30 and zmax < 1.44:
-            keep = is_student
-            uv_mode = "trim"
-
-        elif 155 <= n_v <= 185 and 1.36 < zmin < 1.40:
-            uv_mode = "shirt"
-            weight_donor_parts.append(p)
-
-        elif any(top_bone.startswith(pref) for pref in ("hand_", "thumb_", "index_", "middle_", "ring_", "pinky_")):
-            uv_mode = "skin"
-
-        elif top_bone in ("upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r"):
-            # Always record Sophia's native artist-weighted arm parts as weight donors BEFORE deciding visibility!
-            weight_donor_parts.append(p.copy())
-            weight_donor_parts[-1].data = p.data.copy()
-            bpy.context.scene.collection.objects.link(weight_donor_parts[-1])
-
-            if is_student:
-                # Students keep sporty tracksuit layered sleeves!
-                uv_mode = "primary"
-            else:
-                # Modern adults & Ming scholars replace Sophia's layered bell-sleeves with continuous tailored / Pipa sleeves!
-                keep = False
-
-        elif n_v > 420 and 0.14 < zmin < 0.20 and 0.84 < zmax < 0.90:
-            # Full-length artist-weighted Trousers ("统一都是裤子")!
-            uv_mode = "pants"
-            inf = cfg.get("trouser_inflate", 0.017)
-            for v in me.vertices:
-                ankle_boost = 1.36 if v.co.z < 0.45 else 1.0
-                n_xy = Vector((v.normal.x, v.normal.y, 0.0))
-                if n_xy.length > 1e-4:
-                    n_xy.normalize()
-                    v.co.x += n_xy.x * inf * ankle_boost
-                    v.co.y += n_xy.y * inf * ankle_boost
-            weight_donor_parts.append(p)
-
-        elif top_bone in ("foot_l", "foot_r", "ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r"):
-            # CRITICAL FIX: ONLY drop the rear sneaker heel pull-loop (100<=n_v<=125, zmax>0.24),
-            # KEEP all flush '+' side inserts (n_v=4..45) colored "shoe" so dress shoes & Ming Zao boots have ZERO side holes!
-            if not cfg.get("keep_sneaker_pulltab", True) and 100 <= n_v <= 125 and zmax > 0.24:
-                keep = False
-            else:
-                if zmin < 0.01 and n_v > 300:
-                    uv_mode = "sole"
-                else:
-                    uv_mode = "sophia" if (is_student and n_v > 100) else ("trim" if is_student else "shoe")
-                if not is_student:
-                    ax = 0.188 if xmax > 0.0 else -0.188
-                    ay = -0.055
-                    for v in me.vertices:
-                        v.co.x = ax + (v.co.x - ax) * 0.74
-                        v.co.y = ay + (v.co.y - ay) * 0.80
-                        v.co.z = max(0.0, v.co.z * 0.78)
-
-        else:
-            uv_mode = "primary"
-            weight_donor_parts.append(p)
-
-        if not keep:
-            bpy.data.objects.remove(p, do_unlink=True)
-            continue
-
-        me.update()
-        if do_subsurf:
-            apply_subsurf_smooth(p, levels=1)
-        if uv_mode == "sophia":
-            scale_existing_uvs_to_sophia_band(p)
-        else:
-            box_map_obj_to_swatch(p, uv_mode)
-        kept_parts.append(p)
-
-    return arm, kept_parts, weight_donor_parts, base_img
+        if student:
+            sleeve = make_lofted_tube("Sleeve", [
+                [(sign*x, .005 + r*math.cos(i*math.tau/14), z + r*math.sin(i*math.tau/14)) for i in range(14)]
+                for x, z, r in [(.106,1.336,.106),(.180,1.343,.101),(.275,1.340,.083),
+                                (.335,1.338,.079),(.382,1.337,.077),(.428,1.335,.075),
+                                (.495,1.333,.071),(.572,1.330,.064),(.619,1.328,.050)]
+            ], "primary", cap_ends=True)
+            blend_joints(sleeve, 0, [(.115,joint("clavicle")),(.211,joint("upperarm")),(.325,joint("upperarm")),
+                                      (.445,joint("lowerarm")),(.61,joint("lowerarm"))])
+            parts.append(sleeve)
+            parts.append(make_strip_ribbon("Scarf", [(sign*.084,-.056,1.421),
+                (sign*.064,-.135,1.366),(.0,-.164,1.30),(sign*.033,-.18,1.227)],
+                [.022,.025,.019,.012], (0,-1,0), "accent", rigid_bone="spine_03"))
+        # Rounded palm and five fingers following their own joints in the imported rest pose.
+        parts.append(make_box_part("Palm", (sign*.648,-.005,1.335), (.139,.103,.058),
+                                   "skin", bevel=.025, rigid_bone=joint("hand")))
+        for finger in ("thumb", "index", "middle", "ring", "pinky"):
+            bones = [arm.data.bones[joint(f"{finger}_0{k}")] for k in range(1,4)]
+            points = [b.head_local for b in bones] + [bones[-1].tail_local]
+            finger_mesh = make_lofted_tube(finger, [
+                [(p.x, p.y + r*math.cos(i*math.tau/7), p.z + r*math.sin(i*math.tau/7)) for i in range(7)]
+                for p, r in zip(points, (.015,.012,.010,.007))
+            ], "skin", cap_ends=True)
+            blend_joints(finger_mesh, 0, [(abs(b.head_local.x), b.name) for b in bones])
+            parts.append(finger_mesh)
+        # Under the long gowns, stop the inner trouser mesh below the knee.
+        sections = [
+            (.135,.082,.098,.03),(.21,.084,.103,.022),(.365,.094,.113,.002),
+            (.459,.101,.119,-.014),(.54,.104,.122,-.01),(.72,.108,.130,.002),(.873,.104,.120,.004)
+        ]
+        if cfg["era"] != "modern":
+            sections = sections[:2] + [(.263,.071,.087,.018)]
+        leg = shape("Trousers", [(z, rx, ry, cy, sign*.116) for z, rx, ry, cy in sections], "pants")
+        blend_joints(leg, 2, [(.392,joint("calf")),(.562,joint("thigh")),(.751,joint("thigh")),(.902,"pelvis")])
+        if student:
+            # Keep the white seam on the trousers even during a deep knee bend.
+            for poly in leg.data.polygons:
+                if sign * poly.center.x > .188 and abs(poly.normal.y) < .22 and abs(poly.normal.z) < .5:
+                    for i in poly.loop_indices:
+                        leg.data.uv_layers.active.data[i].uv = (.156, .942)
+        parts.append(leg)
+        parts.append(shape("Sole", [(0,.093,.167,-.056,sign*.116),(.039,.097,.173,-.056,sign*.116)],
+                           "sole", joint("foot")))
+        parts.append(shape("Shoe", [(z,w,d,cy,sign*.116) for z,w,d,cy in [
+            (.036,.095,.172,-.056),(.082,.092,.168,-.056),(.119,.088,.14,-.025),(.179,.079,.096,.025)
+        ]], "shoe", joint("foot")))
+    return arm, parts
 
 
 # ---------------------------------------------------------------------------
-# Weight Transfer, Proportion Scaling & Single-Mesh Consolidation
+# Analytic garment weights, proportion scaling and single-mesh consolidation
 # ---------------------------------------------------------------------------
-def transfer_weights_and_join(arm, kept_parts, weight_donor_parts, body_overlays, rigid_props, cfg):
-    bpy.ops.object.select_all(action='DESELECT')
-    donor_copies = []
-    for dp in weight_donor_parts:
-        cp = dp.copy()
-        cp.data = dp.data.copy()
-        bpy.context.scene.collection.objects.link(cp)
-        donor_copies.append(cp)
-    # Clean up any standalone temporary arm donor objects that weren't in kept_parts
-    kept_set = set(kept_parts)
-    for dp in weight_donor_parts:
-        if dp not in kept_set and dp.name in bpy.data.objects:
-            bpy.data.objects.remove(dp, do_unlink=True)
+def bind_garment(obj):
+    # A pocket near the hip follows the coat, never the moving thigh.
+    if "Sleeve" in obj.name or "Cuff" in obj.name:
+        side = "l" if obj.data.vertices[0].co.x > 0 else "r"
+        blend_joints(obj, 0, [(.115, "clavicle_" + side), (.211, "upperarm_" + side),
+                              (.329, "upperarm_" + side), (.439, "lowerarm_" + side)])
+    elif obj.name.startswith(("MingOfficialSkirt", "LanshanSkirt", "LanshanZaoHem",
+                              "LanshanSashTail")):
+        # Interpolate both legs across the front panel so the hem stays continuous.
+        groups = {n: obj.vertex_groups.new(name=n) for n in
+                  ("pelvis", "calf_l", "calf_r", "thigh_l", "thigh_r")}
+        for v in obj.data.vertices:
+            x, _, z = v.co
+            left = min(1., max(0., .5 + x * 3))
+            waist = min(1., max(0., (z - .74) / .13))
+            knee = min(1., max(0., (z - .4) / .16))
+            groups["pelvis"].add([v.index], waist, 'REPLACE')
+            for side, strength in [("l", left), ("r", 1 - left)]:
+                for joint, fraction in [("thigh_", knee), ("calf_", 1 - knee)]:
+                    groups[joint + side].add([v.index], strength * fraction * (1 - waist), 'REPLACE')
+    else:
+        blend_joints(obj, 2, [(.85,"pelvis"),(.976,"spine_01"),(1.123,"spine_02"),(1.295,"spine_03")])
 
-    for cp in donor_copies:
-        cp.select_set(True)
-    bpy.context.view_layer.objects.active = donor_copies[0]
-    if len(donor_copies) > 1:
-        bpy.ops.object.join()
-    donor_obj = bpy.context.view_layer.objects.active
-    donor_obj.name = "_WeightDonor"
 
-    for ov in body_overlays:
-        for vg in donor_obj.vertex_groups:
-            if vg.name not in ov.vertex_groups:
-                ov.vertex_groups.new(name=vg.name)
-        bpy.ops.object.select_all(action='DESELECT')
-        ov.select_set(True)
-        bpy.context.view_layer.objects.active = ov
-        dt = ov.modifiers.new(name="DT", type='DATA_TRANSFER')
-        dt.object = donor_obj
-        dt.use_vert_data = True
-        dt.data_types_verts = {'VGROUP_WEIGHTS'}
-        dt.vert_mapping = 'POLYINTERP_NEAREST'
-        bpy.ops.object.datalayout_transfer(modifier=dt.name)
-        bpy.ops.object.modifier_apply(modifier=dt.name)
-
-    bpy.data.objects.remove(donor_obj, do_unlink=True)
+def transfer_weights_and_join(arm, kept_parts, body_overlays, rigid_props, cfg):
+    for overlay in body_overlays:
+        bind_garment(overlay)
 
     all_meshes = kept_parts + body_overlays + rigid_props
     for m in all_meshes:
@@ -1872,14 +1718,15 @@ def _load_cc0_action_data(glb_filename):
     new_acts = [a for a in bpy.data.actions if a not in before_acts]
 
     serialized = {"frame_end": 30.0, "curves": []}
-    if new_acts:
-        act = new_acts[0]
-        serialized["frame_end"] = float(act.frame_range[1])
-        for fc in act.fcurves:
-            if not fc.data_path.startswith('pose.bones["'):
-                continue
-            pts = [(float(kp.co.x), float(kp.co.y)) for kp in fc.keyframe_points]
-            serialized["curves"].append((fc.data_path, int(fc.array_index), pts))
+    if len(new_acts) != 1 or not new_acts[0].fcurves:
+        raise ValueError(f"Expected one animated rig in {glb_filename}")
+    act = new_acts[0]
+    serialized["frame_end"] = float(act.frame_range[1])
+    for fc in act.fcurves:
+        if not fc.data_path.startswith('pose.bones["'):
+            continue
+        pts = [(float(kp.co.x), float(kp.co.y)) for kp in fc.keyframe_points]
+        serialized["curves"].append((fc.data_path, int(fc.array_index), pts))
 
     for o in new_objs:
         if o and o.name in bpy.data.objects:
@@ -1926,6 +1773,51 @@ def _build_action_from_data(act_name, data, scale_s, pelvis_z_offset=0.0, bone_f
             kp.interpolation = 'LINEAR'
         fc.update()
     return act
+
+
+def fit_floor(arm, actions, scale_s):
+    """Correct contact for the fitted legs and soles. Keep jump flight and seat height."""
+    scene = bpy.context.scene
+    feet = [arm.pose.bones[name] for name in ("foot_l", "foot_r")]
+    pelvis = arm.data.bones["pelvis"]
+    up = pelvis.matrix_local.to_3x3().inverted() @ Vector((0, 0, 1))
+    soles = []
+    for sign, foot in zip((1, -1), feet):
+        inv = foot.bone.matrix_local.inverted()
+        soles.append([inv @ (Vector((sign * .116 + .093 * math.sin(a),
+                                      -.056 - .167 * math.cos(a), 0)) * scale_s)
+                      for a in (math.tau * i / 16 for i in range(16))])
+    for name, act in actions.items():
+        arm.animation_data.action = act
+        corrections = []
+        for frame in range(int(math.ceil(act.frame_range[1])) + 1):
+            scene.frame_set(frame)
+            floor = min((bone.matrix @ pt).z for bone, points in zip(feet, soles) for pt in points)
+            corrections.append(.005 - (min(floor, 0) if name in ("Jog", "Calisthenics", "Sit", "SitRaiseHand") else floor))
+        if name == "Jog":
+            # The leading foot can roll through contact between exported frames.
+            for t in range(len(corrections) - 1):
+                for u in (.25, .5, .75):
+                    scene.frame_set(t, subframe=u)
+                    floor = min((bone.matrix @ pt).z for bone, points in zip(feet, soles) for pt in points)
+                    lift = max(0, .009 - floor - (1-u)*corrections[t] - u*corrections[t+1])
+                    corrections[t] += lift
+                    corrections[t+1] += lift
+        for axis in range(3):
+            path = 'pose.bones["pelvis"].location'
+            fc = act.fcurves.find(path, index=axis)
+            if not fc:
+                fc = act.fcurves.new(data_path=path, index=axis)
+            values = [fc.evaluate(t) + dz * up[axis] for t, dz in enumerate(corrections)]
+            fc.keyframe_points.clear()
+            fc.keyframe_points.add(len(values))
+            for t, value in enumerate(values):
+                kp = fc.keyframe_points[t]
+                kp.co = (t, value)
+                kp.interpolation = 'LINEAR'
+            fc.update()
+    arm.animation_data.action = None
+    scene.frame_set(0)
 
 
 def attach_12_cc0_animations(role, cfg, arm, scale_s):
@@ -2015,6 +1907,7 @@ def attach_12_cc0_animations(role, cfg, arm, scale_s):
     for tr in list(arm.animation_data.nla_tracks):
         arm.animation_data.nla_tracks.remove(tr)
 
+    fit_floor(arm, actions, scale_s)
     ordered_names = [
         "Idle", "Walk", "Jog", "Sit", "Lecture", "Bow",
         "Wave", "RaiseHand", "SitRaiseHand", "Calisthenics", "Talk", "UmbrellaWalk",
@@ -2035,12 +1928,12 @@ def attach_12_cc0_animations(role, cfg, arm, scale_s):
 # ---------------------------------------------------------------------------
 def build_single_character(role, out_glb_path, _custom_tex_dir=None):
     cfg = ROLE_CONFIGS[role]
-    arm, kept_parts, weight_donors, base_img = customize_sophia_base(role, cfg)
-    atlas_img = build_role_atlas_image(role, cfg, base_img)
+    arm, kept_parts = campus_body(role, cfg)
+    atlas_img = build_role_atlas_image(role, cfg)
     body_overlays, rigid_props = build_role_garment_and_props(role, cfg)
 
     final_mesh, scale_s = transfer_weights_and_join(
-        arm, kept_parts, weight_donors, body_overlays, rigid_props, cfg
+        arm, kept_parts, body_overlays, rigid_props, cfg
     )
 
     bake_soft_cycles_ao_and_material(role, final_mesh, atlas_img)
@@ -2059,7 +1952,7 @@ def build_single_character(role, out_glb_path, _custom_tex_dir=None):
         export_animation_mode='NLA_TRACKS',
         export_nla_strips_merged_animation_name='Idle',
         export_force_sampling=True,
-        export_frame_step=3,
+        export_frame_step=1,
         export_optimize_animation_size=True,
         export_optimize_animation_keep_anim_armature=False,
         export_image_format='AUTO',

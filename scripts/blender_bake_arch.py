@@ -45,6 +45,7 @@ BAKE_LIST = {
 
 # Protected node buckets that MUST remain separate subtrees for runtime lookup, cloning, or animation
 PROTECTED_BUCKETS = (
+    "panchi/curb",  # Keep the bank out of the walkable granite deck in giftRoute.
     "sgate/movable_gate_l",
     "sgate/movable_gate_r",
     "interior_ancient",
@@ -54,14 +55,12 @@ PROTECTED_BUCKETS = (
     "changyuan_in",
     "sannex_in",
     "campus_in/music_room",
-    "campus_in/teacher_offices",
-    "campus_in/principal_admin",
     "runde_in",
     "library_in",
     "bldg/teaching_hall",
     "bldg/teaching_4bay",
     "bldg/jiashu_hall",
-    "bldg/admin_4f",
+    "bldg/north_4f",
     "bldg/stair_down",
     "bldg/stair_up",
     "bldg/gymnasium",
@@ -271,19 +270,35 @@ def canonicalize_materials():
     return canonical
 
 
-def set_box_uvs(obj, scale=0.42):
+def set_box_uvs(obj, scale=0.42, *, column=False, side_roof=False):
     mesh = obj.data
     if not mesh or not hasattr(mesh, "polygons"):
         return
     bm = bmesh.new()
     bm.from_mesh(mesh)
     uv_layer = bm.loops.layers.uv.get("UVMap") or bm.loops.layers.uv.new("UVMap")
+    if column:
+        xs = [v.co.x for v in bm.verts]
+        ys = [v.co.y for v in bm.verts]
+        cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     for face in bm.faces:
         n = face.normal
         ax, ay, az = abs(n.x), abs(n.y), abs(n.z)
+        if column and az < 0.5:
+            # Wood grain runs along U. Unwrap one turn without a stretched seam.
+            centre = face.calc_center_median()
+            turn = math.atan2(centre.y - cy, centre.x - cx) / math.tau
+            for loop in face.loops:
+                co = loop.vert.co
+                v = math.atan2(co.y - cy, co.x - cx) / math.tau
+                loop[uv_layer].uv = (co.z * scale, v + round(turn - v))
+            continue
         for loop in face.loops:
             co = loop.vert.co
-            if az >= ax and az >= ay:
+            if side_roof and az >= ax and az >= ay:
+                # Tile channels run along V, down the east/west slopes.
+                loop[uv_layer].uv = (co.y * scale, -co.x * scale)
+            elif az >= ax and az >= ay:
                 loop[uv_layer].uv = (co.x * scale, co.y * scale)
             elif ax >= ay and ax >= az:
                 loop[uv_layer].uv = (co.y * scale, co.z * scale)
@@ -390,8 +405,16 @@ def merge_meshes_by_bucket_and_material(model_name, canonical_mats):
     # Merge each (bucket, mat_name) group preserving Forma's strict outward-oriented normals!
     merged_objs = []
     for (bucket, mat_name), objs in sorted(groups.items()):
+        # Use part names while they still exist. Keep the same draw groups,
+        # AO channel and shared textures for every other building.
+        hall_uv = model_name == "dacheng_hall" and mat_name in ("vermilion_wood", "dark_roof_tile")
         bm = bmesh.new()
         for src in objs:
+            if hall_uv:
+                part = strip_suffix(src.name)
+                set_box_uvs(src, 0.26 if mat_name == "dark_roof_tile" else 0.42,
+                            column=part.startswith("col_"),
+                            side_roof=part in ("hip_w", "hip_e", "lower_roof_w", "lower_roof_e"))
             bm.from_mesh(src.data)
             bpy.data.objects.remove(src, do_unlink=True)
 
@@ -411,7 +434,15 @@ def merge_meshes_by_bucket_and_material(model_name, canonical_mats):
         scene.collection.objects.link(new_obj)
 
         uv_scale = 0.60 if mat_name in ("dark_roof_tile", "ridge_tile") else 0.42
-        set_box_uvs(new_obj, scale=uv_scale)
+        if bucket == "dacheng_hall" and mat_name == "granite_stone":
+            uv_scale = 0.18  # Larger courses on the terrace and steps.
+        if bucket == "panchi_bridge":
+            # The paving atlas has about 17 courses. Keep the large deck stones
+            # and smaller vertical courses aligned across adjacent mesh islands.
+            uv_scale = {"granite_stone": 0.12, "panchi_ashlar": 0.17,
+                        "panchi_limestone": 0.65}.get(mat_name, uv_scale)
+        if not hall_uv:
+            set_box_uvs(new_obj, scale=uv_scale)
         merged_objs.append(new_obj)
 
     # Clean up unused mesh data blocks

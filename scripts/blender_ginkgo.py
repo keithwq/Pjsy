@@ -44,7 +44,7 @@ def setup_cycles(samples=24):
     scene.cycles.transparent_max_bounces = 16
 
 
-def render_ginkgo_frond_texture(out_png):
+def render_ginkgo_frond_texture(out_png, study=False):
     """Render a 3D ginkgo twig cluster with rich, saturated deep-autumn gold leaves -> 512x512 RGBA."""
     clear_scene()
     setup_cycles(samples=28)
@@ -137,27 +137,42 @@ def render_ginkgo_frond_texture(out_png):
             lt = t * (len(path) - 1) - i0
             p = Vector(path[i0]).lerp(Vector(path[i0 + 1]), lt)
             anchors.append(p)
-    for _ in range(38):
+    for _ in range(0 if study else 38):
         a = rng.uniform(0, 2 * math.pi)
         r = math.sqrt(rng.random()) * 0.76
         anchors.append(Vector((math.cos(a) * r, math.sin(a) * r * 0.92 + 0.04, rng.uniform(-0.02, 0.07))))
 
+    if study:
+        # Rosettes share the attachment point on the twig. Keep a transparent
+        # margin beyond the outermost fan for filtering at grazing angles.
+        anchors = [point for point in anchors for _ in range(5)]
     for i, anc in enumerate(anchors):
-        scale = rng.uniform(0.15, 0.25)
-        yaw = rng.uniform(-math.pi, math.pi)
+        scale = rng.uniform(0.095, 0.148) if study else rng.uniform(0.15, 0.25)
+        yaw = (i * 2.4 + rng.uniform(-0.23, 0.23)) if study else rng.uniform(-math.pi, math.pi)
         pitch = rng.uniform(-0.28, 0.28)
         roll = rng.uniform(-0.22, 0.22)
         rot = Euler((pitch, roll, yaw), 'XYZ').to_matrix().to_4x4()
         mat_idx = i % len(leaf_mats)
+        if study:
+            stem = scale * rng.uniform(0.48, 1.02)
+            tip = anc + rot @ Vector((0, stem, 0.01))
+            width = rot @ Vector((0.006, 0, 0))
+            stalk = bm_leaves.faces.new([bm_leaves.verts.new(p) for p in
+                                         (anc-width, anc+width, tip+width, tip-width)])
+            stalk.material_index = 4
+            anc = tip
 
         v_base = bm_leaves.verts.new(anc + rot @ Vector((0, -0.05 * scale, 0)))
         v_center = bm_leaves.verts.new(anc + rot @ Vector((0, 0.22 * scale, 0.02 * scale)))
         rim_pts = []
-        steps = 10
+        steps = 16 if study else 10
         for k in range(steps + 1):
             u = k / steps
             ang = math.radians(-78 + u * 156)
             cleft = 1.0 - 0.34 * math.exp(-((u - 0.5) / 0.11) ** 2)
+            if study:
+                ang = math.radians(-66 + u * 132)
+                cleft = 1.0 - (0.22 + (i % 4) * 0.045) * math.exp(-((u - 0.5) / 0.065) ** 2)
             wave = math.sin(u * math.pi * 6) * 0.025
             rad = scale * (0.95 + wave) * cleft
             px = math.sin(ang) * rad
@@ -184,7 +199,7 @@ def render_ginkgo_frond_texture(out_png):
 
     cam_data = bpy.data.cameras.new("OrthoCam")
     cam_data.type = 'ORTHO'
-    cam_data.ortho_scale = 1.88
+    cam_data.ortho_scale = 2.18 if study else 1.88
     cam = bpy.data.objects.new("OrthoCam", cam_data)
     cam.location = (0, 0, 2.5)
     cam.rotation_euler = (0, 0, 0)
@@ -196,7 +211,7 @@ def render_ginkgo_frond_texture(out_png):
     bpy.ops.render.render(write_still=True)
 
 
-def add_branch_tube(bm, pts, radii, segs=6, uv_layer=None):
+def add_branch_tube(bm, pts, radii, segs=6, uv_layer=None, study=False):
     rings = []
     cum_len = 0.0
     prev_p = Vector(pts[0])
@@ -210,9 +225,16 @@ def add_branch_tube(bm, pts, radii, segs=6, uv_layer=None):
             tangent = (Vector(pts[idx + 1]) - p).normalized()
         else:
             tangent = (p - Vector(pts[idx - 1])).normalized()
-        up = Vector((0, 0, 1)) if abs(tangent.z) < 0.92 else Vector((1, 0, 0))
-        side_x = tangent.cross(up).normalized()
-        side_y = side_x.cross(tangent).normalized()
+        if study and idx:
+            if idx < len(pts) - 1:
+                tangent = (tangent + (p - Vector(pts[idx-1])).normalized()).normalized()
+            # Carry the previous frame around the bend, keeping bark seams
+            # longitudinal even when a branch becomes nearly vertical.
+            side_x = (side_x - tangent * side_x.dot(tangent)).normalized()
+        else:
+            up = Vector((0, 0, 1)) if abs(tangent.z) < 0.92 else Vector((1, 0, 0))
+            side_x = tangent.cross(up).normalized()
+        side_y = tangent.cross(side_x) if study else side_x.cross(tangent)
 
         ring = []
         for k in range(segs):
@@ -239,6 +261,12 @@ def add_branch_tube(bm, pts, radii, segs=6, uv_layer=None):
                 f.loops[1][uv_layer].uv = (u1, v0)
                 f.loops[2][uv_layer].uv = (u1, v1)
                 f.loops[3][uv_layer].uv = (u0, v1)
+    if study:
+        for end in (rings[0][0][::-1], rings[-1][0]):
+            cap = bm.faces.new(end)
+            for k, loop in enumerate(cap.loops):
+                phase = 2 * math.pi * k / segs
+                loop[uv_layer].uv = (0.5 + 0.45 * math.cos(phase), 0.5 + 0.45 * math.sin(phase))
 
 
 def make_scalar_mat(name, color, rough=0.80):
@@ -250,7 +278,44 @@ def make_scalar_mat(name, color, rough=0.80):
     return mat
 
 
-def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
+def add_study_crown(bm, uv, tips):
+    """Open sprays around real twig ends, with three staggered bend lines."""
+    rng = random.Random(916)
+    for i, tip in enumerate(tips):
+        outward = math.atan2(tip.y, tip.x)
+        count = 7 + (i * 7 % 4)
+        for j in range(count):
+            # Lower fans turn out from the branch. The leaders reach skyward.
+            inner = j % 4 == 0
+            az = outward + 2.4 * j + rng.uniform(-0.34, 0.34)
+            tilt = rng.uniform(-0.56, 1.03) + (0.29 if tip.z > 7.5 else 0.0)
+            along = Vector((math.cos(az)*math.cos(tilt), math.sin(az)*math.cos(tilt), math.sin(tilt)))
+            side = Vector((-math.sin(az), math.cos(az), 0))
+            normal = along.cross(side)
+            roll = rng.uniform(-0.94, 0.94)
+            side = side * math.cos(roll) + normal * math.sin(roll)
+            normal = along.cross(side)
+            length = rng.uniform(0.94, 1.58) * (0.84 if inner else 1)
+            width = length * rng.uniform(0.77, 1.07)
+            start = tip - along * 0.12
+            bend = rng.uniform(-0.29, -0.09)
+            rows = []
+            for v in (0, 0.46, 1):
+                centre = start + along * (length * v) + normal * (bend * v * v)
+                rows.append([bm.verts.new(centre + side * (width * (u - 0.5))
+                            + normal * ((0.09 if u == 0.5 else -0.045) * length))
+                             for u in (0, 0.5, 1)])
+            for y in range(2):
+                for x in range(2):
+                    corners = [(x,y), (x+1,y), (x+1,y+1), (x,y+1)]
+                    f = bm.faces.new([rows[b][a] for a,b in corners])
+                    f.material_index = int(inner)
+                    f.smooth = True
+                    for loop, (a,b) in zip(f.loops, corners):
+                        loop[uv].uv = (a * 0.5, b * 0.5)
+
+
+def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None, study=False):
     clear_scene()
     setup_cycles(samples=20)
     scene = bpy.context.scene
@@ -260,8 +325,9 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
 
     # Export scalar-only materials (frontend pbrMaterials.js mounts shared 512px bark, granite & frond singleton!)
     mat_bark = make_scalar_mat("ginkgo_bark", (0.56, 0.48, 0.39), rough=0.92)
-    mat_outer = make_scalar_mat("ginkgo_frond_outer", (0.94, 0.72, 0.14), rough=0.68)
-    mat_inner = make_scalar_mat("ginkgo_frond_inner", (0.68, 0.44, 0.08), rough=0.72)
+    prefix = "ginkgo_frond_study_" if study else "ginkgo_frond_"
+    mat_outer = make_scalar_mat(prefix + "outer", (0.94, 0.72, 0.14), rough=0.68)
+    mat_inner = make_scalar_mat(prefix + "inner", (0.68, 0.44, 0.08), rough=0.72)
     mat_stone = make_scalar_mat("granite_stone", (0.76, 0.75, 0.72), rough=0.82)
 
     # 1. Sculpted Bark Trunk + 3-Tier Branches (low-poly, organic silhouette)
@@ -270,10 +336,20 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
     add_branch_tube(
         bm,
         [(0, 0, -0.05), (0.04, 0.02, 0.75), (-0.03, 0.05, 1.9), (0.05, -0.04, 3.2), (0.02, 0.03, 4.4)],
-        [0.62, 0.41, 0.33, 0.26, 0.18],
+        [0.71 if study else 0.62, 0.41, 0.33, 0.26, 0.18],
         segs=10,
-        uv_layer=uv,
+        uv_layer=uv, study=study,
     )
+
+    if study:
+        # Buttress roots taper into the soil within the existing stone curb.
+        for k, reach in enumerate((0.97, 0.84, 0.92, 0.80, 0.99, 0.91, 0.86)):
+            a = k * 2.4
+            rise = 0.76 + 0.18 * math.cos(k * 1.7)
+            path = [(math.cos(a + twist) * r, math.sin(a + twist) * r, z)
+                    for r, z, twist in ((0.25, rise, 0), (0.46, 0.45, 0.05),
+                                        (reach * 0.78, 0.255, -0.05), (reach, 0.17, -0.16))]
+            add_branch_tube(bm, path, [0.13, 0.172, 0.10, 0.033], 7, uv, study=True)
 
     rng = random.Random(1541)
     twig_tips = []
@@ -287,7 +363,19 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
         p1 = (math.cos(ang) * r_mid * 0.55, math.sin(ang) * r_mid * 0.55, z0 + 1.2)
         p2 = (math.cos(ang) * r_mid, math.sin(ang) * r_mid, z0 + 2.3)
         p3 = (math.cos(ang + 0.08) * r_end, math.sin(ang + 0.08) * r_end, z_end)
-        add_branch_tube(bm, [p0, p1, p2, p3], [0.15, 0.10, 0.07, 0.03], segs=6, uv_layer=uv)
+        if study:
+            # Stagger the forks, then rejoin the existing crown anchors.
+            p0 = Vector((0.025, 0, (2.56, 3.41, 4.03, 2.97, 3.75, 3.18)[k]))
+            shoulder = Vector(p1)
+            shoulder.z = p0.z + (0.86, 1.15, 0.94)[k % 3]
+            shoulder += Vector((-math.sin(ang), math.cos(ang), 0)) * (0.21 if k % 2 else -0.18)
+            collar = p0.lerp(shoulder, 0.36)
+            collar.z -= 0.08
+            r = (0.21, 0.155, 0.14, 0.20, 0.165, 0.17)[k]
+            add_branch_tube(bm, [p0, collar, shoulder, p2, p3],
+                            [r, r * 0.85, r * 0.60, 0.065, 0.016], 8, uv, study=True)
+        else:
+            add_branch_tube(bm, [p0, p1, p2, p3], [0.15, 0.10, 0.07, 0.03], segs=6, uv_layer=uv)
         twig_tips.append(Vector(p3))
 
         for s in range(3):
@@ -297,15 +385,24 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
             sz = rng.uniform(1.1, 2.0)
             s_mid = base_pt + Vector((math.cos(sa) * sr * 0.5, math.sin(sa) * sr * 0.5, sz * 0.55))
             s_tip = base_pt + Vector((math.cos(sa) * sr, math.sin(sa) * sr, sz))
-            add_branch_tube(bm, [base_pt, s_mid, s_tip], [0.065, 0.038, 0.015], segs=5, uv_layer=uv)
+            if study:
+                base_pt = shoulder.lerp(Vector(p2), (0.71, 0.08, 0.94)[s])
+                s_mid = base_pt.lerp(s_tip, 0.52)
+                s_mid.z += 0.14 if s == 1 else -0.08
+            add_branch_tube(bm, [base_pt, s_mid, s_tip], [0.065, 0.038, 0.015], segs=5, uv_layer=uv, study=study)
             twig_tips.append(s_tip)
 
-    add_branch_tube(bm, [(0, 0, 3.8), (0.08, -0.06, 5.8), (-0.06, 0.08, 7.6), (0.04, 0.02, 8.9)], [0.16, 0.10, 0.055, 0.018], segs=6, uv_layer=uv)
+    leader = [(0, 0, 3.8), (0.08, -0.06, 5.8), (-0.06, 0.08, 7.6), (0.04, 0.02, 8.9)]
+    add_branch_tube(bm, leader, [0.16, 0.10, 0.055, 0.018], segs=6, uv_layer=uv, study=study)
     for k in range(5):
         a = k * (2 * math.pi / 5) + 0.3
         b_pt = Vector((0.0, 0.0, 6.4 + k * 0.35))
         t_pt = b_pt + Vector((math.cos(a) * 1.45, math.sin(a) * 1.45, 1.4 + rng.uniform(0, 0.8)))
-        add_branch_tube(bm, [b_pt, b_pt.lerp(t_pt, 0.55), t_pt], [0.052, 0.032, 0.014], segs=5, uv_layer=uv)
+        if study:
+            m = 1 if b_pt.z <= leader[2][2] else 2
+            low, high = Vector(leader[m]), Vector(leader[m+1])
+            b_pt = low.lerp(high, (b_pt.z - low.z) / (high.z - low.z))
+        add_branch_tube(bm, [b_pt, b_pt.lerp(t_pt, 0.55), t_pt], [0.052, 0.032, 0.014], segs=5, uv_layer=uv, study=study)
         twig_tips.append(t_pt)
 
     mesh_trunk = bpy.data.meshes.new("trunk")
@@ -320,7 +417,9 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
     bm_fol = bmesh.new()
     uv_fol = bm_fol.loops.layers.uv.new("UVMap")
 
-    total_cards = 190
+    if study:
+        add_study_crown(bm_fol, uv_fol, twig_tips)
+    total_cards = 0 if study else 190
     for i in range(total_cards):
         tip = twig_tips[i % len(twig_tips)]
         is_inner = (i % 3 == 0)
@@ -379,7 +478,9 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
     bm_r = bmesh.new()
     uv_r = bm_r.loops.layers.uv.new("UVMap")
     segs_r = 16
-    r_in, r_out, h_r = 1.08, 1.32, 0.34
+    # The nearest shoe in the courtyard is 1.30 m from the west tree.
+    # Keep its outer stone inside the existing 1.25 m collision radius.
+    r_in, r_out, h_r = 1.08, 1.21 if study else 1.32, 0.34
     v_bi, v_bo, v_ti, v_to = [], [], [], []
     for k in range(segs_r):
         a = 2 * math.pi * k / segs_r
@@ -395,15 +496,29 @@ def build_ginkgo_tree(frond_png, pbr_dir, out_glb, preview_png=None):
             bm_r.faces.new((v_bo[k], v_bo[k2], v_to[k2], v_to[k])),
             bm_r.faces.new((v_bi[k2], v_bi[k], v_ti[k], v_ti[k2])),
         ]
-        for f in faces:
+        for band, f in enumerate(faces):
             for l in f.loops:
                 p = l.vert.co
-                l[uv_r].uv = ((p.x + p.y) * 0.5, p.z * 0.5)
+                if study and band == 0:
+                    l[uv_r].uv = (p.x * 0.42, p.y * 0.42)
+                elif study:
+                    u = math.atan2(p.y, p.x) / math.tau
+                    l[uv_r].uv = ((u + round((k + 0.5) / segs_r - u)) * 3, p.z * 0.42)
+                else:
+                    l[uv_r].uv = ((p.x + p.y) * 0.5, p.z * 0.5)
+    if study:
+        # Above the raised lawn (0.165 m) even at the smaller instance scale.
+        soil = bm_r.faces.new([bm_r.verts.new((p.co.x, p.co.y, 0.215)) for p in v_ti])
+        soil.material_index = 1
+        for loop in soil.loops:
+            loop[uv_r].uv = (loop.vert.co.x * 0.45, loop.vert.co.y * 0.45)
     mesh_ring = bpy.data.meshes.new("tree_ring")
     bm_r.to_mesh(mesh_ring)
     bm_r.free()
     obj_ring = bpy.data.objects.new("ginkgo/tree_ring", mesh_ring)
     obj_ring.data.materials.append(mat_stone)
+    if study:
+        obj_ring.data.materials.append(make_scalar_mat("ginkgo_soil", (0.135, 0.078, 0.038), rough=0.98))
     obj_ring.parent = root
     scene.collection.objects.link(obj_ring)
 
@@ -476,10 +591,11 @@ def main():
     parser.add_argument("--pbr", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--preview", default=None)
+    parser.add_argument("--study", action="store_true")
     args = parser.parse_args(argv)
 
-    render_ginkgo_frond_texture(args.frond)
-    build_ginkgo_tree(args.frond, args.pbr, args.out, args.preview)
+    render_ginkgo_frond_texture(args.frond, study=args.study)
+    build_ginkgo_tree(args.frond, args.pbr, args.out, args.preview, study=args.study)
     kb = os.path.getsize(args.out) / 1024.0
     fkb = os.path.getsize(args.frond) / 1024.0
     print(f"[BLENDER GINKGO OK] ginkgo_tree.glb={kb:.1f} KB, ginkgo_frond.png={fkb:.1f} KB")

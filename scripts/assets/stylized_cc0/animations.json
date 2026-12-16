@@ -1,0 +1,80 @@
+{
+  "origin": "https://raw.githubusercontent.com/Mesh2Motion/mesh2motion-app/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/",
+  "files": {
+    "bow.glb": {
+      "sourceSha256": "311e5421b721b62b8b7859919d8fa16987bf5354f2515f950b8597d8b35cf50d",
+      "sha256": "6ccb61013895e74506b65e07f83aa244b16b1489eb76666649ca898ad3a88ec6",
+      "bytes": 61728
+    },
+    "greeting.glb": {
+      "sourceSha256": "abf286fad0374970d78e72f1d0d8ce190d4b6d976adf58d8bbd6072d873b88bf",
+      "sha256": "65ce25be0f5b67827eb553b1568a824cbf7a149b89a129c0e8a9e0b72da7ce4e",
+      "bytes": 83744
+    },
+    "help-one-arm.glb": {
+      "sourceSha256": "c813d6cf211f71426e90fd90080a8aa3f9836c39161362fff4a7928eee4c0ab1",
+      "sha256": "3f66e89f45e484dd9ead6fae725b88858f95c309179496b80b651a2a976105f2",
+      "bytes": 73440
+    },
+    "idle-a.glb": {
+      "sourceSha256": "87b14d162867d6448bdf4f3e854e7fbd2901bcabafcc45aa06b64590c88eec15",
+      "sha256": "a176bbaa277c289c2c779599a81d4398b72e7bce8f2d62f2b53d8727778fda9e",
+      "bytes": 63232
+    },
+    "idle-listening.glb": {
+      "sourceSha256": "baf99e376c145322be3a4132603df41c9a125ec603df9f116beaca0011d20f81",
+      "sha256": "b551d8a678962ad69d2cd28f25c5498703329d649a6ff97bbe1e1ee17ff839b5",
+      "bytes": 61292
+    },
+    "idle-subtle.glb": {
+      "sourceSha256": "847e7940489504963800a04c5c25fdf29532b5f92064154c8a8cc87c74bdea30",
+      "sha256": "28a4902f1e884fc73231c481de64e5c5b4045ab355658c762974a3420df3964d",
+      "bytes": 61116
+    },
+    "idle-talking.glb": {
+      "sourceSha256": "d955f598b772c2de5832ed33178d7106e7f15251db1a0ca425626325fe6492c9",
+      "sha256": "611487d99d66ed8b2d884e1358fed92dfb352986ff4ff8e633b00b94d38718c7",
+      "bytes": 73988
+    },
+    "idle-torch.glb": {
+      "sourceSha256": "2aa21f331d9186d2b5969122083c16d13f30902adaa154a13e08ccd64da6ef97",
+      "sha256": "cef0c5c00c2cccd98805e5741371d8fe85fdbde4036831ef3bd3d8f3e0dcf731",
+      "bytes": 61696
+    },
+    "jog.glb": {
+      "sourceSha256": "8262507f43549549daedc4c660ee68d0aec56748140d4e81fd82b2315d37c70b",
+      "sha256": "aaa675070685e484909ff4d29cc41f2e6eeb23096bae38b0d311753e99ac15c0",
+      "bytes": 60532
+    },
+    "jumping-jacks.glb": {
+      "sourceSha256": "6f33651902b227f2950bbb73703c4a7333c2fcd9b055a2eb92e12b7b0b0c8d81",
+      "sha256": "ae9a8bceebb0bfab1ae5be5bac097eccab51c7da5367bebb1207cc6aa4c02b10",
+      "bytes": 61392
+    },
+    "run-female.glb": {
+      "sourceSha256": "24f4fbe93f6be857e77a517b3d2c1bc5f5c21b2c7dc11099658e2b4590c8752f",
+      "sha256": "60620a7bfb6561114d814e5cc67e776002352e61cb03339310e40be029d8b4d6",
+      "bytes": 59104
+    },
+    "sitting-idle.glb": {
+      "sourceSha256": "f727f07d89165bba6baf07eaf93ddb0e68606845c20feaa239f9dac08aa2dc6e",
+      "sha256": "7c509c1096c7e2fc2f31a083300c505239e643fdc4d14c8f601be5bb4ba5abba",
+      "bytes": 59720
+    },
+    "walk-female.glb": {
+      "sourceSha256": "af85db7f3cc5889c9b035d18283e5454479f2bcde3501b10b4c11832cba3250e",
+      "sha256": "491b4d0e722dd15a176501aad3b8fed7eed88201b19c59002a4f03e1e8121d22",
+      "bytes": 69732
+    },
+    "walk-formal.glb": {
+      "sourceSha256": "ce6aafaf7fe2014f162054c80aa0fb0734a4e48ca833b1a8f63323297458aa81",
+      "sha256": "c05d5bf20a74929ac979d27d67ba928ebde85fa672d545ebc0ff62718ebd4548",
+      "bytes": 63608
+    },
+    "walk-relaxed.glb": {
+      "sourceSha256": "3c4faf439c45d808865ecf62c0f6c273b1899d70a37d3df3752e51fb92040b40",
+      "sha256": "521c473b4ed09de4de59b778f7a07fc9db39616823292ca91c442462fd1e1850",
+      "bytes": 63580
+    }
+  }
+}

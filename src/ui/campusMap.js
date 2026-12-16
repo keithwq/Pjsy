@@ -1,19 +1,10 @@
 import {
   CAMPUS_BOUNDS,
   CAMPUS_SPACES,
-  EBIKE_PARKING_SLOTS,
   getSpaceAt,
-  isSouthGateOpen,
 } from '../world/campusRegistry.js';
 
-/**
- * Interactive Dual-Era Real-Time Campus Floorplan Map (Mini-Map + Full-View Interactive Map)
- * - Pure Canvas 2D vector rendering (0 extra textures, throttled ~12Hz for office iGPUs)
- * - 1:1 coordinate projection from campusRegistry.js
- * - Shows live students (cyan), teachers (gold), parents (orange), parked e-bikes, gate status, and player cone
- * - Click any space to fly in (Orbit) or Walk/Teleport (Controlled Actor); click any dot to inspect/takeover!
- */
-
+// Both maps use the same static public floor plan and hit testing.
 const WORLD_W = CAMPUS_BOUNDS.xMax - CAMPUS_BOUNDS.xMin;
 const WORLD_H = CAMPUS_BOUNDS.zMax - CAMPUS_BOUNDS.zMin;
 
@@ -22,22 +13,20 @@ export function createCampusMap({
   fullCanvas,
   miniWrap,
   fullDialog,
-  statsEl,
+  captionEl,
+  placeSelect,
+  isControlling,
   spaceChoiceEl,
   onFlyToSpace,
   onWalkToSpace,
   onTeleportToSpace,
-  onPickActor,
   onMiniVisibilityChange,
 }) {
   let era = 'modern';
   let isMiniCollapsed = window.innerWidth <= 820;
-  let lastDrawTime = 0;
-  let cachedActors = [];
-  let cachedEbikeCount = 0;
-  let cachedPlayerPos = { x: 0, z: 20 };
-  let cachedPlayerYaw = 0;
-  let hasControlledActor = false;
+  const directionLabels = document.querySelectorAll('[data-map-direction]');
+  const directions = ['南', '东南', '东', '东北', '北', '西北', '西', '西南'];
+  let heading = -1;
   let pendingSpace = null;
 
   function setMiniOpen(open) {
@@ -154,7 +143,7 @@ export function createCampusMap({
 
     // Draw all spaces of the current era (with anti-overlap guard on compact minimap)
     const spaces = CAMPUS_SPACES[era] || CAMPUS_SPACES.modern;
-    const placedLabels = [];
+    const labels = [];
     const miniPriority = new Set([
       'mod_dacheng_inside', 'mod_sports_field', 'mod_east_courts', 'mod_changyuan_inside',
       'mod_north_plaza', 'mod_north_teaching', 'mod_south_gate',
@@ -172,31 +161,11 @@ export function createCampusMap({
         if (showLabel) {
           const cx = (a.x + b.x) * 0.5;
           const cy = (a.y + b.y) * 0.5;
-          if (!isFull) {
-            if (!miniPriority.has(sp.id)) return;
-            const collides = placedLabels.some(
-              (p) => Math.abs(p.x - cx) < 52 && Math.abs(p.y - cy) < 16
-            );
-            if (collides) return;
-          }
-          placedLabels.push({ x: cx, y: cy });
-          ctx.fillStyle = sp.indoor ? '#f8ecd0' : 'rgba(232, 236, 240, 0.82)';
-          ctx.font = `${isFull ? '600 11px' : '500 8.5px'} "PingFang SC", "Microsoft YaHei", sans-serif`;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          const boxH = b.y - a.y;
-          if (isFull && sp.indoor && boxH >= 24) {
-            ctx.fillText(sp.shortName, cx, cy - 5);
-            ctx.fillStyle = 'rgba(246, 212, 122, 0.9)';
-            ctx.font = '500 8.5px "PingFang SC", "Microsoft YaHei", sans-serif';
-            ctx.fillText('可进入', cx, cy + 7);
-          } else {
-            ctx.fillText(sp.shortName, cx, cy);
-          }
+          if (isFull || miniPriority.has(sp.id)) labels.push({ sp, cx, cy });
         }
       };
       drawRect(sp.rect, true);
-      if (sp.extraRect) drawRect(sp.extraRect, isFull);
+      if (sp.extraRect) drawRect(sp.extraRect, false);
     }
 
     // Half-moon Panchi pond highlight
@@ -260,6 +229,25 @@ export function createCampusMap({
       ctx.stroke();
     }
 
+    // Draw the names last. Small or crowded rooms remain selectable in the list.
+    ctx.font = `600 ${isFull ? 12 : 9}px "Microsoft YaHei", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(14,20,28,.9)';
+    const placed = [];
+    labels.sort((a, b) => Number(b.sp.indoor) - Number(a.sp.indoor));
+    for (const { sp, cx, cy } of labels) {
+      const caption = sp.shortName;
+      const half = ctx.measureText(caption).width / 2 + 3;
+      if (placed.some((p) => Math.abs(p.cx - cx) < p.half + half && Math.abs(p.cy - cy) < (isFull ? 17 : 13))) continue;
+      placed.push({ cx, cy, half });
+      ctx.fillStyle = sp.indoor ? '#f8ecd0' : '#e1e9ee';
+      ctx.strokeText(caption, cx, cy);
+      ctx.fillText(caption, cx, cy);
+    }
+
     // Compass N tag
     ctx.fillStyle = 'rgba(224, 184, 92, 0.78)';
     ctx.font = `bold ${isFull ? 12 : 10}px sans-serif`;
@@ -275,99 +263,7 @@ export function createCampusMap({
     const ctx = canvas.getContext('2d');
     const W = canvas.width;
     const H = canvas.height;
-    const pad = isFull ? 24 : 10;
-
-    // Blit pre-rendered static floorplan in 1 GPU-accelerated drawImage call (cuts 90% of 2D canvas CPU work!)
     ctx.drawImage(getStaticFloorplanCanvas(W, H, isFull), 0, 0);
-
-    const toPt = (x, z) => worldToCanvas(x, z, W, H, pad);
-
-    // Modern z=48 Flanking Main Gateways ([-10.2..-4.8] & [4.8..10.2]) & East Gate ([20.5..27.5])
-    if (era === 'modern') {
-      const gateColor = isSouthGateOpen() ? '#34d399' : '#f87171';
-      ctx.strokeStyle = gateColor;
-      ctx.lineWidth = isFull ? 4 : 2.5;
-      for (const [gx0, gx1] of [[-10.2, -4.8], [4.8, 10.2]]) {
-        const gL = toPt(gx0, 48.0);
-        const gR = toPt(gx1, 48.0);
-        ctx.beginPath();
-        ctx.moveTo(gL.x, gL.y);
-        ctx.lineTo(gR.x, gR.y);
-        ctx.stroke();
-      }
-
-      // Grand Double-Leaf Iron Gate 大铁门 [33.8..42.6] & Side Pedestrian Wicket Gate 便门 [43.5..46.0]
-      const egL = toPt(33.8, 48.0);
-      const egR = toPt(42.6, 48.0);
-      ctx.strokeStyle = gateColor;
-      ctx.beginPath();
-      ctx.moveTo(egL.x, egL.y);
-      ctx.lineTo(egR.x, egR.y);
-      ctx.stroke();
-
-      const wkL = toPt(43.6, 48.0);
-      const wkR = toPt(46.6, 48.0);
-      ctx.strokeStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(wkL.x, wkL.y);
-      ctx.lineTo(wkR.x, wkR.y);
-      ctx.stroke();
-
-      // Parked E-Bikes (orange squares) along Ganjiang East Road
-      if (cachedEbikeCount > 0) {
-        ctx.fillStyle = '#f59e0b';
-        const cnt = Math.min(cachedEbikeCount, EBIKE_PARKING_SLOTS.length);
-        for (let i = 0; i < cnt; i++) {
-          const [ex, ez] = EBIKE_PARKING_SLOTS[i];
-          const p = toPt(ex, ez);
-          const sz = isFull ? 5 : 3;
-          ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
-        }
-      }
-    }
-
-    // Live Actor Heat Dots
-    for (const a of cachedActors) {
-      const p = toPt(a.rig.root.position.x, a.rig.root.position.z);
-      const r = a.controlledByPlayer ? (isFull ? 6.5 : 4.2) : (isFull ? 4.2 : 2.6);
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
-      if (a.controlledByPlayer) {
-        ctx.fillStyle = '#ffffff';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.fill();
-        ctx.stroke();
-      } else if (a.role === 'teacher') {
-        ctx.fillStyle = '#f5c542';
-        ctx.fill();
-      } else if (a.role === 'parent' || a.role === 'guard') {
-        ctx.fillStyle = '#fb923c';
-        ctx.fill();
-      } else {
-        ctx.fillStyle = '#4de0d2';
-        ctx.fill();
-      }
-    }
-
-    // Player / Camera Position & Direction Cone
-    if (cachedPlayerPos) {
-      const pp = toPt(cachedPlayerPos.x, cachedPlayerPos.z);
-      ctx.save();
-      ctx.translate(pp.x, pp.y);
-      ctx.rotate(-cachedPlayerYaw + Math.PI / 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.arc(0, 0, isFull ? 22 : 14, -0.45, 0.45);
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, isFull ? 4.5 : 3.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
   }
 
   function handleCanvasClick(canvas, e, isFull) {
@@ -376,35 +272,44 @@ export function createCampusMap({
     const cy = ((e.clientY - rect.top) / rect.height) * canvas.height;
     const pad = isFull ? 24 : 10;
 
-    // 1. Check clicked actor dot first (in full map)
-    if (isFull && onPickActor) {
-      for (const a of cachedActors) {
-        if (a.role !== 'student' && a.role !== 'teacher') continue;
-        const p = worldToCanvas(a.rig.root.position.x, a.rig.root.position.z, canvas.width, canvas.height, pad);
-        if (Math.hypot(p.x - cx, p.y - cy) <= 10) {
-          onPickActor(a);
-          if (fullDialog?.open) fullDialog.close();
-          return;
-        }
-      }
-    }
-
-    // 2. Check clicked campus space polygon (indoor-first priority via getSpaceAt!)
     const wpt = canvasToWorld(cx, cy, canvas.width, canvas.height, pad);
-    const hitSpace = getSpaceAt(wpt.x, wpt.z, era);
+    selectSpace(getSpaceAt(wpt.x, wpt.z, era));
+  }
 
-    if (!hitSpace) return;
+  function clearChoice() {
+    pendingSpace = null;
+    if (spaceChoiceEl) spaceChoiceEl.hidden = true;
+    if (placeSelect) placeSelect.value = '';
+  }
 
-    if (hasControlledActor && spaceChoiceEl) {
-      pendingSpace = hitSpace;
+  function openFull() {
+    if (!fullDialog || fullDialog.open) return;
+    clearChoice();
+    fullDialog.showModal();
+    drawMap(fullCanvas, true);
+  }
+
+  function selectSpace(space) {
+    if (!space) return;
+    if (isControlling() && spaceChoiceEl) {
+      openFull();
+      pendingSpace = space;
+      if (placeSelect) placeSelect.value = space.id;
       const title = spaceChoiceEl.querySelector('[data-choice-title]');
-      if (title) title.textContent = `前往：${hitSpace.name}`;
+      if (title) title.textContent = `前往 ${space.shortName}`;
       spaceChoiceEl.hidden = false;
-    } else if (onFlyToSpace) {
-      onFlyToSpace(hitSpace);
-      if (isFull && fullDialog?.open) fullDialog.close();
+    } else {
+      onFlyToSpace(space);
+      if (fullDialog?.open) fullDialog.close();
     }
   }
+
+  fullDialog?.addEventListener('close', clearChoice);
+  placeSelect?.addEventListener('change', () => {
+    const space = CAMPUS_SPACES[era].find((s) => s.id === placeSelect.value);
+    if (space) selectSpace(space);
+    else clearChoice();
+  });
 
   if (miniCanvas) {
     miniCanvas.addEventListener('click', (e) => handleCanvasClick(miniCanvas, e, false));
@@ -413,58 +318,30 @@ export function createCampusMap({
     fullCanvas.addEventListener('click', (e) => handleCanvasClick(fullCanvas, e, true));
   }
 
-  if (spaceChoiceEl) {
-    spaceChoiceEl.querySelector('[data-choice-walk]')?.addEventListener('click', () => {
-      if (pendingSpace && onWalkToSpace) onWalkToSpace(pendingSpace);
-      spaceChoiceEl.hidden = true;
+  for (const [action, go] of [['walk', onWalkToSpace], ['tp', onTeleportToSpace]]) {
+    spaceChoiceEl?.querySelector(`[data-choice-${action}]`)?.addEventListener('click', () => {
+      if (pendingSpace && isControlling()) go(pendingSpace);
+      clearChoice();
       if (fullDialog?.open) fullDialog.close();
     });
-    spaceChoiceEl.querySelector('[data-choice-tp]')?.addEventListener('click', () => {
-      if (pendingSpace && onTeleportToSpace) onTeleportToSpace(pendingSpace);
-      spaceChoiceEl.hidden = true;
-      if (fullDialog?.open) fullDialog.close();
-    });
-    spaceChoiceEl.querySelector('[data-choice-cancel]')?.addEventListener('click', () => {
-      spaceChoiceEl.hidden = true;
-    });
+  }
+  spaceChoiceEl?.querySelector('[data-choice-cancel]')?.addEventListener('click', clearChoice);
+
+  function setEra(nextEra) {
+    era = nextEra;
+    clearChoice();
+    const label = era === 'modern' ? '平江校园' : '长洲县学';
+    if (captionEl) captionEl.textContent = `${label} · 情景模拟，点击地图或选择地点`;
+    placeSelect?.replaceChildren(new Option('选择地点…', ''), ...CAMPUS_SPACES[era].map(
+      (space) => new Option(space.shortName, space.id)
+    ));
+    if (!isMiniCollapsed) drawMap(miniCanvas, false);
+    if (fullDialog?.open) drawMap(fullCanvas, true);
   }
 
-  function updateStatsText() {
-    if (!statsEl) return;
-    let indoor = 0;
-    let sports = 0;
-    let outsideGate = 0;
-    for (const a of cachedActors) {
-      const { x, z } = a.rig.root.position;
-      if (era === 'modern' && z > 48.0) outsideGate += 1;
-      else if (era === 'modern' && x >= -75 && x <= -24 && z >= -81 && z <= 12.5) sports += 1;
-      else if (
-        (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
-        (era === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
-        (era === 'modern' && x >= -45.0 && x <= -21.0 && z <= 44.5 && z >= 34.6) ||
-        (era === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
-        (era === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
-      ) {
-        indoor += 1;
-      }
-    }
-    if (era === 'modern') {
-      const gateStr = isSouthGateOpen() ? '南门已开' : '南门关闭';
-      statsEl.textContent = `${gateStr} · 室内 ${indoor} 人 · 西侧操场 ${sports} 人 · 门外 ${outsideGate} 人 / ${cachedEbikeCount} 辆电动车`;
-    } else {
-      statsEl.textContent = `室内讲学/廊庑 ${indoor} 人 · 庭院射圃与街道 ${Math.max(0, cachedActors.length - indoor)} 人`;
-    }
-  }
-
-  if (!isMiniCollapsed && miniCanvas) {
-    drawMap(miniCanvas, false);
-  }
-
+  setEra(era);
   return {
-    setEra(nextEra) {
-      era = nextEra;
-      lastDrawTime = 0;
-    },
+    setEra,
     isMiniOpen() {
       return !isMiniCollapsed;
     },
@@ -477,32 +354,12 @@ export function createCampusMap({
     toggleMini() {
       return setMiniOpen(isMiniCollapsed);
     },
-    openFull() {
-      if (fullDialog && !fullDialog.open) {
-        if (spaceChoiceEl) spaceChoiceEl.hidden = true;
-        fullDialog.showModal();
-        drawMap(fullCanvas, true);
-        updateStatsText();
-      }
-    },
-    update(nowMs, { actors, ebikeCount, playerPos, playerYaw, controlled }) {
-      cachedActors = actors || [];
-      cachedEbikeCount = ebikeCount || 0;
-      cachedPlayerPos = playerPos;
-      cachedPlayerYaw = playerYaw;
-      hasControlledActor = !!controlled;
-
-      // Throttle canvas redraw to ~12 Hz (ultra-lightweight on office iGPUs!)
-      if (nowMs - lastDrawTime < 85) return;
-      lastDrawTime = nowMs;
-
-      if (!isMiniCollapsed && miniCanvas) {
-        drawMap(miniCanvas, false);
-      }
-      if (fullDialog?.open && fullCanvas) {
-        drawMap(fullCanvas, true);
-        updateStatsText();
-      }
+    openFull,
+    updateDirection(yaw) {
+      const next = (Math.round(yaw * 4 / Math.PI) + 8) % 8;
+      if (next === heading || !Number.isFinite(next)) return;
+      heading = next;
+      for (const label of directionLabels) label.textContent = '面向' + directions[next];
     },
   };
 }

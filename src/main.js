@@ -1,43 +1,188 @@
+import { createGiftRoute, createStoryScene } from './scene/giftRoute.js';
+import { caption, fact, gateLines, sceneNote } from './content/facts.js';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 
-import { QUALITY_PRESETS, detectDefaultQuality, detectHardwareProfile, scheduleBackgroundTask } from './scene/quality.js';
-import { setGlobalAnisotropy, setMaterialDetailQuality } from './materials/pbrMaterials.js';
+import { QUALITY_PRESETS, detectDefaultQuality, detectHardwareProfile, assetUrl, loadWithRetry } from './scene/quality.js';
+import { setGlobalAnisotropy, setMaterialDetailQuality, enhanceModelMaterials } from './materials/pbrMaterials.js';
 import { createEnvironment } from './scene/environment.js';
 import { createGroundSystem } from './scene/ground.js';
 import { buildCampus } from './scene/campusBuilder.js';
 import { createAtmosphereSystem } from './scene/atmosphere.js';
 import { createNavigation } from './scene/navigation.js';
-import { createDigitalTwinEngine } from './sim/digitalTwinEngine.js';
-import { createRealWorldSync } from './sim/realWorldSync.js';
-import { getWalkableMeshes, INTERACTIVE_SEATS, PODIUMS, isPositionIndoor } from './world/campusRegistry.js';
+import { createDigitalTwinEngine, DAILY_SCENES, formatSimTime } from './sim/digitalTwinEngine.js';
+import { OPENING_SCENE, SCENE_TIMES, sceneWeather } from './sim/realWorldSync.js';
+import { CAMPUS_SPACES, getWalkableMeshes, INTERACTIVE_SEATS, PODIUMS, keepCameraOutside, isPositionIndoor } from './world/campusRegistry.js';
 import { createCampusMap } from './ui/campusMap.js';
-import { initHud } from './ui/hud.js';
+import { initHud, plain, findOpenPopover } from './ui/hud.js';
 
-if (import.meta.env.PROD && typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
+if (import.meta.env.PROD && typeof navigator !== 'undefined') {
+  try {
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker?.register?.(`${import.meta.env.BASE_URL}sw.js`)?.catch?.(() => {});
+    }
+  } catch {
+    // Restricted storage contexts may deny ServiceWorker access.
+  }
+}
+
+function populateStaticArchive(era = 'modern') {
+  const root = document.getElementById('archive-content');
+  if (!root || root.childElementCount > 0) return;
+  const lead = document.createElement('p');
+  lead.className = 'dialog-lead';
+  lead.textContent = '家长作品 · ' + (sceneNote[era] || sceneNote.modern) + ' 展开条目可查出处。';
+  root.replaceChildren(lead);
+  const groups = [
+    ['校园里的故事', 'pinning', 'guide', 'motto', 'badge'],
+    ['县学与今天的校址', 'move', 'works', 'lecture', 'origin'],
+    ['小学堂与学校今名', 'west', 'east', 'name'],
+    ['大成殿与展馆', 'hall', 'exhibit'],
+  ];
+  for (const [heading, ...ids] of groups) {
+    const section = document.createElement('section');
+    section.className = 'dialog-card';
+    const title = document.createElement('h2');
+    title.textContent = heading;
+    section.append(title);
+    for (const id of ids) {
+      const item = fact(id);
+      const details = document.createElement('details');
+      details.dataset.fact = id;
+      const summary = document.createElement('summary');
+      summary.textContent = caption(id);
+      const note = document.createElement('p');
+      note.textContent = item.scope;
+      details.append(summary, note);
+      if (item.source) {
+        const cite = document.createElement('small');
+        cite.textContent = [item.source.title, item.source.page, item.source.section].filter(Boolean).join(' · ');
+        details.append(cite);
+      }
+      section.append(details);
+    }
+    root.append(section);
+  }
+}
+
+function openStaticArchiveDialog() {
+  populateStaticArchive('modern');
+  const about = document.getElementById('about-dialog');
+  if (!about) return;
+  const tabBtns = about.querySelectorAll('[role="tab"]');
+  tabBtns.forEach((btn) => {
+    if (btn.dataset.fallbackWired) return;
+    btn.dataset.fallbackWired = '1';
+    btn.addEventListener('click', () => {
+      const targetId = btn.id;
+      tabBtns.forEach((t) => {
+        const selected = t === btn;
+        t.setAttribute('aria-selected', String(selected));
+        t.tabIndex = selected ? 0 : -1;
+      });
+      about.querySelectorAll('[role="tabpanel"]').forEach((panel) => {
+        panel.hidden = panel.getAttribute('aria-labelledby') !== targetId;
+      });
+    });
+  });
+  if (!about.open) {
+    if (typeof about.showModal === 'function') about.showModal();
+    else about.setAttribute('open', '');
+  }
 }
 
 async function bootstrap() {
   const canvas = document.getElementById('viewport');
   const loadingScreen = document.getElementById('loading-screen');
+  const loadingCard = document.getElementById('loading-card');
   const loadingBar = document.getElementById('loading-progress-bar');
   const loadingText = document.getElementById('loading-status');
+  const loadingActions = document.getElementById('loading-actions');
+  const loadingRetryBtn = document.getElementById('loading-retry-btn');
+  const loadingArchiveBtn = document.getElementById('loading-archive-btn');
+  const loadingStaticHelp = document.getElementById('loading-static-help');
+
+  let retryResolver = null;
+  let retryLocked = false;
+  loadingArchiveBtn?.addEventListener('click', () => {
+    if (loadingStaticHelp) loadingStaticHelp.open = true;
+    openStaticArchiveDialog();
+  });
+  loadingRetryBtn?.addEventListener('click', () => {
+    if (!retryResolver || retryLocked) return;
+    retryLocked = true;
+    loadingRetryBtn.disabled = true;
+    loadingRetryBtn.textContent = '正在重试…';
+    const done = retryResolver;
+    retryResolver = null;
+    done();
+  });
+
+  function showLoadingFallback({ message, urgent = false, canRetry = false, expandHelp = !canRetry } = {}) {
+    if (loadingText && message) loadingText.textContent = message;
+    if (loadingScreen) {
+      loadingScreen.setAttribute('role', urgent ? 'alert' : 'status');
+      loadingScreen.setAttribute('aria-live', urgent ? 'assertive' : 'polite');
+      loadingScreen.classList.remove('is-hidden');
+    }
+    if (loadingActions) loadingActions.hidden = false;
+    if (loadingRetryBtn) {
+      loadingRetryBtn.hidden = !canRetry;
+      loadingRetryBtn.disabled = false;
+      loadingRetryBtn.textContent = '重试加载';
+    }
+    if (loadingStaticHelp && expandHelp) loadingStaticHelp.open = true;
+    retryLocked = false;
+    const target = (canRetry && loadingRetryBtn) ? loadingRetryBtn : (loadingArchiveBtn || loadingCard);
+    try { target?.focus?.(); } catch {}
+  }
+
+  function hideLoadingOverlay() {
+    if (loadingActions) loadingActions.hidden = true;
+    if (loadingScreen) {
+      loadingScreen.setAttribute('role', 'status');
+      loadingScreen.setAttribute('aria-live', 'polite');
+      loadingScreen.classList.add('is-hidden');
+    }
+  }
+
+  function waitForUserRetry(message) {
+    return new Promise((resolve) => {
+      retryResolver = resolve;
+      showLoadingFallback({ message, urgent: true, canRetry: true, expandHelp: true });
+    });
+  }
 
   const hwProfile = detectHardwareProfile();
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: hwProfile.antialias,
-    powerPreference: hwProfile.powerPreference,
-    stencil: false,
-    alpha: false,
-  });
+  let renderer = null;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: hwProfile.antialias,
+      powerPreference: hwProfile.powerPreference,
+      stencil: false,
+      alpha: false,
+    });
+    if (!renderer?.getContext?.()) throw new Error('WebGL context unavailable');
+  } catch (err) {
+    console.warn('WebGL initialization unavailable:', err);
+    if (loadingBar) loadingBar.style.width = '0%';
+    showLoadingFallback({
+      message: '当前设备或浏览器未开启 WebGL 三维渲染，可展开下方古今静态预览与校史档案，或换用系统浏览器访问。',
+      urgent: true,
+      canRetry: false,
+      expandHelp: true,
+    });
+    return;
+  }
   const autoTier = detectDefaultQuality(renderer);
   let activeQualityTier = autoTier;
   let activePreset = QUALITY_PRESETS[activeQualityTier];
   let userLockedQuality = false;
 
-  // Defer heavy normal/ORM PBR maps & HDRI until AFTER Hero GLBs render first frame (cuts startup bandwidth by ~1.1 MB!)
-  let heavyStartupDeferred = true;
+  // Automatic balanced mode keeps the story's sky and materials on handoff.
+  // Changing both in the first free-roam frame causes a synchronous shader stall.
   setGlobalAnisotropy(activePreset.maxAnisotropy);
   setMaterialDetailQuality({
     useDetailMaps: false,
@@ -58,39 +203,61 @@ async function bootstrap() {
   // LAZY BLOOM: Office iGPU baseline skips EffectComposer & Bloom FBO completely unless user chooses 'high'!
   let composer = null;
   let bloomPass = null;
+  let bloomPromise = null;
+  function disposeBloomComposer() {
+    if (!composer && !bloomPass && !bloomPromise) return;
+    bloomPass?.dispose?.();
+    composer?.renderTarget1?.dispose?.();
+    composer?.renderTarget2?.dispose?.();
+    composer?.dispose?.();
+    composer = null;
+    bloomPass = null;
+    bloomPromise = null;
+  }
   async function ensureBloomComposer() {
     if (composer) return;
-    const [
-      { EffectComposer },
-      { RenderPass },
-      { UnrealBloomPass },
-      { OutputPass },
-    ] = await Promise.all([
-      import('three/examples/jsm/postprocessing/EffectComposer.js'),
-      import('three/examples/jsm/postprocessing/RenderPass.js'),
-      import('three/examples/jsm/postprocessing/UnrealBloomPass.js'),
-      import('three/examples/jsm/postprocessing/OutputPass.js'),
-    ]);
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.16, 0.42, 0.90);
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-    composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activePreset.maxDpr));
-    composer.setSize(window.innerWidth, window.innerHeight);
+    if (!bloomPromise) {
+      bloomPromise = Promise.all([
+        import('three/examples/jsm/postprocessing/EffectComposer.js'),
+        import('three/examples/jsm/postprocessing/RenderPass.js'),
+        import('three/examples/jsm/postprocessing/UnrealBloomPass.js'),
+        import('three/examples/jsm/postprocessing/OutputPass.js'),
+      ]).then(([
+        { EffectComposer },
+        { RenderPass },
+        { UnrealBloomPass },
+        { OutputPass },
+      ]) => {
+        if (!activePreset.useBloom) return;
+        composer = new EffectComposer(renderer);
+        composer.addPass(new RenderPass(scene, camera));
+        bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.16, 0.42, 0.90);
+        composer.addPass(bloomPass);
+        composer.addPass(new OutputPass());
+        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, activePreset.maxDpr));
+        composer.setSize(window.innerWidth, window.innerHeight);
+      }).finally(() => {
+        bloomPromise = null;
+      });
+    }
+    return bloomPromise;
   }
 
   let currentEra = 'modern';
+  let requestedEra = currentEra;
+  let eraRequest = 0;
+  const otherEra = () => requestedEra === 'modern' ? 'ancient' : 'modern';
   const env = createEnvironment(scene, renderer, { ...activePreset, deferHdri: true });
   const ground = createGroundSystem(scene);
   const atmosphere = createAtmosphereSystem(scene);
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = motionPreference.matches;
 
-  // 24h Spatio-Temporal Digital Twin Kernel (boots at 16:50, 1x speed -> 17:00 dismissal arrives naturally!)
-  const twin = createDigitalTwinEngine({ initialMinutes: 16 * 60 + 50, initialSpeed: 1 });
-  const realWorldSync = createRealWorldSync();
-  let currentWeather = realWorldSync.getState();
+  // Keep the opening light fixed until the visitor starts the scene clock.
+  const twin = createDigitalTwinEngine({ initialMinutes: OPENING_SCENE.minutes, initialSpeed: 0 });
+  let currentWeather = sceneWeather();
 
-  // Lazy-split Secondary Subsystems (Soundscape, PredictionEngine, TourCruise) out of critical startup bundle!
+  // Load audio and tours outside the critical startup path.
   let realSound = null;
   let soundPromise = null;
   let soundMuted = false;
@@ -107,8 +274,18 @@ async function bootstrap() {
     return soundPromise;
   }
   const soundscape = {
-    unlock() { ensureSoundscape().then((s) => s.unlock()); },
-    playBell(type) { if (!soundMuted) ensureSoundscape().then((s) => s.playBell(type)); },
+    unlock() {
+      if (realSound) {
+        realSound.unlock();
+        return;
+      }
+      ensureSoundscape().then((s) => s.unlock()).catch(() => { soundPromise = null; });
+    },
+    playBell(type) {
+      // Never queue a cue behind import, user activation, mute or tab restoration.
+      if (!soundMuted && !soundSuspended) realSound?.playBell(type);
+    },
+    cancelBell() { realSound?.cancelBell(); },
     setCalisthenicsMusic(active, dist) { if (realSound) realSound.setCalisthenicsMusic(active, dist); },
     updateAmbience(opts) { if (realSound) realSound.updateAmbience(opts); },
     setMuted(m) {
@@ -119,61 +296,151 @@ async function bootstrap() {
     },
     toggleMute() { return this.setMuted(!soundMuted); },
     isMuted: () => (realSound ? realSound.isMuted() : soundMuted),
+    isRunning: () => (realSound ? realSound.isRunning() : false),
     setSuspended(susp) {
       soundSuspended = !!susp;
       if (realSound) realSound.setSuspended(soundSuspended);
     },
   };
 
-  let realPredEngine = null;
-  let predPromise = null;
-  function ensurePredictionEngine() {
-    if (realPredEngine) return Promise.resolve(realPredEngine);
-    if (!predPromise) {
-      predPromise = import('./sim/predictionEngine.js').then(({ createPredictionEngine }) => {
-        realPredEngine = createPredictionEngine();
-        return realPredEngine;
-      });
+  const UNLOCK_EVENTS = ['click', 'touchend', 'pointerdown', 'keydown'];
+  const removeAudioUnlockListeners = () => {
+    for (const evt of UNLOCK_EVENTS) window.removeEventListener(evt, unlockAudioUntilRunning);
+  };
+  const unlockAudioUntilRunning = (event) => {
+    if (event.target?.closest?.('#btn-more-open, #btn-about-open, #about-dialog, #btn-sound-toggle')) return;
+    soundscape.unlock();
+    if (soundscape.isRunning() || soundMuted) {
+      removeAudioUnlockListeners();
+      return;
     }
-    return predPromise;
+    setTimeout(() => {
+      if (soundscape.isRunning() || soundMuted) removeAudioUnlockListeners();
+    }, 250);
+  };
+  for (const evt of UNLOCK_EVENTS) {
+    window.addEventListener(evt, unlockAudioUntilRunning, { passive: true });
   }
 
-  const unlockAudioOnce = () => {
-    soundscape.unlock();
-    window.removeEventListener('pointerdown', unlockAudioOnce);
-    window.removeEventListener('keydown', unlockAudioOnce);
-  };
-  window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
-  window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+  loadingText.textContent = '正在铺开庭院、泮池与银杏…';
+  const storyLoader = new GLTFLoader();
+  storyLoader.setMeshoptDecoder(MeshoptDecoder);
+  let storyCastCache = null;
+  let storyCastInflight = null;
+  async function loadSingleStoryStudent(file) {
+    const name = file.replace(/\.glb$/, '');
+    const prefetched = typeof window !== 'undefined' ? window.__pjsyHeroBuffers?.[name] : null;
+    if (prefetched) delete window.__pjsyHeroBuffers[name];
+    const gltf = await loadWithRetry(async (signal) => {
+      if (prefetched) {
+        try {
+          const buf = await prefetched;
+          if (buf && buf.byteLength > 0) return await storyLoader.parseAsync(buf, '');
+        } catch {
+          // Fall through to direct fetch
+        }
+      }
+      const res = await fetch(assetUrl(`models/${file}`), { signal });
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading ${file}`);
+      const buf = await res.arrayBuffer();
+      if (!buf || buf.byteLength === 0) throw new Error(`Empty GLB buffer for ${file}`);
+      return storyLoader.parseAsync(buf, '');
+    });
+    const model = enhanceModelMaterials(gltf.scene, { isCharacter: true });
+    const actions = {};
+    for (const clipName of ['Idle', 'Walk', 'Wave']) {
+      const low = clipName.toLowerCase();
+      const clip = (gltf.animations || []).find((c) => c.name.toLowerCase() === low || c.name.toLowerCase().includes(low)) || gltf.animations?.[0];
+      if (clip) actions[clipName] = { getClip: () => clip };
+    }
+    return { role: 'student', rig: { model, actions } };
+  }
+  function prepareStoryCast() {
+    if (storyCastCache) return Promise.resolve(storyCastCache);
+    if (!storyCastInflight) {
+      storyCastInflight = Promise.allSettled([
+        loadSingleStoryStudent('char_modern_student_m.glb'),
+        loadSingleStoryStudent('char_modern_student_f.glb'),
+      ]).then((results) => {
+        const ok = results.filter((r) => r.status === 'fulfilled').map((r) => r.value);
+        if (ok.length === 0) throw new Error('Story student models unavailable');
+        storyCastCache = ok.length >= 2 ? [ok[0], ok[1]] : [ok[0], ok[0]];
+        return storyCastCache;
+      }).finally(() => {
+        storyCastInflight = null;
+      });
+    }
+    return storyCastInflight;
+  }
 
-  loadingText.textContent = '正在呈现百年校舍与泮池银杏景致…';
-  const campus = await buildCampus(
-    scene,
-    currentEra,
-    (ratio) => {
-      loadingBar.style.width = `${Math.round(12 + ratio * 84)}%`;
-    },
-    { onShadowDirty: () => env.requestShadowRefresh() }
-  );
+  let storyCastKickoff = prepareStoryCast().catch(() => null);
+  let campus = null;
+  while (!campus) {
+    try {
+      campus = await buildCampus(
+        scene,
+        currentEra,
+        (ratio) => {
+          loadingBar.style.width = `${Math.round(12 + (Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0) * 84)}%`;
+        },
+        { onShadowDirty: () => env.requestShadowRefresh() }
+      );
+    } catch (err) {
+      console.error('Initial campus load failed:', err);
+      await waitForUserRetry('首站场景加载未完成，请点「重试加载」，或先查看下方静态预览与校史档案。');
+      storyCastKickoff = prepareStoryCast().catch(() => null);
+    }
+  }
   campus.setTreeCanopyShadow(activePreset.treeCanopyShadow);
   campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
+  setTimeout(() => {
+    if (!soundMuted) ensureSoundscape().catch(() => {});
+  }, 200);
 
   // Non-blocking Actor System: lazy-imported AFTER first frame so ~107 KB of character/AI code
   // stays out of the critical JS bundle and streams smoothly right after hero campus renders!
   let realActorSys = null;
   let actorSysPromise = null;
+  const actorRoot = new THREE.Group();
+  scene.add(actorRoot);
+  const failedRosters = new Set();
+  let rosterRetry = null;
   let pendingActorBudget = [activePreset.maxActors, activePreset.npcFarThrottle, activePreset.lod1Distance, activePreset.disposeInactiveEra];
   let pendingActorWeather = currentWeather;
+  // The actor culler recomputes root.visible each frame from the quality budget.
+  // Apply the scene exclusions after any roster or budget refresh as well.
+  function syncActorScene(snap) {
+    if (!realActorSys) return;
+    if (snap.preDismissal) {
+      for (const actor of realActorSys.getActors('modern')) {
+        if (actor.role !== 'teacher' || actor.controlledByPlayer) continue;
+        actor.activityText = '放学前答疑';
+        actor.meta.subtitle = actor.activityText;
+      }
+    }
+    if (snap.eventId !== 'night_quiet') return;
+    for (const era of ['modern', 'ancient']) {
+      for (const a of realActorSys.getActors(era)) {
+        if (a.controlledByPlayer) continue;
+        const reading = a.priority < 4 && a.targetSeat && (era === 'ancient' || a.targetSeat.room === 'library');
+        if ((a.role === 'student' && !reading) ||
+            (a.role === 'teacher' && era === 'modern' && a.room !== 'library')) {
+          a.budgetVisible = false;
+          a.rig.root.visible = false;
+        }
+      }
+    }
+  }
+
   function ensureActorSystem() {
     if (realActorSys) return Promise.resolve(realActorSys);
     if (!actorSysPromise) {
       actorSysPromise = import('./sim/actorSystem.js').then(({ createActorSystem }) =>
-        createActorSystem(scene, currentEra, {
+        createActorSystem(actorRoot, currentEra, {
           deferInitialLoad: true,
           onEraReady(readyEra) {
+            syncActorScene(twin.getSnapshot());
             if (readyEra === currentEra) {
-              const snapNow = twin.getSnapshot();
-              realActorSys.applyScheduleEvent(snapNow, { instant: true, onlyEra: readyEra });
               env.requestShadowRefresh();
             }
           },
@@ -182,18 +449,62 @@ async function bootstrap() {
         realActorSys = sys;
         sys.setQualityBudget(...pendingActorBudget);
         if (pendingActorWeather) sys.setWeather(pendingActorWeather);
+        // Seed lastEventSnap before any lazy roster completes.
+        sys.applyScheduleEvent(twin.getSnapshot(), { instant: true });
         return sys;
+      }).catch(error => {
+        actorSysPromise = null;
+        throw error;
       });
     }
     return actorSysPromise;
   }
+  async function prepareRoster(era) {
+    const sys = await ensureActorSystem();
+    if (!failedRosters.has(era)) {
+      try {
+        await sys.ensureEraLoaded(era, true);
+        return null;
+      } catch (error) {
+        if (sys === realActorSys) failedRosters.add(era);
+        throw error;
+      }
+    }
+    // A failed roster retains its rejected loading promise. On explicit retry
+    // build a fresh group off-scene and preserve the playable one until commit.
+    if (!rosterRetry) {
+      rosterRetry = import('./sim/actorSystem.js').then(async ({ createActorSystem }) => {
+        const group = new THREE.Group();
+        const replacement = await createActorSystem(group, era, { deferInitialLoad: true });
+        await replacement.ensureEraLoaded(era, true);
+        return { group, replacement };
+      }).finally(() => { rosterRetry = null; });
+    }
+    return rosterRetry;
+  }
+
+  function replaceRoster({ group, replacement }) {
+    actorRoot.traverse(node => {
+      node.geometry?.dispose();
+      node.skeleton?.dispose();
+      if (node.isInstancedMesh) node.dispose();
+      if (node.material) {
+        for (const material of [node.material].flat()) material.dispose();
+      }
+    });
+    actorRoot.clear();
+    actorRoot.add(group);
+    failedRosters.clear();
+    actorSysPromise = null;
+    realActorSys = replacement;
+    replacement.setQualityBudget(...pendingActorBudget);
+    replacement.setWeather(pendingActorWeather);
+    replacement.applyScheduleEvent(twin.getSnapshot(), { instant: true });
+  }
+
   const actorSys = {
     get interactableMeshes() { return realActorSys ? realActorSys.interactableMeshes : []; },
-    startBackgroundLoad() { return ensureActorSystem().then((sys) => sys.startBackgroundLoad()); },
-    async setEra(era) {
-      if (realActorSys) return realActorSys.setEra(era);
-      return ensureActorSystem().then((sys) => sys.setEra(era));
-    },
+    startBackgroundLoad() { return prepareRoster(currentEra); },
     setQualityBudget(maxActors, farThrottle, lod1Distance, disposeInactive) {
       pendingActorBudget = [maxActors, farThrottle, lod1Distance, disposeInactive];
       if (realActorSys) realActorSys.setQualityBudget(maxActors, farThrottle, lod1Distance, disposeInactive);
@@ -204,9 +515,15 @@ async function bootstrap() {
     },
     applyScheduleEvent(snap, opts) { if (realActorSys) realActorSys.applyScheduleEvent(snap, opts); },
     getActors(era = currentEra) { return realActorSys ? realActorSys.getActors(era) : []; },
-    getRoster(era = currentEra) { return realActorSys ? realActorSys.getRoster(era) : []; },
-    takeoverActor(id) { return realActorSys ? realActorSys.takeoverActor(id) : null; },
-    releaseTakeover() { if (realActorSys) realActorSys.releaseTakeover(); },
+    takeoverActor(id) {
+      const actor = realActorSys?.takeoverActor(id);
+      syncActorScene(twin.getSnapshot());
+      return actor;
+    },
+    releaseTakeover() {
+      realActorSys?.releaseTakeover();
+      syncActorScene(twin.getSnapshot());
+    },
     triggerTeacherLecture(room, t) { if (realActorSys) realActorSys.triggerTeacherLecture(room, t); },
     update(dt, elapsed, cam) { if (realActorSys) realActorSys.update(dt, elapsed, cam); },
     getNearbyDialogueHints(pos) { return realActorSys ? realActorSys.getNearbyDialogueHints(pos) : []; },
@@ -220,12 +537,12 @@ async function bootstrap() {
   const nav = createNavigation(camera, canvas, scene, {
     getWallOccluders: (era) => [...campus.getWallOccluders(era), ...ground.getWallOccluders(era)],
     getActors: (era) => actorSys.getActors(era),
-    onSeatChange(seat) {
-      if (hud) hud.setSeated(seat);
+    onSeatChange(seat, state) {
+      hud?.setSeated(seat, state);
     },
     onPodiumChange(podium) {
       if (podium && hud) {
-        hud.showToast(`已登上${podium.label}，可点击「开讲授课」与学生互动！`);
+        hud.showToast(`已登上${plain(podium.label, '讲台')}，可点击「模拟授课」与学生互动！`);
       }
     },
     onModeChange(mode) {
@@ -240,87 +557,74 @@ async function bootstrap() {
 
   let activeEbikeCount = 0;
 
-  function computePredWithEngine(engine, targetMin = null) {
-    const snap = twin.getSnapshot();
-    const min = typeof targetMin === 'number' ? targetMin : snap.minutes;
-    const pred = engine.predict({
-      date: currentWeather.realDate || new Date(),
-      minutes: min,
-      weather: currentWeather,
-      era: currentEra,
-    });
-    if (hud) hud.renderPrediction(pred);
-    return pred;
-  }
-
-  function refreshPrediction(targetMin = null) {
-    if (realPredEngine) {
-      return computePredWithEngine(realPredEngine, targetMin);
-    }
-    ensurePredictionEngine().then((eng) => computePredWithEngine(eng, targetMin));
-    return null;
-  }
-
   function applyWeatherVisuals(w) {
     currentWeather = w;
     actorSys.setWeather(w);
     ground.setGroundWetness(w.wetness ?? 0, w.precip === 'snow');
-    atmosphere.setWeather(w, w.season || 'autumn');
-    campus.setSeason(w.season || 'autumn');
+    atmosphere.setWeather(w, w.season);
+    campus.setSeason(w.season);
     if (hud) hud.syncWeather(w);
-
-    const snap = twin.getSnapshot();
-    if (snap.clockMode === 'realtime') {
-      ensurePredictionEngine().then((eng) => {
-        const pred = computePredWithEngine(eng, snap.minutes);
-        twin.applyPredictedState(pred, { instant: false, era: currentEra });
-      });
-    }
+    env.updateBySolarAndWeather({ minutes: twin.getSnapshot().minutes, weather: w, force: true });
   }
 
-  realWorldSync.subscribe(applyWeatherVisuals);
+  function updateSceneSigns(snap) {
+    const title = plain(currentEra === 'ancient' ? snap.eventMeta?.ancientTitle : snap.eventMeta?.modernTitle);
+    campus.updateDynamicInfo({
+      simMinutes: snap.minutes,
+      ...gateLines(snap.timeText, title.split('·')[0].trim()),
+    });
+  }
+
+  let lastCue = null;
+  function clearCue() {
+    soundscape.cancelBell();
+    hud?.clearCue();
+  }
+
+  function notifyTransition(snap, reason) {
+    if (reason === 'jump' || reason === 'catchup' || (reason === 'speed' && !snap.speedMult)) {
+      clearCue();
+      return;
+    }
+    if (reason !== 'event_transition' || document.hidden) return;
+    const key = snap.round + '/' + snap.eventId;
+    if (lastCue === key) return;
+    clearCue();
+    if (!snap.eventMeta.bellType) return;
+    lastCue = key;
+    const ancient = currentEra === 'ancient';
+    hud?.showCue(ancient ? snap.eventMeta.ancientTitle : snap.eventMeta.modernTitle);
+    soundscape.playBell(ancient ? 'ming_cloud_gong' : snap.eventMeta.bellType);
+  }
 
   function syncTwinSnapshot(snap, { reason = 'tick', instant = false } = {}) {
-    const isRt = snap.clockMode === 'realtime';
-    env.updateBySolarAndWeather({
-      minutes: snap.minutes,
-      sunElevationDeg: isRt ? currentWeather.sunElevationDeg : null,
-      sunAzimuthDeg: isRt ? currentWeather.sunAzimuthDeg : null,
-      weather: currentWeather,
-    });
-    campus.setGateOpen(snap.gateOpen);
+    env.updateBySolarAndWeather({ minutes: snap.minutes, weather: currentWeather });
+    campus.setGateOpen(snap.gateOpen, instant, snap.wicketOpen);
     activeEbikeCount = snap.showEbikes
       ? Math.round(activePreset.maxEbikes * (snap.ebikeRatio || 0))
       : 0;
     campus.setEbikeCount(activeEbikeCount);
-    const evTitle = (snap.eventMeta?.modernTitle || '校园实时仿真').split('·')[0].trim();
-    campus.updateDynamicInfo({
-      simMinutes: snap.minutes,
-      ledTop: `苏州市平江实验学校 · ${currentWeather.label || '晴'} ${currentWeather.tempC ?? 18}°C`,
-      ledBottom: `${snap.timeText} ${evTitle} · 博学笃行 尚美致远`,
-    });
-    if (reason !== 'speed') {
+    updateSceneSigns(snap);
+    if (reason !== 'speed' && reason !== 'tick') {
       actorSys.applyScheduleEvent(snap, { instant });
-    }
-    if (snap.bellType && (reason === 'bell' || reason === 'event_transition' || reason === 'prediction')) {
-      soundscape.playBell(snap.bellType);
+      syncActorScene(snap);
+      nav.reconcileSeat();
     }
     if (bloomPass) {
       const p = env.getTimePreset();
       bloomPass.strength = p === 'night' ? 0.32 : p === 'sunset' ? 0.20 : 0.14;
     }
-    if (hud) {
-      hud.syncClock(snap);
-      if (snap.bellToast) hud.showToast(snap.bellToast);
-    }
-    if (Math.round(snap.minutes) % 5 === 0 && !refreshPrediction._busy) {
-      refreshPrediction._busy = true;
-      refreshPrediction(snap.minutes);
-      refreshPrediction._busy = false;
-    }
+    hud?.syncClock(snap);
+    notifyTransition(snap, reason);
   }
 
   twin.subscribe((snap, meta) => syncTwinSnapshot(snap, meta));
+
+  // Sliding-window Auto-FPS Governor (steps down quality smoothly on struggling old PCs/phones)
+  let fpsSampleStartMs = performance.now() + 4000;
+  let fpsSampleFrames = 0;
+  let lowFpsStrikes = 0;
+  let prevGovernorRafMs = 0;
 
   async function applyQuality(tier, { manual = false } = {}) {
     if (manual) userLockedQuality = true;
@@ -332,10 +636,10 @@ async function bootstrap() {
     renderer.setSize(window.innerWidth, window.innerHeight);
     setGlobalAnisotropy(p.maxAnisotropy);
     setMaterialDetailQuality({
-      useDetailMaps: heavyStartupDeferred ? false : p.useDetailMaps,
+      useDetailMaps: p.useDetailMaps,
       canvasScale: p.canvasTexScale,
     });
-    env.setHdriDeferred(heavyStartupDeferred);
+    env.setHdriDeferred(!p.useHdri);
     env.setQualityOptions({
       shadowSize: p.shadowSize,
       shadowType: p.shadowType,
@@ -344,18 +648,14 @@ async function bootstrap() {
       enablePointLights: p.usePointLights,
     });
     const snapNow = twin.getSnapshot();
-    const isRtNow = snapNow.clockMode === 'realtime';
-    env.updateBySolarAndWeather({
-      minutes: snapNow.minutes,
-      sunElevationDeg: isRtNow ? currentWeather.sunElevationDeg : null,
-      sunAzimuthDeg: isRtNow ? currentWeather.sunAzimuthDeg : null,
-      weather: currentWeather,
-      force: true,
-    });
+    env.updateBySolarAndWeather({ minutes: snapNow.minutes, weather: currentWeather, force: true });
     campus.setTreeCanopyShadow(p.treeCanopyShadow);
-    campus.setDisposeInactiveEra(p.disposeInactiveEra);
+    const disposeInactive = p.disposeInactiveEra && !story.active();
+    campus.setDisposeInactiveEra(disposeInactive);
     atmosphere.setLeafCount(p.fallingLeaves);
-    actorSys.setQualityBudget(p.maxActors, p.npcFarThrottle, p.lod1Distance, p.disposeInactiveEra);
+    actorSys.setQualityBudget(p.maxActors, p.npcFarThrottle, p.lod1Distance, disposeInactive);
+    syncActorScene(snapNow);
+    nav.reconcileSeat();
 
     const snap = twin.getSnapshot();
     activeEbikeCount = snap.showEbikes ? Math.round(p.maxEbikes * (snap.ebikeRatio || 0)) : 0;
@@ -363,48 +663,108 @@ async function bootstrap() {
 
     if (p.useBloom) {
       await ensureBloomComposer();
-      composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.maxDpr));
-      composer.setSize(window.innerWidth, window.innerHeight);
+      if (composer && activePreset.useBloom) {
+        composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, p.maxDpr));
+        composer.setSize(window.innerWidth, window.innerHeight);
+      }
+    } else {
+      disposeBloomComposer();
+    }
+    if ((p.useDetailMaps || p.useBloom) && typeof renderer.compileAsync === 'function') {
+      await renderer.compileAsync(scene, camera).catch(() => {});
+    }
+    if (typeof fpsSampleStartMs === 'number') {
+      fpsSampleStartMs = performance.now() + 3000;
+      fpsSampleFrames = 0;
+      lowFpsStrikes = 0;
     }
     if (hud) hud.syncQuality?.(p.id);
   }
 
+  const eraFailure = '场景未加载完成，已留在原处。可重试切换或继续浏览当前校园。';
+  let eraSwitchPromise = null;
+  let eraSwitchTarget = null;
   async function applyEra(era, withRipple = true, { deferActors = false } = {}) {
-    if (era === currentEra && withRipple) return era;
-    // Release takeover cleanly before switching eras
-    if (nav.getControlledActor()) {
-      actorSys.releaseTakeover();
-      nav.setControlledActor(null);
+    if (era !== 'ancient' && era !== 'modern') return currentEra;
+    if (!deferActors && era !== currentEra && era === eraSwitchTarget && eraSwitchPromise) {
+      return eraSwitchPromise;
     }
-    currentEra = era;
-    // Lazy-load the target era's buildings + characters seamlessly
-    if (deferActors) {
-      await campus.setEra(era);
-    } else {
-      await Promise.all([campus.setEra(era), actorSys.setEra(era)]);
+    const request = ++eraRequest;
+    requestedEra = era;
+    eraSwitchTarget = era;
+    hud?.hideRecoveryBanner?.();
+    if (era === currentEra && !deferActors && !failedRosters.has(era)) {
+      eraSwitchTarget = null;
+      return currentEra;
     }
-    ground.setEra(era);
-    atmosphere.setEra(era);
-    nav.setEra(era);
-    cruise.setEra(era);
-    // If camera is inside Dacheng Hall when switching eras, smoothly re-frame to the target era's optimal indoor vantage!
-    if (
-      Math.abs(camera.position.x) <= 14.5 &&
-      camera.position.z >= -30.5 &&
-      camera.position.z <= -17.0 &&
-      nav.getMode() === 'orbit'
-    ) {
-      nav.goToViewpoint('dacheng_in');
-    }
-    if (campusMap) campusMap.setEra(era);
-    if (withRipple) atmosphere.triggerEraRipple(era);
-    const snap = twin.getSnapshot();
-    actorSys.applyScheduleEvent(snap, { instant: true, onlyEra: era });
-    if (hud) hud.syncClock(snap);
-    return era;
+    const task = (async () => {
+      let retry;
+      try {
+        if (!deferActors) {
+          [, retry] = await Promise.all([campus.prepareEra(era), prepareRoster(era)]);
+        } else {
+          await campus.prepareEra(era);
+        }
+      } catch {
+        if (request === eraRequest) {
+          requestedEra = currentEra;
+          if (!story.active()) {
+            clearCue();
+            hud?.syncEra(currentEra);
+            hud?.showRecoveryBanner({
+              message: eraFailure,
+              retryLabel: '重试切换',
+              stayLabel: currentEra === 'modern' ? '留在今·平江' : '留在明·长洲',
+              onRetry: () => selectEra(era),
+              onStay: () => hud?.hideRecoveryBanner(),
+            });
+          }
+        }
+        return currentEra;
+      }
+      if (request !== eraRequest) return currentEra;
+
+      if (nav.getControlledActor()) returnToVisit();
+      hud?.showInspector(null);
+      currentEra = era;
+      // All assets are ready. Commit the groups and the current clock in one turn.
+      campus.setEra(era);
+      if (retry) replaceRoster(retry);
+      if (!deferActors && realActorSys) realActorSys.setEra(era);
+      ground.setEra(era);
+      atmosphere.setEra(era);
+      nav.setEra(era);
+      cruise.setEra(era);
+      hud?.syncActiveViewpoint(nav.getSelectedView());
+      if (campusMap) campusMap.setEra(era);
+      if (withRipple) atmosphere.triggerEraRipple(era);
+      if (hud && !story.active()) startCampusBackground();
+      clearCue();
+      const snap = twin.getSnapshot();
+      updateSceneSigns(snap);
+      syncActorScene(snap);
+      if (hud) {
+        hud.hideRecoveryBanner?.();
+        hud.syncEra(era);
+        hud.syncClock(snap);
+      }
+      return era;
+    })().finally(() => {
+      if (eraSwitchTarget === era) {
+        eraSwitchTarget = null;
+        eraSwitchPromise = null;
+      }
+    });
+    eraSwitchPromise = task;
+    return task;
   }
 
+  const dailyLabels = ['入校', '课堂', '自由课间', '放学'];
+  document.querySelector('[data-route="daily_theater"] span').textContent =
+    DAILY_SCENES.map(({ minute }, i) => formatSimTime(minute) + ' ' + dailyLabels[i]).join(' → ');
+
   let realCruise = null;
+  let cruiseRequest = 0;
   let cruisePromise = null;
   let cruiseSpeedState = 1.0;
   let cruiseAutoEraState = false;
@@ -414,8 +774,8 @@ async function bootstrap() {
       cruisePromise = import('./scene/tourCruise.js').then(({ createTourCruise }) => {
         realCruise = createTourCruise({
           onEraToggle() {
-            const next = currentEra === 'modern' ? 'ancient' : 'modern';
-            applyEra(next, true).then(() => { if (hud) hud.syncEra(next); });
+            const next = otherEra();
+            applyEra(next, true);
           },
           onJumpSimMinute(min) {
             twin.jumpToMinute(min, { instant: true });
@@ -425,6 +785,7 @@ async function bootstrap() {
           },
         });
         realCruise.setEra(currentEra);
+        realCruise.setReducedMotion(reducedMotion);
         realCruise.setSpeed(cruiseSpeedState);
         realCruise.setAutoEraSwitch(cruiseAutoEraState);
         return realCruise;
@@ -433,9 +794,22 @@ async function bootstrap() {
     return cruisePromise;
   }
   const cruise = {
-    isActive: () => (realCruise ? realCruise.isActive() : false),
-    start(routeId) { ensureCruise().then((c) => c.start(routeId)); },
-    stop() { if (realCruise) realCruise.stop(); },
+    isActive: () => nav.getMode() === 'cruise',
+    start(routeId) {
+      const request = ++cruiseRequest;
+      ensureCruise().then((c) => {
+        if (request === cruiseRequest && nav.getMode() === 'cruise') c.start(routeId);
+      }).catch(() => {
+        if (request !== cruiseRequest) return;
+        cruisePromise = null;
+        returnToVisit();
+        hud.showToast('巡览暂时无法加载，请稍后再试。');
+      });
+    },
+    stop() {
+      ++cruiseRequest;
+      if (realCruise) realCruise.stop();
+    },
     togglePause() { if (realCruise) realCruise.togglePause(); },
     jumpStop(d) { if (realCruise) realCruise.jumpStop(d); },
     setSpeed(m) { cruiseSpeedState = m; if (realCruise) realCruise.setSpeed(m); },
@@ -444,13 +818,169 @@ async function bootstrap() {
     update(dt, cam) { if (realCruise) realCruise.update(dt, cam); },
   };
 
+  const storyScene = createStoryScene(scene, camera);
+  let beforeStory;
+  let backgroundStarted = false;
+  let actorBgStarted = false;
+  let ancientPrefetched = false;
+  let treeDetailPrefetched = false;
+  let secondaryPrefetched = false;
+  const story = createGiftRoute({
+    soundscape,
+    era: () => currentEra,
+    reduced: () => reducedMotion,
+    switchEra(era) {
+      // Story cast lives in storyScene while actorRoot is hidden; skip loading unused free-roam NPCs here.
+      return applyEra(era, false, { deferActors: true });
+    },
+    cancelPending() {
+      ++eraRequest;
+      requestedEra = currentEra;
+    },
+    take() {
+      if (nav.getControlledActor() || cruise.isActive()) returnToVisit();
+      nav.rememberVisit();
+      beforeStory = twin.getSnapshot();
+      actorRoot.visible = false;
+      // Keep the return trip available even on a long pause in the other era.
+      campus.setDisposeInactiveEra(false);
+      actorSys.setQualityBudget(...pendingActorBudget.slice(0, 3), false);
+      if (beforeStory.minutes !== OPENING_SCENE.minutes) twin.jumpToMinute(OPENING_SCENE.minutes);
+      twin.setSpeed(0);
+      clearCue();
+      hud?.showInspector(null);
+      nav.setMode('cruise');
+    },
+    async prepare() {
+      if (currentEra !== 'modern') {
+        await applyEra('modern', false, { deferActors: true });
+      }
+      await storyCastKickoff;
+      const cast = await prepareStoryCast();
+      return currentEra === 'modern' && Array.isArray(cast) && cast.length > 0;
+    },
+    release() {
+      startCampusBackground();
+      storyScene.clear();
+      actorRoot.visible = true;
+      campus.setDisposeInactiveEra(activePreset.disposeInactiveEra);
+      actorSys.setQualityBudget(...pendingActorBudget.slice(0, 3), activePreset.disposeInactiveEra);
+      if (twin.getSnapshot().minutes !== beforeStory.minutes) twin.jumpToMinute(beforeStory.minutes);
+      twin.setSpeed(beforeStory.speedMult);
+      clearCue();
+    },
+    exit: returnToVisit,
+    stay(stop) {
+      nav.goToSpace(stop.place, stop);
+      campus.update(0, elapsedRef, camera.position);
+      hud.syncActiveViewpoint(null);
+      hud.showToast('已留在' + stop.label + '，可以自由转身看看。');
+    },
+    render(state) {
+      if (state.stage) {
+        if (state.stage === 'welcome' && !state.solo && storyCastCache) storyScene.cast(storyCastCache);
+        if ((state.stage === 'walking' || state.stage === 'bridge') && !ancientPrefetched) {
+          ancientPrefetched = true;
+          campus.prefetchEra('ancient');
+        } else if (state.stage === 'choose' && !treeDetailPrefetched) {
+          treeDetailPrefetched = true;
+          campus.prefetchModels(['courtyard_details']);
+        } else if (state.stage === 'farewell' && !secondaryPrefetched) {
+          secondaryPrefetched = true;
+          campus.prefetchSecondary();
+        }
+        storyScene.frame(state, 0, reducedMotion);
+        campus.update(0, elapsedRef, camera.position);
+      }
+      hud.renderStory(state);
+    },
+    frame(state, dt) { storyScene.frame(state, dt, reducedMotion); },
+  });
+
+  // All exits release the same controller, including keyboard and map shortcuts.
+  function dropController() {
+    if (story.active()) story.stop();
+    else if (cruise.isActive()) cruise.stop();
+    if (nav.getControlledActor()) {
+      actorSys.releaseTakeover();
+      nav.setControlledActor(null);
+      hud?.showToast('');
+    }
+    hud?.showInspector(null);
+  }
+
+  function returnToVisit() {
+    dropController();
+    nav.releaseToSafeOrbit();
+    hud?.syncActiveViewpoint(nav.getSelectedView());
+    hud?.showToast('');
+  }
+
+  function jumpView(id) {
+    dropController();
+    nav.goToViewpoint(id);
+    campus.update(0, elapsedRef, camera.position);
+    hud?.syncActiveViewpoint(nav.getSelectedView());
+  }
+
+  function selectEra(era) {
+    if (['bridge', 'switching', 'past', 'pair'].includes(story.state().stage)) {
+      return story.act(era === 'modern' ? 'today' : 'past');
+    }
+    if (story.active()) returnToVisit();
+    return applyEra(era, true);
+  }
+
+  function exitWalk() {
+    hud?.showInspector(null);
+    nav.exitWalk();
+    hud?.syncActiveViewpoint(nav.getSelectedView());
+  }
+
   function takeoverActorById(actorId, viewMode = 'actor_tp') {
-    if (cruise.isActive()) cruise.stop();
+    if (story.active()) returnToVisit();
     const actor = actorSys.takeoverActor(actorId);
     if (!actor) return null;
+    if (cruise.isActive()) cruise.stop();
+    nav.rememberVisit();
+    hud?.showInspector(null);
     nav.setControlledActor(actor, viewMode);
-    if (hud) hud.showToast(`已接管：${actor.name}（${actor.title}）`);
+    if (hud) hud.showToast(`已接管：${plain(actor.name, '角色')}（${plain(actor.title, '校园角色')}）`);
     return actor;
+  }
+
+  function enterFreeWalk() {
+    if (nav.getControlledActor() || cruise.isActive()) returnToVisit();
+    nav.enterWalk();
+  }
+
+  function visitSeat(seat, run = false) {
+    if (nav.seatTaken(seat)) {
+      hud.showToast('这里已有同学，请选一个空位。');
+      return;
+    }
+    if (nav.getActiveSeat() === seat || nav.getPendingSeat() === seat) return;
+    hud.showToast('');
+    if (!nav.walkTo(seat, { seat, run })) {
+      hud.showToast('暂时走不到这个座位，请换个位置。');
+    }
+  }
+
+  async function chooseRole(role) {
+    let list = actorSys.getActors(currentEra);
+    if (!list.length && !failedRosters.has(currentEra)) {
+      try {
+        const retry = await prepareRoster(currentEra);
+        if (retry) replaceRoster(retry);
+        await realActorSys?.setEra(currentEra);
+        list = actorSys.getActors(currentEra);
+      } catch {
+        // Fall through to toast
+      }
+    }
+    const actor = list.find((a) => a.role === role && a.rig.root.visible);
+    if (actor) takeoverActorById(actor.id);
+    else hud.showToast('这个片段暂时没有可选角色，换个片段再试试。');
   }
 
   campusMap = createCampusMap({
@@ -458,35 +988,50 @@ async function bootstrap() {
     fullCanvas: document.getElementById('full-map-canvas'),
     miniWrap: document.getElementById('mini-map-wrap'),
     fullDialog: document.getElementById('map-dialog'),
-    statsEl: document.getElementById('map-live-stats'),
+    captionEl: document.getElementById('map-caption'),
+    placeSelect: document.getElementById('map-place'),
+    isControlling: () => !!nav.getControlledActor() || nav.getMode() === 'walk',
     spaceChoiceEl: document.getElementById('map-space-choice'),
     onFlyToSpace(space) {
-      if (cruise.isActive()) cruise.stop();
+      dropController();
       nav.goToSpace(space.id);
       if (hud) {
         hud.syncActiveViewpoint(null);
         if (space.indoor) {
-          hud.showToast(`已进入室内：${space.name}（按 Esc 返回全景）`);
+          hud.showToast(`已进入室内：${plain(space.name, '场景')}（按 Esc 返回全景）`);
         }
       }
     },
     onWalkToSpace(space) {
-      nav.walkTo(new THREE.Vector3(space.walkTarget[0], 0, space.walkTarget[1]), { run: false });
-      if (hud) hud.showToast(`正在沿校园路网前往：${space.name}`);
+      if (!nav.walkTo(new THREE.Vector3(space.walkTarget[0], 0, space.walkTarget[1]))) {
+        hud?.showToast('这条路现在走不通，请换个地点。');
+        return;
+      }
+      if (hud) hud.showToast(`正在沿校园路网前往：${plain(space.name, '场景')}`);
     },
     onTeleportToSpace(space) {
-      nav.teleportControlledTo(space.walkTarget[0], space.walkTarget[1]);
-      if (hud) hud.showToast(`已传送进入：${space.name}`);
-    },
-    onPickActor(actor) {
-      takeoverActorById(actor.id);
+      nav.teleportControlledTo(space.walkTarget[0], space.walkTarget[1], space.arrivalYaw);
+      if (hud) hud.showToast(`已传送进入：${plain(space.name, '场景')}`);
     },
     onMiniVisibilityChange(visible) {
       if (hud) hud.syncMiniMapVisible(visible);
     },
   });
 
+  function applyMotion(enabled) {
+    reducedMotion = enabled;
+    nav.setReducedMotion(enabled);
+    atmosphere.setReducedMotion(enabled);
+    realCruise?.setReducedMotion(enabled);
+    hud?.syncMotion(enabled);
+  }
+  motionPreference.addEventListener('change', (event) => applyMotion(event.matches));
+  applyMotion(reducedMotion);
   await applyQuality(activeQualityTier);
+  function leaveTourForClock() {
+    if (cruise.isActive()) returnToVisit();
+  }
+
   await applyEra('modern', false, { deferActors: true });
   syncTwinSnapshot(twin.getSnapshot(), { reason: 'init', instant: true });
   // Ensure invisible indoor zones are culled before initial shader compilation & Frame 1!
@@ -500,99 +1045,47 @@ async function bootstrap() {
     initialQuality: activeQualityTier,
     autoDetectedQuality: autoTier,
     async onToggleEra() {
-      const next = currentEra === 'modern' ? 'ancient' : 'modern';
-      await applyEra(next, true);
-      return next;
+      await selectEra(otherEra());
+      return currentEra;
     },
-    async onSelectEra(era) {
-      if (era !== currentEra) await applyEra(era, true);
-    },
+    onSelectEra: selectEra,
     onSelectTimePreset(preset) {
-      const presetMin = { morning: 460, autumn: 615, sunset: 1020, night: 1110 }[preset] ?? 615;
-      twin.jumpToMinute(presetMin, { instant: true });
-      refreshPrediction(presetMin);
+      leaveTourForClock();
+      if (Object.hasOwn(SCENE_TIMES, preset)) twin.jumpToMinute(SCENE_TIMES[preset]);
     },
     onSelectQuality(tier) {
       applyQuality(tier, { manual: true });
     },
     onJumpSimMinute(min) {
+      leaveTourForClock();
       twin.jumpToMinute(min, { instant: true });
     },
     onToggleClockPause() {
+      leaveTourForClock();
       return twin.togglePause();
     },
     onCycleClockSpeed() {
+      leaveTourForClock();
       const cur = twin.getSnapshot().speedMult;
-      const next = cur === 0 ? 1 : cur === 1 ? 5 : cur === 5 ? 15 : 1;
+      const next = cur === 0 || cur === 1 ? 5 : cur === 5 ? 15 : 1;
       twin.setSpeed(next);
       return next;
     },
-    onToggleClockMode() {
-      const curMode = twin.getClockMode();
-      const nextMode = curMode === 'realtime' ? 'sim' : 'realtime';
-      const wNow = realWorldSync.getState();
-      currentWeather = wNow;
-      if (nextMode === 'realtime') {
-        ensurePredictionEngine().then((eng) => {
-          const pred = computePredWithEngine(eng, wNow.realMinutes);
-          twin.setClockMode('realtime', pred);
-          hud.syncClockMode('realtime');
-        });
-      } else {
-        twin.setClockMode('sim', null);
-        hud.syncClockMode('sim');
-      }
-    },
     onSelectWeatherMode(mode) {
-      const w = realWorldSync.setWeatherMode(mode);
-      hud.showToast(`天气已切换：${w.icon} ${w.label} (${w.tempC}°C)`);
-      refreshPrediction();
+      const weather = sceneWeather(mode);
+      if (!weather) return;
+      applyWeatherVisuals(weather);
+      updateSceneSigns(twin.getSnapshot());
+      hud.showToast(`模拟天气 · ${weather.label}`);
+    },
+    onToggleMotion() {
+      applyMotion(!reducedMotion);
+      hud.showToast(reducedMotion ? '已减少动态效果。巡览可点「下一站」逐站看。' : '已恢复动态效果。');
     },
     onToggleSound() {
       const muted = soundscape.toggleMute();
       hud.syncSound(muted);
       hud.showToast(muted ? '校园声景已静音' : '校园声景已开启（含铃声、广播体操与雨声）');
-    },
-    onOpenPredictDialog() {
-      refreshPrediction();
-    },
-    onApplyPrediction() {
-      const wNow = realWorldSync.getState();
-      currentWeather = wNow;
-      ensurePredictionEngine().then((eng) => {
-        const pred = computePredWithEngine(eng, wNow.realMinutes);
-        twin.setClockMode('realtime', pred);
-        hud.syncClockMode('realtime');
-      });
-    },
-    onTestBell() {
-      const pred = refreshPrediction();
-      soundscape.unlock();
-      soundscape.playBell(pred?.bellType || (currentEra === 'ancient' ? 'ming_cloud_gong' : 'class_bell'));
-      hud.showToast('正在试听校园打铃声…');
-    },
-    onStartCalisthenics() {
-      soundscape.unlock();
-      if (currentEra !== 'modern') {
-        twin.ringBell('calisthenics', currentEra);
-      } else {
-        twin.jumpToMinute(10 * 60, { instant: false, forceEventId: 'calisthenics' });
-        twin.ringBell('calisthenics', 'modern');
-      }
-    },
-    onAddLedgerEvent({ title, eventType }) {
-      ensurePredictionEngine().then((eng) => {
-        eng.addEvent({
-          title,
-          eventType,
-          date: currentWeather.realDate || new Date(),
-        });
-        const pred = computePredWithEngine(eng);
-        hud.showToast(`已记录今日事件至30天台账，最新预测：${pred.title}`);
-      });
-    },
-    onApplyCustomEvent(min, eventType) {
-      twin.scheduleCustomEvent(min, eventType);
     },
     onOpenFullMap() {
       campusMap.openFull();
@@ -606,27 +1099,19 @@ async function bootstrap() {
     onToggleMiniMap() {
       return campusMap.toggleMini();
     },
-    onRequestRoster() {
-      return actorSys.getRoster(currentEra);
-    },
+    onChooseRole: chooseRole,
     onTakeoverActor(actorId) {
       takeoverActorById(actorId);
     },
-    onReleaseTakeover() {
-      actorSys.releaseTakeover();
-      nav.setControlledActor(null);
-      nav.releaseToSafeOrbit();
-    },
+    onReleaseTakeover: returnToVisit,
     onSetViewMode(vMode) {
       if (vMode === 'walk') {
-        nav.setMode('walk');
+        enterFreeWalk();
       } else if (nav.getControlledActor()) {
         nav.setMode(vMode);
       }
     },
-    onExitWalkMode() {
-      nav.setMode('orbit');
-    },
+    onExitWalkMode: exitWalk,
     onStudentEmote() {
       const clip = currentEra === 'ancient' ? 'Bow' : 'RaiseHand';
       nav.triggerEmote(clip, 4.0, elapsedRef);
@@ -641,11 +1126,11 @@ async function bootstrap() {
         hud.showToast('日程导引：放学时间，正在沿路网跨泮桥前往南校门接送区…');
         return;
       }
-      const seat = INTERACTIVE_SEATS[currentEra].find((s) => s.id === actor.seatId) || INTERACTIVE_SEATS[currentEra][0];
-      if (seat) {
-        nav.walkTo(new THREE.Vector3(seat.x, 0, seat.z), { run: false, seat });
-        hud.showToast(`日程导引：正在前往「${seat.label}」入座…`);
-      }
+      const seats = INTERACTIVE_SEATS[currentEra];
+      const seat = seats.find((s) => s.id === actor.seatId && !nav.seatTaken(s)) ||
+        seats.find((s) => !nav.seatTaken(s));
+      if (seat) visitSeat(seat);
+      else hud.showToast('暂时没有空座。');
     },
     onTeacherLecture() {
       const actor = nav.getControlledActor();
@@ -655,15 +1140,12 @@ async function bootstrap() {
       const dist = Math.hypot(actor.rig.root.position.x - myPod.x, actor.rig.root.position.z - myPod.z);
       if (dist > 3.5) {
         nav.walkTo(new THREE.Vector3(myPod.x, 0, myPod.z), { run: false, podium: myPod });
-        hud.showToast(`正在步上「${myPod.label}」准备授课…`);
+        hud.showToast(`正在前往讲课地点…`);
       } else {
         nav.triggerEmote('Lecture', 8.0, elapsedRef);
         actorSys.triggerTeacherLecture(myPod.room, elapsedRef);
-        hud.showToast(`${actor.name}在「${myPod.label}」开讲授课！同学们纷纷举手互动！`);
+        hud.showToast(`${plain(actor.name, '角色')}开始模拟授课`);
       }
-    },
-    onTeacherBell(eventType) {
-      twin.ringBell(eventType, currentEra);
     },
     onStandUp() {
       nav.standUp();
@@ -676,7 +1158,7 @@ async function bootstrap() {
     onFocusMeta(meta) {
       if (!meta?.position) return;
       if (cruise.isActive()) cruise.stop();
-      const zoomDist = meta.isSmallPoi ? 5.2 : meta.isActor ? 7.0 : 28.0;
+      const zoomDist = meta.isSmallPoi ? 5.2 : 28.0;
       nav.focusPoint(meta.position, { zoomDist, dur: 0.6 });
       hud.syncActiveViewpoint(null);
     },
@@ -684,35 +1166,24 @@ async function bootstrap() {
       const vp = currentEra === 'ancient'
         ? (meta?.enterViewpointAncient || meta?.enterViewpoint)
         : (meta?.enterViewpointModern || meta?.enterViewpoint);
-      if (!vp) return;
-      if (cruise.isActive()) cruise.stop();
-      if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-      }
-      nav.goToViewpoint(vp);
-      hud.syncActiveViewpoint(vp);
+      if (vp) jumpView(vp);
     },
     onSelectViewpoint(id) {
-      if (cruise.isActive()) cruise.stop();
-      if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-      }
-      nav.goToViewpoint(id);
+      jumpView(id);
+      if (id === 'classroom_in' && currentEra === 'modern') hud.showToast('左右拖动绿板，或轻点开合');
     },
+    onStartStory: () => story.start(),
+    onStoryAction: story.act,
     onStartCruise(routeId) {
-      if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-      }
+      if (story.active()) returnToVisit();
+      twin.setSpeed(0);
+      if (nav.getControlledActor()) returnToVisit();
+      nav.rememberVisit();
+      hud.showInspector(null);
       nav.setMode('cruise');
       cruise.start(routeId);
     },
-    onStopCruise() {
-      cruise.stop();
-      nav.setMode('orbit');
-    },
+    onStopCruise: returnToVisit,
     onToggleCruisePause() { cruise.togglePause(); },
     onJumpCruiseStop(delta) { cruise.jumpStop(delta); },
     onSetCruiseSpeed(mult) { cruise.setSpeed(mult); },
@@ -720,10 +1191,10 @@ async function bootstrap() {
   });
 
   hud.syncClock(twin.getSnapshot());
-  applyWeatherVisuals(realWorldSync.getState());
+  applyWeatherVisuals(currentWeather);
   hud.syncSound(soundscape.isMuted());
+  hud.syncMotion(reducedMotion);
   hud.syncMiniMapVisible(campusMap.isMiniOpen());
-  refreshPrediction();
 
   // Unified Click / Tap Raycasting (Seats -> Podiums -> Actors -> Small POIs -> Click-to-Move -> Landmarks)
   const raycaster = new THREE.Raycaster();
@@ -738,6 +1209,59 @@ async function bootstrap() {
       cur = cur.parent;
     }
     return true;
+  }
+
+  function pointerRay(e) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    return raycaster.ray;
+  }
+
+  function boardHit() {
+    const pos = camera.position;
+    if (currentEra !== 'modern' || cruise.isActive() || pos.x < 46.9 || pos.x > 58.95 ||
+        pos.z < -44.2 || pos.z > -36.3 || pos.y < 3.95 || pos.y > 7.35) return null;
+    const hit = campus.classroomBoard?.pick(raycaster);
+    if (!hit) return null;
+    const person = raycaster.intersectObjects(actorSys.interactableMeshes.filter(isObjVisible), false)[0];
+    if (person && person.distance < hit.distance) return null;
+    return hit;
+  }
+
+  // Capture only a gesture begun on a sliding leaf, before orbit or walk controls.
+  let boardDrag = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
+    pointerRay(e);
+    const hit = boardHit();
+    if (!hit) return;
+    e.stopImmediatePropagation();
+    hud.showInspector(null);
+    canvas.setPointerCapture(e.pointerId);
+    boardDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    campus.classroomBoard.start(hit);
+    canvas.style.cursor = 'grabbing';
+  }, true);
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== boardDrag?.id) return;
+    e.stopImmediatePropagation();
+    if (Math.hypot(e.clientX - boardDrag.x, e.clientY - boardDrag.y) > 5) boardDrag.moved = true;
+    if (boardDrag.moved) campus.classroomBoard.move(pointerRay(e));
+  }, true);
+
+  function finishBoardDrag(e) {
+    if (e.pointerId !== boardDrag?.id) return;
+    e.stopImmediatePropagation();
+    campus.classroomBoard.finish(!boardDrag.moved, e.type !== 'pointerup' || currentEra !== 'modern');
+    canvas.style.cursor = '';
+    boardDrag = null;
+  }
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    canvas.addEventListener(type, finishBoardDrag, true);
   }
 
   canvas.addEventListener('pointerdown', (e) => {
@@ -755,10 +1279,12 @@ async function bootstrap() {
     if (now - lastHoverCheck < 95) return;
     lastHoverCheck = now;
 
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
+    pointerRay(e);
+    if (boardHit()) {
+      canvas.style.cursor = 'grab';
+      canvas.title = '左右拖动绿板，或点击开合';
+      return;
+    }
 
     const smallHits = raycaster.intersectObjects(campus.smallPoiMeshes.filter(isObjVisible), false);
     if (smallHits.length > 0 && smallHits[0].object.userData.interactable) {
@@ -767,7 +1293,7 @@ async function bootstrap() {
         ? (meta.enterViewpointAncient || meta.enterViewpoint)
         : (meta.enterViewpointModern || meta.enterViewpoint);
       canvas.style.cursor = 'pointer';
-      canvas.title = enterVp ? `${meta.name} · 单击查看进入方式` : `${meta.name} · 单击查看详情`;
+      canvas.title = enterVp ? `${plain(meta.name, '地点')} · 单击查看进入方式` : `${plain(meta.name, '地点')} · 单击查看详情`;
       return;
     }
 
@@ -778,7 +1304,7 @@ async function bootstrap() {
         ? (meta.enterViewpointAncient || meta.enterViewpoint)
         : (meta.enterViewpointModern || meta.enterViewpoint);
       canvas.style.cursor = 'pointer';
-      canvas.title = enterVp ? `${meta.name} · 单击查看 / 双击直接进入室内` : `${meta.name} · 单击查看详情`;
+      canvas.title = enterVp ? `${plain(meta.name, '地点')} · 单击查看 / 双击直接进入室内` : `${plain(meta.name, '地点')} · 单击查看详情`;
       return;
     }
 
@@ -790,9 +1316,10 @@ async function bootstrap() {
     if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) return;
 
     // Clicking canvas during cruise pauses cruise so user can immediately interact/takeover!
+    if (story.active()) return story.act(story.state().stage === 'welcome' ? 'follow' : 'pause');
     if (cruise.isActive()) {
       cruise.togglePause();
-      hud.showToast('巡览已暂停：可点击画面中任意师生接管，或点「继续」恢复巡览');
+      hud.showToast(document.getElementById('cruise-pause').textContent === '继续' ? '巡览已暂停，可点「下一站」或「继续」。' : '继续巡览');
       return;
     }
 
@@ -800,10 +1327,7 @@ async function bootstrap() {
     const isDoubleClick = now - lastClickTime < 340;
     lastClickTime = now;
 
-    const rect = canvas.getBoundingClientRect();
-    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(pointer, camera);
+    pointerRay(e);
 
     const mode = nav.getMode();
     const controlled = nav.getControlledActor();
@@ -814,15 +1338,7 @@ async function bootstrap() {
       const seatHits = raycaster.intersectObjects(campus.seatHitMeshes.filter(isObjVisible), false);
       if (seatHits.length > 0 && seatHits[0].object.userData.seat) {
         const seat = seatHits[0].object.userData.seat;
-        nav.walkTo(seatHits[0].point, { run: isDoubleClick, seat });
-        hud.showInspector({
-          isSeat: true,
-          name: seat.label,
-          role: '可就坐席位',
-          era: seat.era,
-          subtitle: '正在自动寻路前往入座…',
-          description: seat.quote,
-        });
+        visitSeat(seat, isDoubleClick);
         return;
       }
     }
@@ -833,7 +1349,7 @@ async function bootstrap() {
       if (podHits.length > 0 && podHits[0].object.userData.podium) {
         const podium = podHits[0].object.userData.podium;
         nav.walkTo(podHits[0].point, { run: isDoubleClick, podium });
-        hud.showToast(`正在步上「${podium.label}」…`);
+        hud.showToast(`正在步上「${plain(podium.label, '讲台')}」…`);
         return;
       }
     }
@@ -887,7 +1403,7 @@ async function bootstrap() {
         if (enterVp && !cameraIndoor) {
           nav.goToViewpoint(enterVp);
           hud.syncActiveViewpoint(enterVp);
-          hud.showToast(`已直达室内：${meta.name.replace(/（.*?）/g, '')}（按 Esc 返回全景）`);
+          hud.showToast(`已直达室内：${plain(meta.name, '室内').replace(/（.*?）/g, '')}（按 Esc 返回全景）`);
         } else {
           nav.focusPoint(landmarkHits[0].point, { zoomDist: cameraIndoor ? 5.0 : 26, dur: 0.55 });
           hud.syncActiveViewpoint(null);
@@ -918,226 +1434,194 @@ async function bootstrap() {
     Digit6: 'changyuan_in',
   };
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest('dialog, input, textarea, select')) return;
-    if (QUICK_VIEWPOINT_KEYS[e.code] && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      const vpId = QUICK_VIEWPOINT_KEYS[e.code];
-      if (cruise.isActive()) cruise.stop();
-      if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-      }
-      nav.goToViewpoint(vpId);
-      hud.syncActiveViewpoint(vpId);
+    if (e.ctrlKey || e.altKey || e.metaKey || e.target?.closest?.('dialog, input, textarea, select, [popover]')) return;
+    if (document.querySelector('dialog[open]') || findOpenPopover()) return;
+    if (QUICK_VIEWPOINT_KEYS[e.code] && !e.repeat) {
+      jumpView(QUICK_VIEWPOINT_KEYS[e.code]);
       return;
     }
     if (e.code === 'Escape' && !e.repeat) {
-      if (cruise.isActive()) {
-        cruise.stop();
-        nav.setMode('orbit');
-      } else if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-        nav.releaseToSafeOrbit();
-      } else if (isPositionIndoor(camera.position.x, camera.position.z, currentEra) || nav.getMode() === 'walk') {
-        nav.goToViewpoint('overview');
-        hud.syncActiveViewpoint('overview');
-      }
+      if (cruise.isActive() || nav.getControlledActor()) returnToVisit();
+      else if (nav.getMode() === 'walk') exitWalk();
+      else jumpView('overview');
       return;
     }
     if (e.code === 'KeyT' && !e.repeat) {
-      const next = currentEra === 'modern' ? 'ancient' : 'modern';
-      applyEra(next, true).then(() => hud.syncEra(next));
+      selectEra(otherEra());
     } else if (e.code === 'KeyP' && !e.repeat) {
-      if (nav.getControlledActor()) {
-        actorSys.releaseTakeover();
-        nav.setControlledActor(null);
-        nav.releaseToSafeOrbit();
-      } else {
-        const roster = actorSys.getRoster(currentEra);
-        const firstStu = roster.find((r) => r.role === 'student') || roster[0];
-        if (firstStu) takeoverActorById(firstStu.id);
-      }
+      if (nav.getControlledActor()) returnToVisit();
+      else chooseRole('student');
     } else if (e.code === 'KeyM' && !e.repeat) {
-      campusMap.openFull();
+      document.getElementById('btn-map-open').click();
     } else if (e.code === 'KeyV' && !e.repeat) {
-      if (cruise.isActive()) cruise.stop();
-      nav.setMode(nav.getMode() === 'walk' ? 'orbit' : 'walk');
+      if (nav.getMode() === 'walk') exitWalk();
+      else enterFreeWalk();
     } else if (e.code === 'KeyC' && !e.repeat) {
       if (cruise.isActive()) {
-        cruise.stop();
-        nav.setMode('orbit');
+        returnToVisit();
       } else {
         hud.startDefaultCruise();
       }
     }
   });
 
-  window.addEventListener('resize', () => {
-    const w = window.innerWidth;
-    const h = window.innerHeight;
+  const handleResize = () => {
+    const w = Math.round(window.visualViewport?.width || window.innerWidth);
+    const h = Math.round(window.visualViewport?.height || window.innerHeight);
+    if (!w || !h) return;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     if (composer) composer.setSize(w, h);
-  });
+  };
+  window.addEventListener('resize', handleResize);
+  window.visualViewport?.addEventListener?.('resize', handleResize);
+  window.addEventListener('orientationchange', handleResize);
 
   // Diagnostic handle for headless browser automated verification (Step 4)
   window.__PJSY_TWIN__ = {
     getStats() {
-      const activeActors = actorSys.getActors(currentEra);
-      let sportsCount = 0;
-      let indoorCount = 0;
-      let outsideGateCount = 0;
-      let calisthenicsCount = 0;
-      let minActorDist = 999;
-      for (let i = 0; i < activeActors.length; i++) {
-        const a = activeActors[i];
-        const { x, z } = a.rig.root.position;
-        if (currentEra === 'modern' && x >= -75 && x <= -24 && z >= -81 && z <= 12.5) sportsCount++;
-        if (currentEra === 'modern' && z > 48.0) outsideGateCount++;
-        if (a.rig.getActionName() === 'Calisthenics') calisthenicsCount++;
-        if (
-          (Math.abs(x) <= 14.5 && z <= -17.0 && z >= -30.5) ||
-          (currentEra === 'modern' && x >= 30.0 && x <= 42.0 && z <= 4.0 && z >= -26.0) ||
-          (currentEra === 'modern' && x >= -45.0 && x <= -21.0 && z <= 44.5 && z >= 34.6) ||
-          (currentEra === 'ancient' && z <= -44.2 && z >= -53.2 && Math.abs(x) <= 14.0) ||
-          (currentEra === 'ancient' && Math.abs(x) >= 22.8 && Math.abs(x) <= 28.0 && z <= -3.0 && z >= -27.0)
-        ) {
-          indoorCount++;
-        }
-        if (a.state !== 'sit' && a.rig.root.visible) {
-          for (let j = i + 1; j < activeActors.length; j++) {
-            const b = activeActors[j];
-            if (b.state === 'sit' || !b.rig.root.visible) continue;
-            const d = Math.hypot(x - b.rig.root.position.x, z - b.rig.root.position.z);
-            if (d < minActorDist) minActorDist = d;
-          }
-        }
-      }
       let pointLightCount = 0;
       scene.traverse((o) => { if (o.isPointLight && o.visible) pointLightCount++; });
-      let lod1Actors = 0;
-      for (const a of activeActors) {
-        if (a.rig.root.visible && a.rig.getLodLevel?.() === 1) lod1Actors++;
-      }
+      const snapshot = twin.getSnapshot();
       return {
         era: currentEra,
+        requestedEra,
+        reducedMotion,
+        muted: soundscape.isMuted(),
         quality: activeQualityTier,
         useBloom: activePreset.useBloom,
         hasComposer: !!composer,
         dpr: renderer.getPixelRatio(),
         drawCalls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
+        geometries: renderer.info.memory.geometries,
         textures: renderer.info.memory.textures,
+        programs: renderer.info.programs ? renderer.info.programs.length : 0,
         pointLights: pointLightCount,
         shadowAutoUpdate: renderer.shadowMap.autoUpdate,
-        lod1Actors,
-        simTime: twin.getSnapshot().timeText,
-        clockMode: twin.getClockMode(),
+        simTime: snapshot.timeText,
+        sceneMinutes: snapshot.minutes,
+        light: env.getTimePreset(),
+        exposure: renderer.toneMappingExposure,
         weather: {
           mode: currentWeather.mode,
           condition: currentWeather.condition,
           precip: currentWeather.precip,
-          tempC: currentWeather.tempC,
+          season: currentWeather.season,
+          source: currentWeather.source,
           label: currentWeather.label,
         },
-        eventId: twin.getSnapshot().eventId,
-        gateOpen: twin.getSnapshot().gateOpen,
-        ebikeCount: activeEbikeCount,
-        totalActiveActors: activeActors.length,
-        calisthenicsCount,
-        minActorDist: Number(minActorDist.toFixed(3)),
-        sportsCount,
-        indoorCount,
-        outsideGateCount,
+        eventId: snapshot.eventId,
+        gateOpen: snapshot.gateOpen,
+        ebikeCount: currentEra === 'modern' ? activeEbikeCount : 0,
         navMode: nav.getMode(),
-        controlledActor: nav.getControlledActor()?.name || null,
+        story: story.active() ? story.state() : null,
+        storyCast: storyScene.positions(),
+        direction: camera.getWorldDirection(new THREE.Vector3()).toArray(),
       };
     },
-    setEra: (era) => applyEra(era, false).then(() => hud.syncEra(era)),
-    jumpMinute: (min) => twin.jumpToMinute(min, { instant: true }),
-    setClockMode: async (m) => {
-      const eng = m === 'realtime' ? await ensurePredictionEngine() : null;
-      const pred = eng ? computePredWithEngine(eng, realWorldSync.getState().realMinutes) : null;
-      return twin.setClockMode(m, pred);
+    setEra: selectEra,
+    jumpMinute(min) { leaveTourForClock(); twin.jumpToMinute(min, { instant: true }); },
+    getWeather: () => currentWeather,
+    setSoundMuted: (m) => hud.syncSound(soundscape.setMuted(m)),
+    getCameraPos: () => nav.getControlledActor() ? null : ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
+    goToSpace(id) {
+      if (!CAMPUS_SPACES[currentEra].some((s) => s.id === id)) return;
+      dropController();
+      nav.goToSpace(id);
     },
-    setWeather: (mode) => realWorldSync.setWeatherMode(mode),
-    getWeather: () => realWorldSync.getState(),
-    getPrediction: async () => {
-      const eng = await ensurePredictionEngine();
-      return computePredWithEngine(eng);
-    },
-    addLedgerEvent: async (ev) => {
-      const eng = await ensurePredictionEngine();
-      const e = eng.addEvent(ev || {});
-      return { entry: e, prediction: computePredWithEngine(eng) };
-    },
-    ringBell: (type) => twin.ringBell(type, currentEra),
-    setSoundMuted: (m) => soundscape.setMuted(m),
-    getCameraPos: () => ({ x: camera.position.x, y: camera.position.y, z: camera.position.z }),
-    goToSpace: (id) => nav.goToSpace(id),
-    goToViewpoint: (id) => nav.goToViewpoint(id),
-    takeover: (id, mode = 'actor_tp') => takeoverActorById(id, mode),
-    teleport: (x, z) => nav.teleportControlledTo(x, z),
-    setViewMode: (m) => nav.setMode(m),
-    getRoster: () => actorSys.getRoster(currentEra),
+    goToViewpoint: jumpView,
   };
 
+  story.start();
+
   // Reveal interactive Hero Campus immediately on first painted frame!
-  requestAnimationFrame(() => { loadingScreen.classList.add('is-hidden'); });
+  requestAnimationFrame(() => { hideLoadingOverlay(); });
 
-  // Progressive Post-First-Paint Streaming (zero critical-path blocking!):
-  // 1) Tier-2 secondary exterior wings/props/ebikes + 7 sculpted characters stream first
-  // 2) Heavy PBR normal/ORM detail maps & low-priority HDRI upgrade only AFTER characters & secondary wings settle,
-  //    avoiding bandwidth contention on slow links!
-  scheduleBackgroundTask(() => {
-    const streamPromise = campus.startBackgroundStream();
-    const actorsPromise = actorSys.startBackgroundLoad();
-    Promise.allSettled([streamPromise, actorsPromise]).then(() => {
-      scheduleBackgroundTask(() => {
-        heavyStartupDeferred = false;
-        setMaterialDetailQuality({
-          useDetailMaps: activePreset.useDetailMaps,
-          canvasScale: activePreset.canvasTexScale,
-        });
-        env.setHdriDeferred(false);
-        const snapPost = twin.getSnapshot();
-        const isRtPost = snapPost.clockMode === 'realtime';
-        env.updateBySolarAndWeather({
-          minutes: snapPost.minutes,
-          sunElevationDeg: isRtPost ? currentWeather.sunElevationDeg : null,
-          sunAzimuthDeg: isRtPost ? currentWeather.sunAzimuthDeg : null,
-          weather: currentWeather,
-          force: true,
-        });
-      }, 120);
-    });
-  }, 40);
-
-  // Warm prediction module in idle background
-  scheduleBackgroundTask(() => { ensurePredictionEngine(); }, 650);
+  // Don't compete with the greeting and the first walk for decode time.
+  function startCampusBackground() {
+    if (currentEra === 'modern' && !backgroundStarted) {
+      backgroundStarted = true;
+      campus.startBackgroundStream();
+    }
+    if (!actorBgStarted || !realActorSys) {
+      actorBgStarted = true;
+      actorSys.startBackgroundLoad().catch(() => { actorBgStarted = false; });
+    } else {
+      realActorSys.setEra(currentEra).catch(() => {});
+    }
+  }
 
   const clock = new THREE.Clock();
-  let lastHudClockSync = 0;
   let lastBubbleSync = 0;
   let lastRenderedFrameMs = 0;
   let isPageHidden = document.hidden;
+  let isContextLost = false;
+  let contextLostTimer = null;
   let isWindowFocused = typeof document.hasFocus === 'function' ? document.hasFocus() : true;
   const mapDialogEl = document.getElementById('map-dialog');
-  const predictDialogEl = document.getElementById('predict-dialog');
   const aboutDialogEl = document.getElementById('about-dialog');
   const bubbleVec = new THREE.Vector3();
 
-  // Sliding-window Auto-FPS Governor (steps down quality smoothly on struggling old PCs/phones)
-  let fpsSampleStartMs = performance.now() + 4000;
-  let fpsSampleFrames = 0;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    isContextLost = true;
+    clearCue();
+    clock.stop();
+    soundscape.setSuspended(true);
+    clearTimeout(contextLostTimer);
+    showLoadingFallback({
+      message: '三维画面上下文暂时中断，正在等待系统恢复；也可先查看校史档案与静态预览。',
+      urgent: true,
+      canRetry: false,
+      expandHelp: true,
+    });
+    contextLostTimer = setTimeout(() => {
+      if (!isContextLost) return;
+      showLoadingFallback({
+        message: '三维画面未能自动恢复，请刷新页面重试，或先查看校史档案与静态预览。',
+        urgent: true,
+        canRetry: false,
+        expandHelp: true,
+      });
+    }, 4500);
+  });
+
+  canvas.addEventListener('webglcontextrestored', () => {
+    clearTimeout(contextLostTimer);
+    contextLostTimer = null;
+    if (!isContextLost) return;
+    isContextLost = false;
+    hideLoadingOverlay();
+    clock.start();
+    clock.getDelta();
+    prevGovernorRafMs = 0;
+    fpsSampleStartMs = performance.now() + 2500;
+    fpsSampleFrames = 0;
+    lowFpsStrikes = 0;
+    soundscape.setSuspended(isPageHidden);
+    env.updateBySolarAndWeather({ minutes: twin.getSnapshot().minutes, weather: currentWeather, force: true });
+    env.requestShadowRefresh();
+    if (story.active()) {
+      const s = story.state();
+      storyScene.frame(s, 0, reducedMotion);
+      campus.update(0, elapsedRef, camera.position);
+      hud?.renderStory(s);
+    } else {
+      campus.update(0, elapsedRef, camera.position);
+      try { canvas?.focus?.(); } catch {}
+    }
+  });
 
   const wakeRenderImmediately = () => {
     if (!isWindowFocused) {
       isWindowFocused = true;
       lastRenderedFrameMs = 0;
-      fpsSampleStartMs = performance.now() + 1500;
+      prevGovernorRafMs = 0;
+      fpsSampleStartMs = performance.now() + 2500;
       fpsSampleFrames = 0;
+      lowFpsStrikes = 0;
     }
   };
   window.addEventListener('focus', wakeRenderImmediately);
@@ -1151,24 +1635,27 @@ async function bootstrap() {
     isPageHidden = document.hidden;
     soundscape.setSuspended(isPageHidden);
     if (isPageHidden) {
+      clearCue();
       clock.stop();
     } else {
       clock.start();
       clock.getDelta();
-      fpsSampleStartMs = performance.now() + 2000;
+      prevGovernorRafMs = 0;
+      fpsSampleStartMs = performance.now() + 2500;
       fpsSampleFrames = 0;
+      lowFpsStrikes = 0;
       env.requestShadowRefresh();
     }
   });
 
   function animate(nowMs) {
     requestAnimationFrame(animate);
-    if (isPageHidden) return;
+    if (isPageHidden || isContextLost) return;
 
     // 100% Zero-Visual-Loss Eco Throttling: ONLY drop to 12 FPS when a modal dialog covers the screen or window is unfocused!
     const isOccludedOrUnfocused =
       !isWindowFocused ||
-      !!(mapDialogEl?.open || predictDialogEl?.open || aboutDialogEl?.open);
+      !!(mapDialogEl?.open || aboutDialogEl?.open);
     const capFps = isOccludedOrUnfocused ? 12 : (activePreset.targetFps || 0);
     if (capFps > 0 && lastRenderedFrameMs > 0) {
       const minIntervalMs = 1000 / capFps - 1.2;
@@ -1180,30 +1667,16 @@ async function bootstrap() {
     const elapsed = clock.elapsedTime;
     elapsedRef = elapsed;
 
-    twin.update(dt);
-    const snap = twin.getSnapshot();
-    const isRt = snap.clockMode === 'realtime';
-    env.updateBySolarAndWeather({
-      minutes: snap.minutes,
-      sunElevationDeg: isRt ? currentWeather.sunElevationDeg : null,
-      sunAzimuthDeg: isRt ? currentWeather.sunAzimuthDeg : null,
-      weather: currentWeather,
-    });
+    if (story.active()) story.update(dt);
+    else if (cruise.isActive()) cruise.update(dt, camera);
+    else twin.update(dt);
 
-    if (nowMs - lastHudClockSync > 350) {
-      lastHudClockSync = nowMs;
-      hud.syncClock(snap);
-      const evTitle = (snap.eventMeta?.modernTitle || '校园实时仿真').split('·')[0].trim();
-      campus.updateDynamicInfo({
-        simMinutes: snap.minutes,
-        ledTop: `苏州市平江实验学校 · ${currentWeather.label || '晴'} ${currentWeather.tempC ?? 18}°C`,
-        ledBottom: `${snap.timeText} ${evTitle} · 博学笃行 尚美致远`,
-      });
-    }
+    const snap = twin.getSnapshot();
+    env.updateBySolarAndWeather({ minutes: snap.minutes, weather: currentWeather });
 
     ground.water.update(elapsed, env.getSkyHex(), camera.position);
     campus.update(dt, elapsed, camera.position);
-    actorSys.update(dt, elapsed, camera);
+    if (!story.active()) actorSys.update(dt, elapsed, camera);
     atmosphere.setLanternGlow(env.getLanternBoost());
     const camIsIndoor = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
     atmosphere.update(dt, elapsed, camera.position, camIsIndoor);
@@ -1222,7 +1695,7 @@ async function bootstrap() {
 
     if (nowMs - lastBubbleSync > 140) {
       lastBubbleSync = nowMs;
-      const hints = actorSys.getNearbyDialogueHints(camera.position);
+      const hints = story.active() ? [] : actorSys.getNearbyDialogueHints(camera.position);
       const projected = [];
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -1238,19 +1711,10 @@ async function bootstrap() {
       hud.updateSpeechBubbles(projected);
     }
 
-    if (cruise.isActive()) {
-      cruise.update(dt, camera);
-    } else {
-      nav.update(dt, elapsed);
-    }
+    if (!cruise.isActive()) nav.update(dt, elapsed);
 
-    campusMap.update(nowMs, {
-      actors: actorSys.getActors(currentEra),
-      ebikeCount: currentEra === 'modern' ? activeEbikeCount : 0,
-      playerPos: focusPos,
-      playerYaw: nav.getCameraYaw(),
-      controlled: !!controlled,
-    });
+    keepCameraOutside(camera.position, currentEra);
+    campusMap.updateDirection(nav.getCameraYaw());
 
     env.tickShadow(focusPos, campus.isGateAnimating());
 
@@ -1260,19 +1724,36 @@ async function bootstrap() {
       renderer.render(scene, camera);
     }
 
-    // Auto-FPS Governor check (3.5s sliding window ONLY when window is actively focused & unoccluded!)
-    if (!isOccludedOrUnfocused && !userLockedQuality && activeQualityTier !== 'low' && nowMs >= fpsSampleStartMs) {
+    // Auto-FPS Governor check (excludes startup, era switching, occlusion, and tab-wakeup gaps)
+    const isStartupOrSwitch =
+      !loadingScreen.classList.contains('is-hidden') ||
+      (story.active() && ['loading', 'switching'].includes(story.state().stage));
+    const rafGap = prevGovernorRafMs > 0 ? nowMs - prevGovernorRafMs : 0;
+    prevGovernorRafMs = nowMs;
+
+    if (isOccludedOrUnfocused || isStartupOrSwitch || rafGap > 250) {
+      fpsSampleStartMs = nowMs + 2500;
+      fpsSampleFrames = 0;
+      lowFpsStrikes = 0;
+    } else if (!userLockedQuality && activeQualityTier !== 'low' && nowMs >= fpsSampleStartMs) {
       fpsSampleFrames += 1;
       const windowDur = nowMs - fpsSampleStartMs;
-      if (windowDur >= 3500) {
+      if (windowDur >= 3000) {
         const avgFps = (fpsSampleFrames * 1000) / windowDur;
-        if (avgFps < 25) {
-          const nextTier = activeQualityTier === 'high' ? 'balanced' : 'low';
-          const nextLabel = QUALITY_PRESETS[nextTier].label;
-          applyQuality(nextTier, { manual: false });
-          if (hud) hud.showToast(`检测到当前设备负载较高，已自动优化至「${nextLabel}」流畅省电模式`);
-          fpsSampleStartMs = nowMs + 4000;
+        if (avgFps < 24) {
+          lowFpsStrikes += 1;
+          if (lowFpsStrikes >= 2 || avgFps < 16) {
+            const nextTier = activeQualityTier === 'high' ? 'balanced' : 'low';
+            const nextLabel = QUALITY_PRESETS[nextTier].label;
+            applyQuality(nextTier, { manual: false });
+            if (hud) hud.showToast(`检测到当前设备负载较高，已自动优化至「${nextLabel}」流畅省电模式`);
+            fpsSampleStartMs = nowMs + 5000;
+            lowFpsStrikes = 0;
+          } else {
+            fpsSampleStartMs = nowMs;
+          }
         } else {
+          lowFpsStrikes = 0;
           fpsSampleStartMs = nowMs;
         }
         fpsSampleFrames = 0;
@@ -1284,6 +1765,27 @@ async function bootstrap() {
 
 bootstrap().catch((err) => {
   console.error('Digital Twin initialization failed:', err);
+  const screen = document.getElementById('loading-screen');
   const status = document.getElementById('loading-status');
-  if (status) status.textContent = '场景加载遇到一点问题，请刷新页面重试';
+  const actions = document.getElementById('loading-actions');
+  const retryBtn = document.getElementById('loading-retry-btn');
+  const archiveBtn = document.getElementById('loading-archive-btn');
+  const help = document.getElementById('loading-static-help');
+  if (screen) {
+    screen.setAttribute('role', 'alert');
+    screen.setAttribute('aria-live', 'assertive');
+    screen.classList.remove('is-hidden');
+  }
+  if (status) status.textContent = '场景加载遇到一点问题，请点「重试加载」或查看下方静态预览与校史档案。';
+  if (actions) actions.hidden = false;
+  if (help) help.open = true;
+  if (archiveBtn && !archiveBtn.dataset.fallbackWired) {
+    archiveBtn.dataset.fallbackWired = '1';
+    archiveBtn.addEventListener('click', () => openStaticArchiveDialog());
+  }
+  if (retryBtn && !retryBtn.dataset.fallbackWired) {
+    retryBtn.dataset.fallbackWired = '1';
+    retryBtn.addEventListener('click', () => window.location.reload());
+  }
+  try { (retryBtn || archiveBtn)?.focus?.(); } catch {}
 });

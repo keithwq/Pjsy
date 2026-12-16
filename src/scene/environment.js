@@ -107,6 +107,7 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
   pmrem.compileEquirectangularShader();
   const rgbeLoader = new RGBELoader();
   const hdrCache = new Map();
+  const hdrInflight = new Map();
 
   // Freeze continuous per-frame shadow rendering: static architecture only refreshes when solar angle or focus shifts!
   renderer.shadowMap.autoUpdate = false;
@@ -258,7 +259,7 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
     tex.colorSpace = THREE.SRGBColorSpace;
     const rt = pmrem.fromEquirectangular(tex);
     tex.dispose();
-    const pair = { bg: rt.texture, env: rt.texture };
+    const pair = { bg: rt.texture, env: rt.texture, rt, procedural: true };
     hdrCache.set(procKey, pair);
     return pair;
   }
@@ -266,27 +267,39 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
   async function ensureHdri(hdrPath) {
     if (!hdrPath) return null;
     if (hdrCache.has(hdrPath)) return hdrCache.get(hdrPath);
-    let tex = null;
-    if (typeof fetch === 'function') {
-      const res = await fetch(hdrPath, { priority: 'low' });
-      if (!res.ok) throw new Error(`HDR fetch failed: ${res.status}`);
-      const buf = await res.arrayBuffer();
-      const parsed = rgbeLoader.parse(buf);
-      tex = new THREE.DataTexture(parsed.data, parsed.width, parsed.height, THREE.RGBAFormat, parsed.type);
-      tex.minFilter = THREE.LinearFilter;
-      tex.magFilter = THREE.LinearFilter;
-      tex.generateMipmaps = false;
-      tex.flipY = true;
-      tex.needsUpdate = true;
-    } else {
-      tex = await rgbeLoader.loadAsync(hdrPath);
-    }
-    tex.mapping = THREE.EquirectangularReflectionMapping;
-    const rt = pmrem.fromEquirectangular(tex);
-    tex.dispose();
-    const pair = { bg: rt.texture, env: rt.texture };
-    hdrCache.set(hdrPath, pair);
-    return pair;
+    if (hdrInflight.has(hdrPath)) return hdrInflight.get(hdrPath);
+    const task = (async () => {
+      let tex = null;
+      if (typeof fetch === 'function') {
+        const res = await fetch(hdrPath, { priority: 'low' });
+        if (!res.ok) throw new Error(`HDR fetch failed: ${res.status}`);
+        const buf = await res.arrayBuffer();
+        const parsed = rgbeLoader.parse(buf);
+        tex = new THREE.DataTexture(parsed.data, parsed.width, parsed.height, THREE.RGBAFormat, parsed.type);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.generateMipmaps = false;
+        tex.flipY = true;
+        tex.needsUpdate = true;
+      } else {
+        tex = await rgbeLoader.loadAsync(hdrPath);
+      }
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      const rt = pmrem.fromEquirectangular(tex);
+      tex.dispose();
+      const pair = { bg: rt.texture, env: rt.texture, rt, procedural: false };
+      if (useHdri) {
+        hdrCache.set(hdrPath, pair);
+      } else {
+        rt.dispose();
+        return null;
+      }
+      return pair;
+    })().finally(() => {
+      hdrInflight.delete(hdrPath);
+    });
+    hdrInflight.set(hdrPath, task);
+    return task;
   }
 
   function applySkyEnvironment(hdrPath, procKey) {
@@ -481,9 +494,21 @@ export function createEnvironment(scene, renderer, initialPreset = {}) {
       renderer.shadowMap.type = shadowType;
       shadowChanged = true;
     }
+    const hadHdri = useHdri;
     const envChanged = (useHdri !== enableHdri) || (usePointLights !== enablePointLights);
     useHdri = enableHdri;
     usePointLights = enablePointLights;
+    if (hadHdri && !enableHdri) {
+      const procFallback = hdrCache.get('proc_autumn') || buildProceduralSkyPair('proc_autumn');
+      scene.background = procFallback.bg;
+      scene.environment = procFallback.env;
+      for (const [k, entry] of hdrCache.entries()) {
+        if (entry && !entry.procedural) {
+          entry.rt?.dispose?.();
+          hdrCache.delete(k);
+        }
+      }
+    }
     if (envChanged) {
       activeEnvKey = '__dirty__';
       lastAppliedSig = '';

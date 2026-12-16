@@ -6,6 +6,26 @@ import {
   getFoliageCardTexture,
 } from '../materials/pbrMaterials.js';
 
+// Local bridge study only. Ground, water and airborne leaves share a
+// silhouette and a size reference, not a simulated continuous trajectory.
+export const bridgeStudy = import.meta.env.VITE_GINKGO_STUDY === '1'
+  && new URLSearchParams(location.search).get('grove') !== 'off';
+
+export function bridgeLeaf() {
+  const fan = new THREE.Shape();
+  fan.moveTo(-0.003, -0.058);
+  fan.lineTo(-0.002, -0.016);
+  fan.lineTo(-0.062, 0.018);
+  fan.quadraticCurveTo(-0.048, 0.055, -0.012, 0.059);
+  fan.lineTo(0.002, 0.035);
+  fan.lineTo(0.009, 0.058);
+  fan.quadraticCurveTo(0.046, 0.057, 0.062, 0.023);
+  fan.lineTo(0.003, -0.016);
+  fan.lineTo(0.002, -0.058);
+  fan.closePath();
+  return new THREE.ShapeGeometry(fan, 4);
+}
+
 function withUv1(geo) {
   if (geo.attributes.uv && !geo.attributes.uv1) {
     geo.setAttribute('uv1', geo.attributes.uv);
@@ -652,9 +672,23 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
     roughness: 0.80,
   });
 
+  // Blend only the outside of the existing ground into the current sky. The
+  // entire campus and both canals stay opaque. Use the same pass in both eras.
+  earthMat.transparent = true;
+  earthMat.depthWrite = false;
+  earthMat.onBeforeCompile = shader => {
+    shader.vertexShader = 'varying vec2 vEarthOffset;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n vEarthOffset = position.xz - vec2(0.0, -16.0);'
+    );
+    shader.fragmentShader = 'varying vec2 vEarthOffset;\n' + shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      'diffuseColor.a *= 1.0 - smoothstep(200.0, 257.0, length(vEarthOffset));\n#include <opaque_fragment>'
+    );
+  };
   const earth = new THREE.Mesh(createHollowEarthGeometry(), earthMat);
   earth.receiveShadow = true;
-  earth.renderOrder = 3; // Drawn last among opaques -> hardware Early-Z rejects all pixels covered by buildings & campus ground!
+  earth.renderOrder = -10; // Behind glass, foliage and water in the transparent pass.
   sharedParent.add(earth);
 
   // 1. Pingjiang Canal & Pingjiang Pedestrian Street along West Border (x in [-112, -94.5])
@@ -720,14 +754,20 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   for (let pz = -92; pz <= 52; pz += 18) {
     treePositions.push([-102.2, pz, 0.86, pz * 0.4, false]);
   }
-  // Outer ring trees
-  for (let i = 0; i < 36; i++) {
-    const ang = (i / 36) * Math.PI * 2;
-    const rad = 128 + (i % 3) * 12;
-    const tx = Math.cos(ang) * rad;
-    const tz = -18 + Math.sin(ang) * rad;
-    if (tx > -104 && tx < 100 && tz > -110 && tz < 86) continue;
-    treePositions.push([tx, tz, 0.98 + (i % 3) * 0.22, i * 1.1, i % 4 === 0]);
+  // Small, uneven silhouettes beyond the walls. Leave gaps between groups,
+  // keep the canal views open and reuse the same instance buffers.
+  const groves = [
+    [-132, -67, 3], [-91, -138, 4], [-59, -147, 2], [-15, -136, 3],
+    [12, -148, 2], [71, -143, 4], [123, -98, 3], [141, -35, 2],
+    [126, 39, 3], [74, 113, 2], [19, 124, 4], [-66, 113, 3],
+  ];
+  for (const [x, z, count] of groves) {
+    for (let i = 0; i < count; i++) {
+      const angle = x * 0.21 + i * 2.4;
+      const scale = 0.92 + 0.21 * Math.cos(angle * 1.7);
+      treePositions.push([x + Math.cos(angle) * i * 2.9, z + Math.sin(angle) * i * 2.2,
+        scale, angle, i === 3]);
+    }
   }
 
   const trunkGeo = withUv1(new THREE.CylinderGeometry(0.20, 0.30, 3.2, 6));
@@ -747,7 +787,8 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
 
   let cIdx = 0;
   treePositions.forEach(([tx, tz, sc, ry, isGold], idx) => {
-    dummy.position.set(tx, 1.6 * sc, tz);
+    // The surrounding terrain is at -0.08 m, below the campus pavement.
+    dummy.position.set(tx, 1.6 * sc - 0.10, tz);
     dummy.rotation.set(0, ry, 0);
     dummy.scale.setScalar(sc);
     dummy.updateMatrix();
@@ -768,7 +809,7 @@ function buildDistantSuzhouBackdrop(sharedParent, modernParent) {
   sharedParent.add(trunkInst, cardInst);
 }
 
-function buildPanchiWater(parent) {
+function buildPanchiWater(parent, scene) {
   const shape = new THREE.Shape();
   shape.absarc(0, 0, 9.48, Math.PI, Math.PI * 2, false);
   shape.closePath();
@@ -814,10 +855,47 @@ function buildPanchiWater(parent) {
       uniform vec3 uSkyColor;
       varying vec3 vWorldPos;
       varying vec2 vUvLocal;
+
+      // Reflect just the near face of panchi_bridge.forma in the pond plane.
+      // Local Z starts at the straight bank. The arch springs at water level.
+      vec3 bridgeReflection(vec3 water, vec3 viewDir, vec2 ripple) {
+        float edgeX = abs(vUvLocal.x) - 1.65;
+        float along = vUvLocal.y - 4.85;
+        float shoulder = smoothstep(1.30, 1.47, abs(along));
+        float cover = 1.0 - smoothstep(-0.12, 0.42, edgeX);
+        water *= 1.0 - cover * mix(0.35, 0.52, shoulder);
+
+        // A ray from the mirrored eye must meet the side in front of it.
+        // Looking down from the deck or along the span leaves only contact shade.
+        float facing = sign(vUvLocal.x) * viewDir.x;
+        float weight = smoothstep(0.06, 0.36, facing)
+                     * (1.0 - smoothstep(0.68, 0.94, viewDir.y))
+                     * (1.0 - smoothstep(13.0, 29.0, distance(cameraPosition, vWorldPos)));
+        if (weight <= 0.0 || edgeX <= 0.0) return water;
+
+        float travel = edgeX / max(facing, 0.06);
+        vec2 hit = vec2(along, 0.0) + travel * vec2(-viewDir.z, viewDir.y);
+        // Keep the join fixed. Let the reflection soften and break up out on the water.
+        hit += ripple * min(travel * 0.048, 0.13);
+        float blur = 0.035 + min(travel * 0.026, 0.14);
+        float crest = 0.215 + 1.52 * cos(min(abs(hit.x), 5.95) * (3.141593 / 11.9));
+        float span = 1.0 - smoothstep(4.48, 4.85, abs(hit.x));
+        float belowDeck = 1.0 - smoothstep(crest - blur, crest + blur, hit.y);
+        float radius = length(hit);
+        float solid = smoothstep(1.41 - blur, 1.41 + blur, radius);
+        float ring = 1.0 - smoothstep(1.55 - blur, 1.55 + blur, radius);
+        vec3 stone = mix(vec3(0.39, 0.35, 0.29), vec3(0.64, 0.59, 0.50), ring);
+        stone *= 0.30 + 0.70 * uSkyColor.b;
+        float openingShade = 1.0 - 0.45 * smoothstep(0.0, 0.48, travel);
+        vec3 reflected = mix(water * openingShade, stone, solid);
+        return mix(water, reflected, weight * span * belowDeck * 0.64);
+      }
+
       void main() {
         float dist = length(vUvLocal);
         float edge = smoothstep(4.5, 9.45, dist);
-        float rimAO = smoothstep(8.7, 9.5, dist) * 0.35;
+        float bank = min(9.4 - dist, vUvLocal.y - 0.055);
+        float rimAO = (1.0 - smoothstep(0.0, 0.72, bank)) * 0.35;
         float w1 = sin(vUvLocal.x * 1.55 + vUvLocal.y * 1.05 + uTime * 1.35);
         float w2 = cos(vUvLocal.x * 2.35 - vUvLocal.y * 1.95 - uTime * 1.10);
         float w3 = sin(dist * 3.1 - uTime * 1.65) * 0.45;
@@ -827,6 +905,7 @@ function buildPanchiWater(parent) {
         float fresnel = pow(1.0 - max(dot(viewDir, n), 0.0), 3.0);
         vec3 waterCol = mix(uDeepColor, uShallowColor, edge * 0.62) + vec3(caustic * 0.4, caustic * 0.85, caustic * 0.75);
         vec3 col = mix(waterCol, uSkyColor, clamp(fresnel * 0.68 + 0.14, 0.0, 0.84));
+        col = bridgeReflection(col, viewDir, vec2(w1 + w3, w2 - w3));
         col *= (1.0 - rimAO);
         gl_FragColor = vec4(col, 0.78);
       }
@@ -839,12 +918,13 @@ function buildPanchiWater(parent) {
 
   const floatGeo = new THREE.CircleGeometry(0.11, 5);
   floatGeo.rotateX(-Math.PI / 2);
+  const fanGeo = bridgeStudy ? bridgeLeaf().rotateX(-Math.PI / 2) : null;
   const floatInst = new THREE.InstancedMesh(floatGeo, new THREE.MeshStandardMaterial({ color: 0xdfa822, roughness: 0.75 }), 16);
   const floatData = [];
   for (let i = 0; i < 16; i++) {
     const ang = 0.25 + ((i * 0.41) % (Math.PI - 0.5));
     const rad = 2.6 + (i % 5) * 1.35;
-    floatData.push({ bx: Math.cos(ang) * rad, bz: 14.5 + Math.sin(ang) * rad, phase: i * 0.7 });
+    floatData.push({ bx: Math.cos(ang) * rad, bz: Math.sin(ang) * rad, phase: i * 0.7 });
   }
   parent.add(floatInst);
 
@@ -883,31 +963,66 @@ function buildPanchiWater(parent) {
   }
   parent.add(lilyInst);
 
+  // Reuse the actual triangulation rather than assuming a fan from the centre.
+  // Cache each drifting leaf's face until it crosses an edge.
+  const surface = [];
+  const sample = new THREE.Vector3(), weights = new THREE.Vector3();
+  if (bridgeStudy) {
+    const pos = geom.getAttribute('position');
+    for (let i = 0; i < geom.index.count; i += 3) {
+      const corners = [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(pos, geom.index.getX(i + k)));
+      surface.push(new THREE.Triangle(...corners));
+    }
+  }
+  function pondSurface(leaf, x, z, time) {
+    sample.set(x, 0, z);
+    if (!leaf.face?.containsPoint(sample)) leaf.face = surface.find(t => t.containsPoint(sample));
+    if (!leaf.face) return 0.095;
+    const { a, b, c } = leaf.face;
+    leaf.face.getBarycoord(sample, weights);
+    const wave = p => Math.sin(p.x * 1.6 + time * 2) + Math.cos(p.z * 1.9 - time * 1.7);
+    return 0.095 + 0.012 * (wave(a) * weights.x + wave(b) * weights.y + wave(c) * weights.z);
+  }
   let koiInitDone = false;
+  let modern = true;
   return {
+    setEra(era) {
+      modern = era === 'modern';
+      // A distant switch still needs one fresh set of matrices and bounds.
+      koiInitDone = false;
+    },
     update(elapsed, skyHex, cameraPos = null) {
       waterUniforms.uTime.value = elapsed;
       if (skyHex !== undefined) {
         waterUniforms.uSkyColor.value.setHex(skyHex);
       }
+      const local = bridgeStudy && modern;
+      if (bridgeStudy) floatInst.visible = !local || scene.userData.bridgeAutumn !== false;
       // Skip sub-pixel floating leaf & koi matrix uploads when camera is far from Panchi Pond!
       if (koiInitDone && cameraPos && Math.hypot(cameraPos.x, cameraPos.z - 14.5) > 58) {
         return;
       }
-      koiInitDone = true;
-      for (let i = 0; i < floatData.length; i++) {
+      if (bridgeStudy && !koiInitDone) {
+        floatInst.geometry = local ? fanGeo : floatGeo;
+        floatInst.count = local ? 10 : floatData.length;
+      }
+      for (let i = 0; i < floatInst.count; i++) {
         const fl = floatData[i];
-        dummy.position.set(
-          fl.bx + Math.sin(elapsed * 0.35 + fl.phase) * 0.18,
-          0.102,
-          fl.bz + Math.cos(elapsed * 0.28 + fl.phase) * 0.16
-        );
+        const x = (local ? Math.min(-2.15, -Math.abs(fl.bx)) : fl.bx) + Math.sin(elapsed * 0.35 + fl.phase) * 0.18;
+        const z = fl.bz + Math.cos(elapsed * 0.28 + fl.phase) * 0.16;
+        const height = local ? pondSurface(fl, x, z, elapsed) + 0.004 : 0.102;
+        dummy.position.set(x, height, z + 14.5);
         dummy.rotation.set(0, elapsed * 0.15 + fl.phase, 0);
-        dummy.scale.setScalar(1);
+        dummy.scale.setScalar(local ? 0.81 + (i % 4) * 0.11 : 1);
         dummy.updateMatrix();
         floatInst.setMatrixAt(i, dummy.matrix);
       }
       floatInst.instanceMatrix.needsUpdate = true;
+      if (!koiInitDone) {
+        floatInst.computeBoundingSphere();
+        floatInst.boundingSphere.radius += 0.55;
+        koiInitDone = true;
+      }
 
       for (let i = 0; i < kois.length; i++) {
         const k = kois[i];
@@ -951,7 +1066,7 @@ export function createGroundSystem(scene) {
 
   const perimeterWallOccluders = buildSuzhouPerimeterWalls(sharedGroup, modernGround, ancientGround);
   buildDistantSuzhouBackdrop(sharedGroup, modernGround);
-  const water = buildPanchiWater(sharedGroup);
+  const water = buildPanchiWater(sharedGroup, scene);
 
   const curbMat = createPhotographicPbrMaterial('stone', {
     color: 0x999790,
@@ -1185,6 +1300,7 @@ export function createGroundSystem(scene) {
     setEra(era) {
       ancientGround.visible = era === 'ancient';
       modernGround.visible = era === 'modern';
+      if (bridgeStudy) water.setEra(era);
     },
     setGroundWetness(wetness = 0, isSnow = false) {
       const w = THREE.MathUtils.clamp(wetness, 0, 1);

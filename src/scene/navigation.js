@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { fact } from '../content/facts.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import {
   CAMPUS_BOUNDS,
@@ -9,11 +10,15 @@ import {
   resolveActorAvoidance,
   sampleGroundFast,
   isPositionIndoor,
+  getSpaceAt,
+  inDeskRows,
 } from '../world/campusRegistry.js';
 
 export const VIEWPOINTS = [
-  { id: 'overview', label: '全景鸟瞰', pos: [52, 62, 102], target: [6, 2, -16] },
-  { id: 'dacheng', label: '大成殿', pos: [20, 14, 8], target: [0, 5.2, -18] },
+  { id: 'overview', label: '全景鸟瞰', pos: [32, 87, 91], target: [2, 2, -14] },
+  // Look between the two eaves. The story keeps its original view from the
+  // bridge, and the courtyard still offers a wide three-quarter view.
+  { id: 'dacheng', label: '大成殿', pos: [0, 5.75, -5.25], target: [0, 6.55, -17.15] },
   {
     id: 'dacheng_in',
     label: '大成殿室内',
@@ -24,7 +29,7 @@ export const VIEWPOINTS = [
   },
   {
     id: 'classroom_in',
-    labelModern: '六(5)班(2F)',
+    labelModern: '教室(2F)',
     labelAncient: '明伦堂室内',
     posModern: [57.4, 5.65, -40.3],
     targetModern: [46.9, 5.40, -40.3],
@@ -50,15 +55,6 @@ export const VIEWPOINTS = [
     targetAncient: [-25.6, 1.9, -18.5],
   },
   {
-    id: 'g6_office_in',
-    labelModern: '六年级办公室(2F)',
-    labelAncient: '明伦堂室内',
-    posModern: [65.6, 5.65, -42.8],
-    targetModern: [70.2, 5.10, -40.2],
-    posAncient: [0, 2.4, -45.4],
-    targetAncient: [1.0, 2.1, -52.0],
-  },
-  {
     id: 'music_in',
     labelModern: '长元北楼·音乐教室',
     labelAncient: '西庑廊下',
@@ -68,24 +64,6 @@ export const VIEWPOINTS = [
     targetAncient: [-25.6, 1.9, -18.5],
   },
   {
-    id: 'offices_in',
-    labelModern: '一至六年级教师办公室',
-    labelAncient: '东庑廊下',
-    posModern: [-33.6, 2.25, 24.4],
-    targetModern: [-27.5, 1.65, 18.4],
-    posAncient: [24.2, 2.2, -9.5],
-    targetAncient: [25.6, 1.9, -18.5],
-  },
-  {
-    id: 'principal_in',
-    labelModern: '东北四层楼·校长室与行政办',
-    labelAncient: '尊经阁',
-    posModern: [16.5, 2.25, -81.6],
-    targetModern: [8.1, 1.75, -87.5],
-    posAncient: [12, 8.5, -60],
-    targetAncient: [0, 4.5, -76],
-  },
-  {
     id: 'pe_in',
     labelModern: '西侧操场·行健体育室',
     labelAncient: '射圃观德亭',
@@ -93,15 +71,6 @@ export const VIEWPOINTS = [
     targetModern: [-73.5, 1.55, -58.8],
     posAncient: [-46, 4.2, -34],
     targetAncient: [-54, 2.4, -40],
-  },
-  {
-    id: 'guardhouse_in',
-    labelModern: '南校门·门岗保安室',
-    labelAncient: '万仞宫墙·义路',
-    posModern: [-11.3, 1.85, 45.7],
-    targetModern: [-14.2, 1.45, 45.9],
-    posAncient: [-11.5, 2.4, 56.5],
-    targetAncient: [-11.5, 1.8, 49.0],
   },
   { id: 'panchi', label: '泮池泮桥', pos: [11, 6.8, 28.0], target: [0, 1.5, 16.5] },
   {
@@ -166,7 +135,7 @@ export function createNavigation(
   { getWallOccluders, getActors, onSeatChange, onPodiumChange, onModeChange }
 ) {
   const targetRing = createGroundTargetIndicator(scene);
-  const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+  let reducedMotion = false;
   let fpBobPhase = 0;
 
   const controls = new OrbitControls(camera, domElement);
@@ -180,9 +149,9 @@ export function createNavigation(
     RIGHT: THREE.MOUSE.PAN,
   };
   controls.minDistance = 1.2;
-  controls.maxDistance = 235;
+  controls.maxDistance = 150;
   controls.maxPolarAngle = Math.PI * 0.56;
-  controls.target.set(2, 2, -24);
+  controls.target.set(...VIEWPOINTS[0].target);
 
   // Modes: 'orbit' | 'walk' | 'actor_tp' | 'actor_fp' | 'locked' | 'cruise'
   let mode = 'orbit';
@@ -195,6 +164,53 @@ export function createNavigation(
   });
 
   let controlledActor = null;
+  let walkOrigin = null;
+  let returnView = null;
+  let otherEraView = null;
+  let selectedView = 'overview';
+
+  function captureView() {
+    return {
+      era: currentEra, mode, selectedView, yaw, pitch,
+      position: camera.position.clone(), target: controls.target.clone(),
+    };
+  }
+
+  function restoreView(view) {
+    if (!view || view.era !== currentEra) {
+      goToViewpoint('overview');
+      return;
+    }
+    camera.position.copy(view.position);
+    selectedView = view.selectedView;
+    if (view.mode === 'walk') {
+      setMode('walk');
+      yaw = view.yaw;
+      pitch = view.pitch;
+      camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+    } else {
+      setMode('orbit');
+      controls.target.copy(view.target);
+      camera.position.copy(view.position);
+      updateOrbit();
+    }
+  }
+
+  function rememberVisit() {
+    if (mode === 'orbit' || mode === 'walk') returnView = captureView();
+  }
+
+  function enterWalk() {
+    if (mode === 'walk') return;
+    walkOrigin = mode === 'orbit' ? captureView() : returnView;
+    setMode('walk');
+  }
+
+  function exitWalk() {
+    restoreView(walkOrigin);
+    walkOrigin = null;
+  }
+
   let activeSeat = null;
   let activePodium = null;
   let pendingSeat = null;
@@ -214,6 +230,92 @@ export function createNavigation(
   let curSpeed = 0;
   let pathQueue = [];
   let pathRun = false;
+  const help = document.createElement('button');
+  help.id = 'route-help';
+  help.type = 'button';
+  help.className = 'hud-btn hud-btn-accent';
+  help.hidden = true;
+  help.setAttribute('aria-live', 'polite');
+  help.style.cssText = 'position:fixed;z-index:12;bottom:29%;left:50%;transform:translateX(-50%);max-width:92vw;white-space:normal';
+  domElement.parentElement.append(help);
+
+  // At the locked bridge distance individual strokes can be subpixel. Keep
+  // the transcription next to the existing hall title, only in today's view.
+  const motto = fact('motto').plaque;
+  const storyTitle = document.getElementById('story-title');
+  const storyCard = document.getElementById('story-card');
+  if (storyTitle && storyCard) {
+    const reading = document.createElement('div');
+    if (motto) reading.textContent = `横匾从右往左读「${motto}」`;
+    reading.style.cssText = 'color:#f5da9a;font-size:16px;line-height:1.5';
+    const sideCard = window.matchMedia('(orientation: landscape) and (max-height: 460px)');
+    const syncReading = () => {
+      const stage = document.body.dataset.story;
+      if (stage === 'bridge' && motto) storyTitle.after(reading);
+      else reading.remove();
+      // At the fixed 48° view the last stroke of 大成门 reaches about 7.5%
+      // of the view height past centre. Allow for the 9px inset and a gap.
+      storyCard.style.maxWidth = stage === 'past' && sideCard.matches
+        ? 'calc(50vw - 8dvh - 15px)' : '';
+    };
+    sideCard.addEventListener('change', syncReading);
+    new MutationObserver(syncReading).observe(document.body, { attributes: true, attributeFilter: ['data-story'] });
+    syncReading();
+  }
+  let blockedTime = 0;
+  let lastDistance = Infinity;
+  let observedGoal = null;
+  const lastStep = new THREE.Vector2();
+  let resetTarget = null;
+  function resetProgress() {
+    help.hidden = true;
+    resetTarget = null;
+    observedGoal = null;
+    blockedTime = 0;
+    lastDistance = Infinity;
+  }
+  function offerWayBack(pos) {
+    if (!help.hidden) return;
+    clearAutoPath();
+    const bySteps = Math.abs(pos.x) < 21 && pos.z >= -17 && pos.z <= -3;
+    const byGate = currentEra === 'modern' && Math.abs(pos.z - 48) < 2;
+    if (bySteps) {
+      resetTarget = [0, pos.z < -6.5 ? -7.7 : -3.1, Math.PI];
+      help.textContent = '台阶在月台正中 · 回到台阶';
+    } else if (byGate || (currentEra === 'modern' && pos.z > 48)) {
+      resetTarget = pos.z > 48 ? [8, 52, Math.PI] : [8, 44, 0];
+      help.textContent = '此处不能通过 · 回到门前';
+    } else {
+      resetTarget = [0, 26.8, Math.PI];
+      help.textContent = '前面走不通 · 回到泮桥南端';
+    }
+    help.hidden = false;
+  }
+  help.addEventListener('click', () => {
+    if (resetTarget) teleportControlledTo(...resetTarget);
+    domElement.focus({ preventScroll: true });
+  });
+  function watchProgress(pos, dt, manual) {
+    const goal = pathQueue[0];
+    if (!pos || (!manual && !goal)) {
+      blockedTime = 0;
+      return;
+    }
+    const distance = goal ? Math.hypot(goal.x - pos.x, goal.z - pos.z) : Infinity;
+    const againstTerrace = Math.abs(pos.x) > 3.25 && Math.abs(pos.x) < 17.4 &&
+      Math.abs(pos.z + 6) < 0.08 && Math.abs(lastStep.y - pos.z) < 0.01;
+    if (goal !== observedGoal || (goal ? distance < lastDistance - 0.06 :
+        !againstTerrace && Math.hypot(pos.x - lastStep.x, pos.z - lastStep.y) > 0.005)) {
+      resetProgress();
+      observedGoal = goal;
+      lastDistance = distance;
+    } else {
+      blockedTime += dt;
+      if (blockedTime >= (goal ? 1.8 : 0.6)) offerWayBack(pos);
+    }
+    lastStep.set(pos.x, pos.z);
+  }
+
 
   const springRay = new THREE.Raycaster();
   const springProbeSphere = new THREE.Sphere();
@@ -224,16 +326,29 @@ export function createNavigation(
   const tmpDir = new THREE.Vector3();
   const tmpLook = new THREE.Vector3();
 
-  function clearAutoPath() {
+  function clearAutoPath(reason = 'cancelled') {
+    if (pendingSeat) onSeatChange?.(pendingSeat, reason);
     pathQueue = [];
     pendingSeat = null;
     pendingPodium = null;
     targetRing.hide();
   }
 
-  function setSeat(seat) {
+  function setSeat(seat, reason = 'stood') {
+    if (activeSeat === seat) return;
+    const previous = activeSeat;
     activeSeat = seat;
-    if (onSeatChange) onSeatChange(seat);
+    onSeatChange?.(seat || previous, seat ? 'seated' : reason);
+  }
+
+  function seatTaken(seat) {
+    return seat.era !== currentEra || getActors(currentEra).some((a) =>
+      a !== controlledActor && a.targetSeat?.id === seat.id);
+  }
+
+  function reconcileSeat() {
+    if (pendingSeat && seatTaken(pendingSeat)) clearAutoPath('occupied');
+    if (activeSeat && seatTaken(activeSeat)) standUp('occupied');
   }
 
   function setPodium(podium) {
@@ -241,8 +356,17 @@ export function createNavigation(
     if (onPodiumChange) onPodiumChange(podium);
   }
 
+  function releaseInput() {
+    keys.clear();
+    activePointers.clear();
+    draggingLook = false;
+    lastPinchDist = 0;
+    curSpeed = 0;
+  }
+  window.addEventListener('blur', releaseInput);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseInput(); });
   window.addEventListener('keydown', (e) => {
-    if (e.target.closest('dialog, input, textarea, select')) return;
+    if (e.target?.closest?.('dialog, input, textarea, select, [popover]') || e.ctrlKey || e.altKey || e.metaKey) return;
     keys.add(e.code);
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -300,8 +424,43 @@ export function createNavigation(
     }
   }, { passive: true });
 
+  // The courtyard memory is shot from below the crown. Preserve that
+  // upward view on handoff, while keeping the orbit above the path.
+  function orbitLimit(indoor) {
+    // Keep the long aerial view pitched into the campus. At walking and
+    // classroom distances the existing upward look and return pose still apply.
+    const distance = controls.target.distanceTo(camera.position);
+    if (distance > 70) {
+      return THREE.MathUtils.lerp(Math.PI * .488, Math.PI * .315,
+        THREE.MathUtils.smoothstep(distance, 70, 140));
+    }
+    if (selectedView !== 'dacheng' && (selectedView !== 'mod_courtyard' || currentEra !== 'modern')) {
+      return Math.PI * (indoor ? .56 : .488);
+    }
+    const height = Math.max(0, controls.target.y - .9);
+    return Math.PI / 2 + Math.asin(Math.min(.54, height / Math.max(1, distance)));
+  }
+
+  function updateOrbit() {
+    // Recompute before applying damping, including the last frame of a flight
+    // from the overview to a close bookmark or a restored indoor view.
+    const indoor = camera.position.y < 9 && isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+    controls.maxPolarAngle = orbitLimit(indoor);
+    controls.update();
+  }
+
   function flyTo(posArr, targetArr, dur = 0.9) {
+    const indoor = (p) => p.y < 9 && isPositionIndoor(p.x, p.z, currentEra);
+    const arriving = new THREE.Vector3(...posArr);
+    const cut = indoor(camera.position) || indoor(arriving);
     if (mode !== 'orbit') setMode('orbit');
+    if (reducedMotion || cut || dur === 0) {
+      tween = null;
+      camera.position.copy(arriving);
+      controls.target.set(...targetArr);
+      updateOrbit();
+      return;
+    }
     tween = {
       t: 0,
       dur,
@@ -352,24 +511,26 @@ export function createNavigation(
     const vp = VIEWPOINTS.find((v) => v.id === id) || VIEWPOINTS[0];
     const posArr = currentEra === 'ancient' ? (vp.posAncient || vp.pos) : (vp.posModern || vp.pos);
     const tgtArr = currentEra === 'ancient' ? (vp.targetAncient || vp.target) : (vp.targetModern || vp.target);
-    const dur = id.endsWith('_in') ? 0.28 : 0.85;
+    selectedView = vp.id;
+    returnView = null;
+    const dur = vp.id.endsWith('_in') ? 0.28 : 0.85;
     flyTo(posArr, tgtArr, dur);
   }
 
   function releaseToSafeOrbit() {
-    const indoor = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
-    if (indoor) {
-      goToViewpoint('overview');
-    } else {
-      setMode('orbit');
-    }
+    const saved = returnView;
+    returnView = null;
+    restoreView(saved);
   }
 
-  function goToSpace(spaceId) {
+  function goToSpace(spaceId, viewpoint = null) {
     const list = CAMPUS_SPACES[currentEra] || CAMPUS_SPACES.modern;
     const sp = list.find((s) => s.id === spaceId);
     if (!sp) return;
-    flyTo(sp.camPos, sp.camTarget, 0.95);
+    selectedView = sp.id;
+    returnView = null;
+    if (viewpoint) flyTo(viewpoint.eye, viewpoint.look, 0);
+    else flyTo(sp.camPos, sp.camTarget, 0.95);
   }
 
   function syncActorHead() {
@@ -377,7 +538,16 @@ export function createNavigation(
     controlledActor.rig.setHeadHidden(mode === 'actor_fp');
   }
 
+  function faceClassroomBoard() {
+    const { x, z } = activeSeat;
+    yaw = Math.atan2(x - 46.81, z + 40.3);
+    const height = controlledActor.eyeHeight - 0.34;
+    pitch = Math.atan2(1.60 - height, Math.hypot(x - 46.81, z + 40.3));
+  }
+
   function setMode(nextMode) {
+    releaseInput();
+    resetProgress();
     mode = nextMode;
     tween = null;
     clearAutoPath();
@@ -392,21 +562,24 @@ export function createNavigation(
       camera.getWorldDirection(fwd);
       controls.target.copy(camera.position).addScaledVector(fwd, 10);
       controls.target.y = Math.max(0.5, controls.target.y);
-      controls.update();
+      updateOrbit();
     } else if (mode === 'walk') {
       controls.enabled = false;
-      const clamped = resolveWalkCollision(camera.position.x, camera.position.z, currentEra, true);
+      // Start high aerial visitors at the bridge, facing the hall.
+      const aerial = camera.position.y > 30;
+      const clamped = aerial ? { x: 0, z: 26.8 } : resolveWalkCollision(camera.position.x, camera.position.z, currentEra);
       const wy = sampleGroundFast(clamped.x, clamped.z, currentEra).y + 1.65;
       camera.position.set(clamped.x, wy, clamped.z);
       const fwd = new THREE.Vector3();
       camera.getWorldDirection(fwd);
-      yaw = Math.atan2(-fwd.x, -fwd.z);
+      yaw = aerial ? 0 : Math.atan2(-fwd.x, -fwd.z);
       pitch = -0.02;
     } else if (mode === 'actor_tp' || mode === 'actor_fp' || mode === 'locked') {
       controls.enabled = false;
       if (controlledActor) {
         yaw = controlledActor.rig.root.rotation.y + Math.PI;
         pitch = mode === 'actor_fp' ? -0.03 : -0.14;
+        if (activeSeat?.room === 'classroom') faceClassroomBoard();
       }
     } else if (mode === 'cruise') {
       controls.enabled = false;
@@ -437,8 +610,11 @@ export function createNavigation(
 
   function walkTo(point, { run = false, seat = null, podium = null } = {}) {
     if (mode !== 'actor_tp' && mode !== 'actor_fp' && mode !== 'locked' && mode !== 'walk') return;
+    if (seat && (controlledActor?.role !== 'student' || seatTaken(seat))) return false;
+    if (seat && (activeSeat === seat || pendingSeat === seat)) return true;
     if (mode === 'locked') setMode('actor_tp');
-    setSeat(null);
+    clearAutoPath();
+    if (activeSeat) standUp();
     setPodium(null);
     emoteUntil = 0;
 
@@ -447,37 +623,57 @@ export function createNavigation(
     const goalX = seat ? seat.approachX : podium ? podium.x : point.x;
     const goalZ = seat ? seat.approachZ : podium ? podium.z : point.z;
 
+    resetProgress();
     const wps = findSparsePath(curPos.x, curPos.z, goalX, goalZ, currentEra, { ignoreGateLock: false });
-    if (!wps || wps.length === 0) return;
+    if (!wps.length) {
+      offerWayBack(curPos);
+      return false;
+    }
 
     pathQueue = smoothWaypoints(wps, currentEra, false);
     pathRun = !!run;
     pendingSeat = seat || null;
+    if (pendingSeat) onSeatChange?.(pendingSeat, 'going');
     pendingPodium = podium || null;
 
     const last = pathQueue[pathQueue.length - 1];
     targetRing.show(last.x, sampleGroundFast(last.x, last.z, currentEra).y, last.z);
+    return true;
   }
 
-  function teleportControlledTo(x, z) {
+  function teleportControlledTo(x, z, arrivalYaw) {
+    resetProgress();
+    if (mode === 'locked') setMode('actor_tp');
     clearAutoPath();
     setSeat(null);
     setPodium(null);
-    const safe = resolveWalkCollision(x, z, currentEra, true);
+    const safe = resolveWalkCollision(x, z, currentEra);
     const y = sampleGroundFast(safe.x, safe.z, currentEra).y;
     if (controlledActor) {
       controlledActor.rig.root.position.set(safe.x, y, safe.z);
+      if (Number.isFinite(arrivalYaw)) {
+        controlledActor.rig.root.rotation.y = arrivalYaw;
+        yaw = arrivalYaw + Math.PI;
+        pitch = mode === 'actor_fp' ? -0.03 : -0.14;
+        smoothedCamDist = 1.8;
+        camera.position.set(safe.x, y + 1.6, safe.z);
+      }
       controlledActor.rig.playAction('Idle', { fade: 0.15 });
     } else if (mode === 'walk') {
       camera.position.set(safe.x, y + 1.65, safe.z);
+      if (Number.isFinite(arrivalYaw)) {
+        yaw = arrivalYaw + Math.PI;
+        pitch = -0.02;
+      }
     }
   }
 
-  function standUp() {
+  function standUp(reason = 'stood') {
+    if (pendingSeat) clearAutoPath();
     if (!activeSeat && !activePodium) return;
     const exitX = activeSeat ? activeSeat.approachX : activePodium.x;
     const exitZ = activeSeat ? activeSeat.approachZ : activePodium.z + 0.8;
-    setSeat(null);
+    setSeat(null, reason);
     setPodium(null);
     if (mode === 'locked') setMode('actor_tp');
     if (controlledActor) {
@@ -526,31 +722,46 @@ export function createNavigation(
     }
 
     // Smooth indoor distance pull-in (fast pull-in, gentle pull-out -> zero jitter!)
-    const lerpRate = hitDist < smoothedCamDist ? 0.45 : 0.14;
-    smoothedCamDist = THREE.MathUtils.lerp(smoothedCamDist, hitDist, lerpRate);
+    const lerpRate = hitDist < smoothedCamDist ? 1 : 0.14;
+    smoothedCamDist = Math.min(hitDist, THREE.MathUtils.lerp(smoothedCamDist, hitDist, lerpRate));
     return tmpDesired.copy(pivot).addScaledVector(tmpDir, smoothedCamDist);
   }
 
   camera.position.set(...VIEWPOINTS[0].pos);
-  controls.update();
+  updateOrbit();
 
   return {
+    setReducedMotion(enabled) {
+      reducedMotion = enabled;
+      controls.enableDamping = !enabled;
+      if (enabled && tween) {
+        camera.position.copy(tween.toPos);
+        controls.target.copy(tween.toTarget);
+        tween = null;
+        updateOrbit();
+      }
+      if (enabled) fpBobPhase = 0;
+    },
     getMode: () => mode,
     getControlledActor: () => controlledActor,
     getActiveSeat: () => activeSeat,
+    getPendingSeat: () => pendingSeat,
+    seatTaken,
+    reconcileSeat,
     getActivePodium: () => activePodium,
     getCameraYaw: () => {
-      if (mode === 'orbit') {
-        camera.getWorldDirection(tmpCamFwd);
-        return Math.atan2(tmpCamFwd.x, tmpCamFwd.z);
-      }
-      return Math.atan2(-Math.sin(yaw), -Math.cos(yaw));
+      camera.getWorldDirection(tmpCamFwd);
+      return Math.atan2(tmpCamFwd.x, tmpCamFwd.z);
     },
     getPlayerFocusPosition() {
       if (controlledActor) return controlledActor.rig.root.position;
       return camera.position;
     },
     setMode,
+    enterWalk,
+    exitWalk,
+    rememberVisit,
+    getSelectedView: () => selectedView,
     setControlledActor,
     walkTo,
     teleportControlledTo,
@@ -561,13 +772,37 @@ export function createNavigation(
     focusPoint,
     releaseToSafeOrbit,
     setEra(era) {
-      currentEra = era;
+      if (era === currentEra) return;
+      releaseInput();
+      resetProgress();
       clearAutoPath();
       setSeat(null);
       setPodium(null);
+      const previous = captureView();
+      const previousSpace = getSpaceAt(camera.position.x, camera.position.z, currentEra);
+      const saved = otherEraView;
+      currentEra = era;
+      if (mode === 'cruise') return;
+      otherEraView = previous;
+      if (saved?.era === era && previous.selectedView === saved.selectedView) {
+        restoreView(saved);
+      } else if (previousSpace?.indoor && camera.position.y < 9) {
+        const counterpart = {
+          mod_classroom_inside: 'classroom_in', anc_mingluntang: 'classroom_in',
+          mod_dacheng_inside: 'dacheng_in', anc_xianshimiao: 'dacheng_in',
+          mod_library_inside: 'library_in', anc_cloisters: 'library_in',
+          mod_changyuan_inside: 'changyuan_in', mod_music_room: 'music_in',
+          mod_pe_room: 'pe_in',
+        }[previousSpace.id];
+        goToViewpoint(counterpart || 'overview');
+        otherEraView.selectedView = selectedView;
+      } else if (mode === 'walk') {
+        const safe = resolveWalkCollision(camera.position.x, camera.position.z, era);
+        camera.position.set(safe.x, sampleGroundFast(safe.x, safe.z, era).y + 1.65, safe.z);
+      }
     },
     update(dt, elapsed) {
-      targetRing.update(elapsed);
+      targetRing.update(reducedMotion ? 0 : elapsed);
       if (focusRingHideAt > 0 && performance.now() >= focusRingHideAt && pathQueue.length === 0) {
         focusRingHideAt = 0;
         targetRing.hide();
@@ -580,7 +815,7 @@ export function createNavigation(
         const ease = 1 - Math.pow(1 - u, 3);
         camera.position.lerpVectors(tween.fromPos, tween.toPos, ease);
         controls.target.lerpVectors(tween.fromTarget, tween.toTarget, ease);
-        controls.update();
+        updateOrbit();
         if (u >= 1) tween = null;
         return;
       }
@@ -617,12 +852,10 @@ export function createNavigation(
           camera.position.x += appliedDx;
           camera.position.z += appliedDz;
         }
-        controls.update();
+        updateOrbit();
         controls.target.x = THREE.MathUtils.clamp(controls.target.x, CAMPUS_BOUNDS.xMin - 24, CAMPUS_BOUNDS.xMax + 24);
         controls.target.z = THREE.MathUtils.clamp(controls.target.z, CAMPUS_BOUNDS.zMin - 24, CAMPUS_BOUNDS.zMax + 24);
         controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 24.0);
-        const indoorNow = isPositionIndoor(camera.position.x, camera.position.z, currentEra);
-        controls.maxPolarAngle = indoorNow ? Math.PI * 0.56 : Math.PI * 0.488;
         if (camera.position.y < 0.8) camera.position.y = 0.8;
         return;
       }
@@ -632,6 +865,9 @@ export function createNavigation(
         emoteUntil = 0;
         if (activeSeat || activePodium) standUp();
       }
+
+      watchProgress(mode === 'walk' ? camera.position : controlledActor?.rig.root.position,
+        dt, moveF !== 0 || moveR !== 0);
 
       // Free Walk Mode (Camera-only)
       if (mode === 'walk') {
@@ -729,14 +965,20 @@ export function createNavigation(
           const dx = tgt.x - aPos.x;
           const dz = tgt.z - aPos.z;
           const dist = Math.hypot(dx, dz);
-          const threshold = pathQueue.length === 1 ? 0.25 : 0.45;
+          const rowTurn = inDeskRows(tgt.x, tgt.z, currentEra) || (currentEra === 'modern' && tgt.z === -43.34);
+          const threshold = rowTurn ? 0.085 : pathQueue.length === 1 ? 0.25 : 0.45;
           if (dist <= threshold) {
             pathQueue.shift();
             if (pathQueue.length === 0) {
               targetRing.hide();
               if (pendingSeat) {
-                setSeat(pendingSeat);
+                const seat = pendingSeat;
                 pendingSeat = null;
+                if (seatTaken(seat)) onSeatChange?.(seat, 'occupied');
+                else {
+                  setSeat(seat);
+                  if (seat.room === 'classroom') faceClassroomBoard();
+                }
               } else if (pendingPodium) {
                 setPodium(pendingPodium);
                 pendingPodium = null;
@@ -766,9 +1008,11 @@ export function createNavigation(
             minDist: 0.72,
             lookAhead: 3.0,
             selfSpeed: curSpeed,
-            steerWeight: manualControl ? 0.35 : 0.90,
+            steerWeight: manualControl ? 0.35 : inDeskRows(px, pz, currentEra) ? 0 : 0.90,
           });
-          const effSpeed = curSpeed * (manualControl ? Math.max(0.65, av.speedScale) : av.speedScale);
+          const safeDt = Math.max(0.004, dt);
+          const remaining = pathQueue.length ? Math.hypot(pathQueue[0].x - px, pathQueue[0].z - pz) : Infinity;
+          const effSpeed = Math.min(curSpeed, remaining / safeDt) * (manualControl ? Math.max(0.65, av.speedScale) : av.speedScale);
           const next = resolveWalkCollision(
             aPos.x + av.vx * effSpeed * dt + av.pushX * 0.45,
             aPos.z + av.vz * effSpeed * dt + av.pushZ * 0.45,
@@ -779,7 +1023,6 @@ export function createNavigation(
           aPos.x = next.x;
           aPos.z = next.z;
           distMoved = Math.hypot(aPos.x - px, aPos.z - pz);
-          const safeDt = Math.max(0.004, dt);
           controlledActor.velX = (aPos.x - px) / safeDt;
           controlledActor.velZ = (aPos.z - pz) / safeDt;
 
@@ -831,11 +1074,13 @@ export function createNavigation(
         tmpPivot.set(aPos.x, aPos.y + 1.25, aPos.z);
         tmpDesired.set(aPos.x - Math.sin(fy) * backDist, aPos.y + 1.78, aPos.z - Math.cos(fy) * backDist);
         const safePos = resolveSpringArmCamera(tmpPivot, tmpDesired);
-        camera.position.lerp(safePos, Math.min(1, dt * 8));
+        camera.position.lerp(safePos, reducedMotion ? 1 : Math.min(1, dt * 8));
         camera.lookAt(aPos.x + Math.sin(fy) * 4.0, aPos.y + 1.35, aPos.z + Math.cos(fy) * 4.0);
       } else {
         const indoor = isPositionIndoor(aPos.x, aPos.z, currentEra);
-        const targetDist = indoor ? Math.min(thirdPersonDist, 2.25) : thirdPersonDist;
+        // A seated pupil's camera stays in front of the next row.
+        const seatedInClass = activeSeat?.room === 'classroom';
+        const targetDist = seatedInClass ? 1.02 : indoor ? Math.min(thirdPersonDist, 2.25) : thirdPersonDist;
         const pivotY = aPos.y + (activeSeat ? 0.96 : 1.32);
         tmpPivot.set(aPos.x, pivotY, aPos.z);
 
@@ -848,8 +1093,8 @@ export function createNavigation(
         );
 
         const resolved = resolveSpringArmCamera(tmpPivot, tmpDesired);
-        camera.position.lerp(resolved, Math.min(1, dt * 14));
-        tmpLook.set(aPos.x, pivotY, aPos.z);
+        camera.position.lerp(resolved, reducedMotion ? 1 : Math.min(1, dt * 14));
+        tmpLook.set(aPos.x, seatedInClass ? aPos.y + 1.56 : pivotY, aPos.z);
         camera.lookAt(tmpLook);
       }
     },

@@ -18,7 +18,6 @@ import {
   resolveWalkCollision,
   resolveActorAvoidance,
   sampleGroundFast,
-  getSpaceAt,
   isPositionIndoor,
 } from '../world/campusRegistry.js';
 
@@ -240,16 +239,18 @@ function buildRigInstance(proto, { primaryHex, pantsHex } = {}) {
   const tmpQuat = new THREE.Quaternion();
   const rootQuat = model.getWorldQuaternion(new THREE.Quaternion());
   const headLocalUp = new THREE.Vector3(0, 1, 0);
+  const headLocalRight = new THREE.Vector3(1, 0, 0);
   if (headBone) {
-    headBone.getWorldQuaternion(tmpQuat).premultiply(rootQuat.clone().invert());
-    headLocalUp.applyQuaternion(tmpQuat.invert()).normalize();
+    headBone.getWorldQuaternion(tmpQuat).premultiply(rootQuat.clone().invert()).invert();
+    headLocalUp.applyQuaternion(tmpQuat).normalize();
+    headLocalRight.applyQuaternion(tmpQuat).normalize();
   }
   const spineLocalFwd = new THREE.Vector3(0, 0, 1);
   if (spineBone) {
     spineBone.getWorldQuaternion(tmpQuat).premultiply(rootQuat.clone().invert());
     spineLocalFwd.applyQuaternion(tmpQuat.invert()).normalize();
   }
-  return {
+  const rig = {
     root,
     model,
     lod0Mesh,
@@ -260,7 +261,10 @@ function buildRigInstance(proto, { primaryHex, pantsHex } = {}) {
     headBone,
     spineBone,
     headLocalUp,
+    headLocalRight,
     spineLocalFwd,
+    baseHeadQuat: null,
+    baseSpineQuat: null,
     playAction,
     setLodLevel,
     getLodLevel: () => activeLod,
@@ -268,47 +272,43 @@ function buildRigInstance(proto, { primaryHex, pantsHex } = {}) {
     setHeadHidden(hidden) {
       if (headBone) headBone.scale.setScalar(hidden ? 0.001 : 1.0);
     },
+    resetProceduralBones() {
+      if (headBone && rig.baseHeadQuat) headBone.quaternion.copy(rig.baseHeadQuat);
+      if (spineBone && rig.baseSpineQuat) spineBone.quaternion.copy(rig.baseSpineQuat);
+      rig.baseHeadQuat = null;
+      rig.baseSpineQuat = null;
+    },
   };
+  return rig;
 }
 
 // =========================================================================
-// ROSTER GENERATORS (Modern 2026 & Ming 1541)
+// ROSTER GENERATORS (Modern & Ming scenes)
 // =========================================================================
+// Fictional roles refer only to public activity points, never to a real roster.
 const MODERN_TEACHER_SPECS = [
-  { id: 'mod_t_jin', name: '金校长', gender: 'm', title: '苏州市平江实验学校 · 校长（启智行政楼）', room: 'principal_admin', podiumId: 'pod_principal', color: 0x1e2c40, quote: '“欢迎来到苏州市平江实验学校！守护八百年长洲县学文脉，践行博学、笃行、尚美、致远！”' },
-  { id: 'mod_t_wang_yuwen', name: '王老师', gender: 'f', title: '六(5)班班主任 · 语文老师（润德楼2F讲台/办公室）', room: 'classroom', podiumId: 'pod_classroom', color: 0x6b3a44, quote: '“我是六(5)班班主任兼语文王老师，平时在润德楼2楼办公室办公，上课时段在楼梯左手边六(5)班讲台授课！”' },
-  { id: 'mod_t_li_math', name: '李老师', gender: 'm', title: '六(5)班副班主任 · 数学老师（润德楼2F办公室）', room: 'g6_office_2f', podiumId: 'pod_office_math', color: 0x2a445e, quote: '“我是六(5)班副班主任兼数学李老师，就在润德楼2楼右手边六年级教师办公室备课批改作业，离六(5)班只隔一个楼梯厅！”' },
-  { id: 'mod_t_zhu_eng', name: '朱老师', gender: 'f', title: '六(5)班英语老师（润德楼2F办公室）', room: 'g6_office_2f', podiumId: 'pod_office_eng', color: 0x3b5868, quote: '“Hello everyone! 我是六(5)班英语朱老师，和王老师、李老师同在润德楼2楼办公室办公，欢迎来练口语！”' },
-  { id: 'mod_t_gu', name: '顾老师', gender: 'f', title: '平江书院 · 图书馆阅读指导师', room: 'library', podiumId: 'pod_library', color: 0x6b434b, quote: '“平江书院南厅藏书丰富，窗外便是百年银杏与大成殿，欢迎共读吴门诗书。”' },
-  { id: 'mod_t_sun', name: '孙老师', gender: 'm', title: '长元学斋 · 江南文化与美育导师', room: 'changyuan', podiumId: 'pod_changyuan', color: 0x2e4152, quote: '“长元学斋是校园西区新建的江南文化传习中心，内设书法苏绣非遗、德润报告厅与北楼专业音乐教室。”' },
-  { id: 'mod_t_lin', name: '林老师', gender: 'f', title: '大成殿 · 苏州古城保护展示馆导师', room: 'museum', podiumId: 'pod_museum', color: 0x3a5266, quote: '“大成殿内现为苏州历史文化名城保护展示馆，露明扁作梁架下呈现着《又见姑苏繁华梦》大屏、古城沙盘与山塘平江实景模型。”' },
-  { id: 'mod_t_zhao', name: '赵教练', gender: 'm', title: '行健体育室 · 体育教研组长', room: 'sports', podiumId: 'pod_sports', color: 0x264c6e, quote: '“西侧行健操场与体育室器材齐备，大课间跑步打球热火朝天，上课铃响立刻清场！”' },
-  { id: 'mod_t_zhou', name: '周老师', gender: 'f', title: '南校门 · 护学值守教师', room: 'gate', podiumId: 'pod_gate_guard', color: 0x5c4c42, quote: '“上学与放学时段在南校门护学岗引导同学们安全有序与干将东路家长汇合。”' },
-];
-
-const MODERN_STUDENT_NAMES = [
-  '张思远', '陈雨桐', '陆子墨', '周欣然', '吴宇轩', '沈若曦', '顾嘉诚', '顾清妍',
-  '徐浩然', '叶婉清', '范子轩', '钱诗涵', '王俊杰', '苏锦书', '程明朗', '林知夏',
-  '朱逸飞', '许诺妍', '何景行', '马清禾', '唐子昂', '高语桐', '郑博文', '黄思语',
-  '胡沐阳', '谢安琪', '宋晨曦', '梁知微', '潘宇辰', '袁可馨', '董浩宇', '蒋书瑶',
-  '蔡明轩', '曹诗语', '丁子谦', '田若溪', '姜星河', '魏初晴', '韩嘉木', '吕静好',
+  { gender: 'f', podiumId: 'pod_classroom', color: 0x6b3a44 },
+  { gender: 'm', podiumId: 'pod_music', color: 0x2a445e },
+  { gender: 'f', podiumId: 'pod_library', color: 0x6b434b },
+  { gender: 'm', podiumId: 'pod_changyuan', color: 0x2e4152 },
+  { gender: 'f', podiumId: 'pod_museum', color: 0x3a5266 },
+  { gender: 'm', podiumId: 'pod_sports', color: 0x264c6e },
 ];
 
 const ANCIENT_TEACHER_SPECS = [
-  { id: 'anc_t_han', name: '韩训导', title: '明 · 明伦堂掌教训导', room: 'mingluntang', podiumId: 'pod_mingluntang', color: 0x224c58, quote: '“明伦堂东壁恭立明太祖洪武卧碑，巳时会讲诸生当潜心研习《四书集注》！”' },
-  { id: 'anc_t_chen', name: '陈教谕', title: '明 · 长洲县学教谕（乌纱补服）', room: 'yuetai', podiumId: 'pod_yuetai_anc', color: 0x1c4a52, quote: '“嘉靖二十年舒御史迁县学于福宁万寿寺故址，诸生当敬业明伦、承续吴门文脉！”' },
-  { id: 'anc_t_shen', name: '沈赞礼官', title: '明 · 先师庙司礼官', room: 'xianshimiao', podiumId: 'pod_xianshimiao', color: 0x5c2020, quote: '“遵嘉靖九年礼制，庙设「至圣先师孔子神位」木主，编钟编磬分列东西。”' },
-  { id: 'anc_t_song', name: '宋训导', title: '明 · 西庑经师', room: 'cloister_w', podiumId: 'pod_west_cloister', color: 0x26483e, quote: '“西庑敞廊清幽雅静，午后常与诸生切磋经义辞章。”' },
-  { id: 'anc_t_zheng', name: '郑训导', title: '明 · 东庑经师', room: 'cloister_e', podiumId: 'pod_east_cloister', color: 0x2d4a58, quote: '“东庑从祀先贤，步入廊下可瞻仰历代大儒风骨。”' },
+  { podiumId: 'pod_mingluntang', color: 0x224c58 },
+  { podiumId: 'pod_yuetai_anc', color: 0x1c4a52 },
+  { podiumId: 'pod_xianshimiao', color: 0x5c2020 },
+  { podiumId: 'pod_west_cloister', color: 0x26483e },
+  { podiumId: 'pod_east_cloister', color: 0x2d4a58 },
 ];
 
-const ANCIENT_STUDENT_NAMES = [
-  '文衡', '陆明', '顾清', '范思', '尤谦', '叶文', '徐礼', '钱安',
-  '王修', '沈知', '吴敏', '张远', '周正', '程朗', '祝衡', '唐寅生',
-  '吴子敬', '俞伯温', '归有德', '申时清', '申时行', '王鏊之', '袁宏道', '文彭',
-  '文嘉', '陆师道', '彭年', '陈淳', '周天球', '钱谷', '王宠', '蔡羽',
-  '汤珍', '皇甫汸', '黄省曾', '杨循吉', '都穆', '徐祯卿',
-];
+const MODERN_STUDENT_COUNT = 40;
+const ANCIENT_STUDENT_COUNT = 38;
+
+function roleLabel(role, index) {
+  return role + ' ' + String(index + 1).padStart(2, '0');
+}
 
 const PARENT_COAT_COLORS = [0x9e886c, 0x3b526b, 0x6e4742, 0x455a4a, 0x7c6f64, 0x2f3542, 0x8a6d52, 0x4e5c70];
 const MING_ROBE_COLORS = [0x8fb0a8, 0x9ebbb4, 0x829fae, 0x739087, 0x90a890, 0x6a879a];
@@ -486,6 +486,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     actor.velX = 0;
     actor.velZ = 0;
     actor.headYaw = 0;
+    actor.headPitch = 0;
     actor.yieldAngle = 0;
     actor.blinkTimer = 1.8 + ((actors.length * 1.37) % 3.6);
     actor.blinkProgress = 0;
@@ -513,7 +514,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       era: actor.era,
       actorRole: actor.role,
       subtitle: actor.activityText,
-      description: actor.quote,
+      description: '校园故事中的虚构角色。',
       position: actor.rig.root.position,
     };
     actor.meta = meta;
@@ -528,7 +529,11 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
   async function spawnModernRoster(allowYield = false) {
     const seats = INTERACTIVE_SEATS.modern;
-    const clsSeats = seats.filter((s) => s.room === 'classroom');
+    // Keep the same number of pupils in each public activity. Spread the
+    // classroom group across the six rows, leaving open places to try.
+    const desks = seats.filter((s) => s.room === 'classroom');
+    // Leave a sight line to the display in front of the first playable pupil.
+    const clsSeats = [24, 5, 9, 11, 14, 16, 19, 22, 2, 27, 29, 32, 34, 35, 37, 40].map((i) => desks[i]);
     const libSeats = seats.filter((s) => s.room === 'library');
     const musSeats = seats.filter((s) => s.room === 'museum');
     const podiums = PODIUMS.modern;
@@ -546,14 +551,13 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       rig.playAction('Idle', { startAt: i * 0.35 });
 
       registerActor({
-        id: sp.id,
-        name: sp.name,
-        title: sp.title,
+        id: `mod_t_${i}`,
+        name: roleLabel('老师', i),
+        title: '校园故事 · 老师',
         era: 'modern',
         role: 'teacher',
-        room: sp.room,
+        room: pod.room,
         podiumId: sp.podiumId,
-        quote: sp.quote,
         eyeHeight: sp.gender === 'f' ? 1.50 : 1.60,
         rig,
         path: [],
@@ -561,7 +565,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         goalYaw: pod.yaw,
         speed: 1.35,
         state: 'idle',
-        activityText: '校内巡视备课',
+        activityText: '准备上课',
         controlledByPlayer: false,
         priority: i,
         seed: i * 1.41 + 0.3,
@@ -574,8 +578,8 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
     // 2. Students (40 — dedicated boy & girl school uniform prototypes!)
     const cySeats = seats.filter((s) => s.room === 'changyuan');
-    for (let i = 0; i < MODERN_STUDENT_NAMES.length; i++) {
-      const name = MODERN_STUDENT_NAMES[i];
+    for (let i = 0; i < MODERN_STUDENT_COUNT; i++) {
+      const name = roleLabel('同学', i);
       if (allowYield && i > 0 && i % 16 === 0) await yieldToMain();
       const isGirl = i % 2 === 1;
       const uniHex = [0x1b2f56, 0x1f3664, 0x182a4c][i % 3];
@@ -610,12 +614,11 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       registerActor({
         id: `mod_s_${i}`,
         name,
-        title: `学生 · ${room === 'classroom' ? '六(5)班' : room === 'library' ? '平江书院阅读社' : room === 'changyuan' ? '长元学斋传习社' : room === 'north_teaching' ? '启智教学楼' : '校史馆研学队'}`,
+        title: '校园故事 · 学生',
         era: 'modern',
         role: 'student',
         room,
         seatId: seat ? seat.id : null,
-        quote: '“在百年古银杏与大成殿环绕的平江实验学校学习生活，每一天都充满活力！”',
         eyeHeight: 1.38,
         rig,
         path: [],
@@ -651,13 +654,12 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
       registerActor({
         id: `mod_p_${i}`,
-        name: `${MODERN_STUDENT_NAMES[i]}家长`,
-        title: isMom ? '接送家长 · 干将东路护学区' : '接送家长 · 电动自行车接娃',
+        name: roleLabel('家长', i),
+        title: '校园故事 · 家长',
         era: 'modern',
         role: 'parent',
         room: 'street',
         slotIndex: i,
-        quote: '“把电动车规范停在干将东路护学停放带，等孩子放学走出南校门一起回家！”',
         eyeHeight: isMom ? 1.50 : 1.59,
         rig,
         path: [],
@@ -687,12 +689,11 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
       registerActor({
         id: `mod_g_${g}`,
-        name: g === 0 ? '张师傅（校园保安）' : '刘师傅（护学安保）',
-        title: '安保 · 南校门护学岗值守',
+        name: roleLabel('门卫', g),
+        title: '校园故事 · 门卫',
         era: 'modern',
         role: 'guard',
         room: 'gate',
-        quote: '“校园南门电动伸缩门按作息精准启闭，全力守护平江学子出行安全！”',
         eyeHeight: 1.62,
         rig,
         path: [],
@@ -700,7 +701,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         goalYaw: 0,
         speed: 1.2,
         state: 'idle',
-        activityText: '南校门执勤值守',
+        activityText: '站在校门旁',
         controlledByPlayer: false,
         priority: g,
         seed: g * 2.1,
@@ -729,14 +730,13 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       rig.playAction('Lecture', { startAt: i * 0.35 });
 
       registerActor({
-        id: sp.id,
-        name: sp.name,
-        title: sp.title,
+        id: `anc_t_${i}`,
+        name: roleLabel('先生', i),
+        title: '县学故事 · 先生',
         era: 'ancient',
         role: 'teacher',
-        room: sp.room,
+        room: pod.room,
         podiumId: sp.podiumId,
-        quote: sp.quote,
         eyeHeight: 1.60,
         rig,
         path: [],
@@ -758,7 +758,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     if (allowYield) await yieldToMain();
 
     // 2. Ming Scholars (38)
-    ANCIENT_STUDENT_NAMES.forEach((name, i) => {
+    for (let i = 0; i < ANCIENT_STUDENT_COUNT; i++) {
       const rig = buildRigInstance(protos.ancient_student, {
         primaryHex: MING_ROBE_COLORS[i % MING_ROBE_COLORS.length],
       });
@@ -785,13 +785,12 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
 
       registerActor({
         id: `anc_s_${i}`,
-        name: `生员 · ${name}`,
-        title: '明 · 长洲县学生员（方巾襕衫）',
+        name: roleLabel('生员', i),
+        title: '县学故事 · 生员',
         era: 'ancient',
         role: 'student',
         room,
         seatId: seat ? seat.id : null,
-        quote: '“戴四方平定巾、着玉色皂缘襕衫，在长洲县学研经明伦、不负先贤！”',
         eyeHeight: 1.52,
         rig,
         path: [],
@@ -808,13 +807,14 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         jogLoop: null,
         jogPhase: 0,
       }, eraGroups.ancient);
-    });
+    }
   }
 
   let currentEra = initialEra;
   let maxActorsBudget = 52;
   let farThrottleEnabled = true;
-  let lod1DistSq = 34 * 34;
+  let lod1EnterDistSq = 35 * 35;
+  let lod1ExitDistSq = 33 * 33;
   let allowInactiveDispose = false;
   let inactiveDisposeTimer = null;
   let frameCounter = 0;
@@ -830,6 +830,19 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
   const umbColorTmp = new THREE.Color();
   let lastShadowSig = '';
 
+  function scheduleInactiveActorDispose(eraForTimer) {
+    if (inactiveDisposeTimer) {
+      clearTimeout(inactiveDisposeTimer);
+      inactiveDisposeTimer = null;
+    }
+    if (!allowInactiveDispose) return;
+    const staleEra = eraForTimer === 'ancient' ? 'modern' : 'ancient';
+    inactiveDisposeTimer = setTimeout(() => {
+      inactiveDisposeTimer = null;
+      disposeInactiveEraActors(staleEra);
+    }, 45000);
+  }
+
   function disposeInactiveEraActors(targetEra) {
     if (!allowInactiveDispose || targetEra === currentEra || !eraSpawned[targetEra]) return;
     const grp = eraGroups[targetEra];
@@ -837,6 +850,10 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       if (actors[i].era === targetEra) {
         const a = actors[i];
         a.rig.mixer.stopAllAction();
+        a.rig.mixer.uncacheRoot(a.rig.model || a.rig.root);
+        a.rig.root.traverse((o) => {
+          if (o.skeleton?.dispose) o.skeleton.dispose();
+        });
         grp.remove(a.rig.root);
         actors.splice(i, 1);
       }
@@ -853,6 +870,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     for (const k of keys) {
       if (protos[k]?.scene) {
         protos[k].scene.traverse((o) => {
+          if (o.skeleton?.dispose) o.skeleton.dispose();
           if (o.isMesh) {
             o.geometry?.dispose?.();
             const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -883,23 +901,42 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
   }
 
   function applyQualityBudget() {
-    let counts = { modern: 0, ancient: 0 };
-    for (const a of actors) {
+    const counts = { modern: 0, ancient: 0 };
+    const showParents = !!(lastEventSnap && lastEventSnap.showEbikes);
+    const parentCap = showParents
+      ? Math.min(12, Math.max(4, Math.round((lastEventSnap?.ebikeRatio || 0) * Math.min(12, maxActorsBudget * 0.30))))
+      : 0;
+    const roleOrder = { guard: 0, teacher: 1, parent: 2, student: 3 };
+    const sorted = [...actors].sort((a, b) => {
+      if (a.controlledByPlayer !== b.controlledByPlayer) return a.controlledByPlayer ? -1 : 1;
+      const ra = roleOrder[a.role] ?? 4;
+      const rb = roleOrder[b.role] ?? 4;
+      if (ra !== rb) return ra - rb;
+      return (a.priority ?? 0) - (b.priority ?? 0);
+    });
+    for (const a of sorted) {
       if (a.controlledByPlayer) {
+        counts[a.era] += 1;
         a.budgetVisible = true;
+        a.rig.root.visible = true;
         continue;
       }
-      const isPeakParent = a.role === 'parent';
-      if (isPeakParent) {
-        const showP = lastEventSnap ? lastEventSnap.showEbikes : false;
-        const maxP = Math.max(6, Math.round((lastEventSnap?.ebikeRatio || 0) * Math.min(16, maxActorsBudget * 0.35)));
-        a.budgetVisible = showP && a.priority < maxP;
+      if (a.role === 'parent') {
+        a.budgetVisible = showParents && a.priority < parentCap && counts[a.era] < maxActorsBudget;
       } else {
-        counts[a.era] += 1;
-        a.budgetVisible = counts[a.era] <= maxActorsBudget;
+        a.budgetVisible = counts[a.era] < maxActorsBudget;
       }
+      if (a.budgetVisible) counts[a.era] += 1;
       a.rig.root.visible = a.budgetVisible;
     }
+  }
+
+  function seatPosition(actor, seat) {
+    if (!seat) return null;
+    if (actor.role === 'student' && seat.room === 'classroom') {
+      return { x: seat.x - 0.045, z: seat.z };
+    }
+    return { x: seat.x, z: seat.z };
   }
 
   function assignActorTarget(actor, tx, tz, { action = 'Idle', yaw = 0, text = '', instant = false, seat = null, jog = false } = {}) {
@@ -921,12 +958,15 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     actor.noProgressTime = 0;
     actor.stuckTime = 0;
 
-    const safe = resolveWalkCollision(tx, tz, actor.era, true, { exemptSeatId: seat?.id || null });
+    const targetPos = seat ? seatPosition(actor, seat) : { x: tx, z: tz };
+    const safe = resolveWalkCollision(targetPos.x, targetPos.z, actor.era, true, { exemptSeatId: seat?.id || null });
     if (instant) {
       actor.path = [];
       actor.velX = 0;
       actor.velZ = 0;
-      actor.rig.root.position.set(safe.x, sampleGroundFast(safe.x, safe.z, actor.era).y, safe.z);
+      const sx = seat?.room === 'classroom' ? targetPos.x : safe.x;
+      const sz = seat?.room === 'classroom' ? targetPos.z : safe.z;
+      actor.rig.root.position.set(sx, sampleGroundFast(sx, sz, actor.era).y, sz);
       actor.rig.root.rotation.y = yaw;
       actor.state = action.toLowerCase();
       actor.rig.contactShadow.visible = action !== 'Sit';
@@ -985,7 +1025,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           assignActorTarget(actor, gx, gz, {
             action: snap.gateOpen ? 'Wave' : 'Idle',
             yaw: 0,
-            text: snap.gateOpen ? '南校门护学岗引导交通' : '南门值班室值守',
+            text: snap.gateOpen ? '挥手问好' : '站在校门旁',
             instant: true,
           });
           continue;
@@ -1007,7 +1047,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             assignActorTarget(actor, px, pz, {
               action: ev === 'dismissal' || preDis ? 'Wave' : 'Idle',
               yaw: yawToGate,
-              text: ev === 'dismissal' ? '电动车旁挥手接娃回家' : '干将东路护学区等候孩子',
+              text: ev === 'dismissal' ? '电动车旁挥手接娃回家' : '在路边等候孩子',
               instant: true,
             });
           }
@@ -1017,83 +1057,39 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         if (actor.role === 'teacher') {
           const pod = PODIUMS.modern.find((p) => p.id === actor.podiumId) || PODIUMS.modern[0];
           if (ev === 'in_class') {
-            if (actor.room === 'gate') {
-              assignActorTarget(actor, 3.4, 47.0, {
-                action: 'Idle',
-                yaw: Math.PI,
-                text: '南校门值班室安全值守中',
-                instant: snapThis,
-              });
-            } else if (actor.room === 'sports') {
-              assignActorTarget(actor, -73.0, -51.2, {
-                action: 'Idle',
-                yaw: Math.PI / 2,
-                text: '行健体育室 · 器材整理与体测教研中',
-                instant: snapThis,
-              });
-            } else if (actor.room === 'principal_admin') {
-              const pSeat = pod.seatId ? INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId) : null;
-              assignActorTarget(actor, pSeat ? pSeat.x : pod.x, pSeat ? pSeat.z : pod.z, {
-                action: pSeat ? 'Sit' : 'Idle',
-                yaw: pSeat ? pSeat.yaw : pod.yaw,
-                text: '启智行政楼校长室 · 统筹校务与教研',
-                instant: snapThis,
-                seat: pSeat || null,
-              });
-            } else if (actor.room === 'teacher_offices' || actor.room === 'g6_office_2f') {
-              const oSeat = pod.seatId ? INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId) : null;
-              assignActorTarget(actor, oSeat ? oSeat.x : pod.x, oSeat ? oSeat.z : pod.z, {
-                action: oSeat ? 'Sit' : 'Idle',
-                yaw: oSeat ? oSeat.yaw : pod.yaw,
-                text: `${pod.label} · 备课与批改作业中`,
-                instant: snapThis,
-                seat: oSeat || null,
-              });
-            } else {
-              assignActorTarget(actor, pod.x, pod.z, {
-                action: 'Lecture',
-                yaw: pod.yaw,
-                text: `${pod.label} · 正式授课中`,
-                instant: snapThis,
-              });
-            }
+            assignActorTarget(actor, pod.x, pod.z, {
+              action: actor.room === 'sports' ? 'Idle' : 'Lecture',
+              yaw: pod.yaw,
+              text: actor.room === 'sports' ? '准备运动' : '正在讲课',
+              instant: snapThis,
+            });
           } else if (ev === 'calisthenics') {
             if (actor.room === 'sports') {
               assignActorTarget(actor, -46.5, -71.0, { action: 'Calisthenics', yaw: 0, text: '操场北端领操台带领全校广播体操', instant: snapThis });
             } else {
-              assignActorTarget(actor, -34.5, -45.0 + (idx % 6) * 3.6, { action: 'Idle', yaw: -Math.PI / 2, text: actor.id === 'mod_t_jin' ? '金校长巡视全校阳光课间操' : '西侧行健操场课间操督导', instant: snapThis });
+              assignActorTarget(actor, -34.5, -45.0 + (idx % 6) * 3.6, { action: 'Idle', yaw: -Math.PI / 2, text: '跟着节拍做操', instant: snapThis });
             }
           } else if (ev === 'flag_raising') {
-            if (actor.id === 'mod_t_jin') {
-              assignActorTarget(actor, -46.5, -63.5, { action: 'Lecture', yaw: 0, text: '金校长于操场北端升旗台国旗下讲话', instant: snapThis });
-            } else {
-              assignActorTarget(actor, -54.0 + idx * 3.0, -61.5, { action: 'Idle', yaw: 0, text: '北端升旗台前肃立观礼', instant: snapThis });
-            }
+            assignActorTarget(actor, -54.0 + idx * 3.0, -61.5, { action: 'Idle', yaw: 0, text: '肃立观礼', instant: snapThis });
           } else if (ev === 'ginkgo_sketch') {
             if (actor.room === 'museum' || actor.room === 'changyuan') {
               assignActorTarget(actor, actor.room === 'changyuan' ? -18.0 : 0.0, actor.room === 'changyuan' ? -15.0 : -13.2, { action: 'Lecture', yaw: 0, text: '银杏庭院户外写生微课指导', instant: snapThis });
             } else {
-              assignActorTarget(actor, (idx % 2 === 0 ? -15.5 : 22.0), -16.5, { action: 'Talk', yaw: idx % 2 === 0 ? -0.8 : 0.8, text: '指导学生描绘百年银杏林带', instant: snapThis });
+              assignActorTarget(actor, (idx % 2 === 0 ? -15.5 : 22.0), -16.5, { action: 'Talk', yaw: idx % 2 === 0 ? -0.8 : 0.8, text: '指导学生描绘银杏树影', instant: snapThis });
             }
           } else if (ev === 'rainy_indoor_break') {
             if (actor.room === 'sports') {
               assignActorTarget(actor, -33.0, 36.6, { action: 'Calisthenics', yaw: 0, text: '长元学斋室内课间操指导', instant: snapThis });
             } else {
-              assignActorTarget(actor, pod.x, pod.z, { action: 'Talk', yaw: pod.yaw, text: `${pod.label} · 雨天室内课间交流`, instant: snapThis });
-            }
-          } else if (ev === 'weekend_heritage_tour') {
-            if (actor.room === 'museum') {
-              assignActorTarget(actor, 0.0, -27.0, { action: 'Lecture', yaw: 0, text: '周末校史馆公益导览讲解', instant: snapThis });
-            } else {
-              assignActorTarget(actor, (idx - 2) * 3.5, 22.0, { action: 'Talk', yaw: 0.4, text: '周末古城文化研学接待', instant: snapThis });
+              assignActorTarget(actor, pod.x, pod.z, { action: 'Talk', yaw: pod.yaw, text: '雨天室内课间交流', instant: snapThis });
             }
           } else if (ev === 'dismissal' || ev === 'morning_arrival') {
-            if (actor.room === 'gate' || idx === 4 || idx === 5) {
+            if (idx === 4 || idx === 5) {
               const gx = idx === 4 ? 3.2 : -3.2;
               assignActorTarget(actor, gx, 49.4, {
                 action: 'Wave',
                 yaw: 0,
-                text: '南校门护学岗引导师生家长',
+                text: '在校门旁挥手',
                 instant: snapThis,
               });
             } else {
@@ -1106,41 +1102,20 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             }
           } else if (ev === 'recess' || ev === 'winter_run') {
             if (actor.room === 'sports') {
-              assignActorTarget(actor, -64.5, -34.0, { action: 'Lecture', yaw: Math.PI / 2, text: ev === 'winter_run' ? '200m跑道冬季阳光长跑指导' : '四连片篮球场与跑道体育课指导', instant: snapThis });
+              assignActorTarget(actor, -64.5, -34.0, { action: 'Lecture', yaw: Math.PI / 2, text: ev === 'winter_run' ? '跑道旁指导长跑' : '四连片篮球场与跑道体育课指导', instant: snapThis });
             } else if (actor.room === 'museum') {
               assignActorTarget(actor, 0.0, -13.2, { action: 'Lecture', yaw: 0, text: '大成殿月台古城微课', instant: snapThis });
             } else {
               assignActorTarget(actor, (idx - 2) * 5.0, 29.0, { action: 'Talk', yaw: 0.4, text: '大课间庭院巡视交流', instant: snapThis });
             }
           } else if (ev === 'night_quiet') {
-            if (actor.room === 'gate' || actor.room === 'library') {
-              assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: actor.room === 'gate' ? '南门晚间值守' : '书院晚间备课', instant: true });
+            if (actor.room === 'library') {
+              assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: '书院晚间备课', instant: true });
             } else {
               actor.rig.root.visible = false;
             }
           } else {
-            // Lunch / noon office hours: Teacher Wang sits cleanly at her 2F Grade 6 Office desk!
-            if (actor.id === 'mod_t_wang_yuwen') {
-              const wSeat = INTERACTIVE_SEATS.modern.find((s) => s.id === 'seat_g6_wang');
-              assignActorTarget(actor, wSeat ? wSeat.x : 67.49, wSeat ? wSeat.z : -41.52, {
-                action: wSeat ? 'Sit' : 'Idle',
-                yaw: 0,
-                text: '润德楼2F办公室 · 午间批改六(5)班语文作业',
-                instant: snapThis,
-                seat: wSeat || null,
-              });
-            } else if (pod.seatId) {
-              const oSeat = INTERACTIVE_SEATS.modern.find((s) => s.id === pod.seatId);
-              assignActorTarget(actor, oSeat ? oSeat.x : pod.x, oSeat ? oSeat.z : pod.z, {
-                action: oSeat ? 'Sit' : 'Idle',
-                yaw: oSeat ? oSeat.yaw : pod.yaw,
-                text: `${pod.label} · 午间答疑`,
-                instant: snapThis,
-                seat: oSeat || null,
-              });
-            } else {
-              assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: `${pod.label} · 午间答疑`, instant: snapThis });
-            }
+            assignActorTarget(actor, pod.x, pod.z, { action: 'Idle', yaw: pod.yaw, text: '午间答疑', instant: snapThis });
           }
           continue;
         }
@@ -1149,16 +1124,17 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         const mySeat = INTERACTIVE_SEATS.modern.find((s) => s.id === actor.seatId);
         if (ev === 'in_class') {
           if (mySeat) {
-            if (!snapThis && instant) {
-              const doorX = mySeat.room === 'changyuan' ? -33.0 : mySeat.room === 'classroom' ? 61.4 : mySeat.room === 'library' ? 48.0 : 0.0;
-              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'classroom' ? -35.2 : mySeat.room === 'museum' ? -15.5 : -13.0;
+            const startSeated = snapThis || (instant && mySeat.room === 'classroom');
+            if (!startSeated && instant) {
+              const doorX = mySeat.room === 'changyuan' ? -33.0 : mySeat.room === 'library' ? 48.0 : 0.0;
+              const doorZ = mySeat.room === 'changyuan' ? 33.4 : mySeat.room === 'museum' ? -15.5 : -13.0;
               actor.rig.root.position.set(doorX, sampleGroundFast(doorX, doorZ, 'modern').y, doorZ);
             }
             assignActorTarget(actor, mySeat.x, mySeat.z, {
-              action: idx % 5 === 0 ? 'SitRaiseHand' : 'Sit',
+              action: 'Sit',
               yaw: mySeat.yaw,
-              text: `${mySeat.label} · 专心听讲中`,
-              instant: snapThis,
+              text: '专心听讲中',
+              instant: startSeated,
               seat: mySeat,
             });
           } else {
@@ -1209,16 +1185,16 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           if (idx < 14) {
             const gx = (idx % 2 === 0 ? -16.5 : 22.5) + ((idx % 4) - 1.5) * 1.4;
             const gz = -26.0 + (idx % 7) * 5.6;
-            assignActorTarget(actor, gx, gz, { action: idx % 3 === 0 ? 'Talk' : 'Idle', yaw: idx % 2 === 0 ? -0.9 : 0.9, text: '东侧80m古银杏林带 · 现场写生', instant: snapThis });
+            assignActorTarget(actor, gx, gz, { action: idx % 3 === 0 ? 'Talk' : 'Idle', yaw: idx % 2 === 0 ? -0.9 : 0.9, text: '银杏树下 · 现场写生', instant: snapThis });
           } else if (idx < 26) {
             const k = idx - 14;
             assignActorTarget(actor, -5.0 + (k % 4) * 3.2, -9.2 + Math.floor(k / 4) * 1.6, { action: 'Idle', yaw: Math.PI, text: '大成殿月台 · 临摹古建飞檐', instant: snapThis });
           } else {
-            assignActorTarget(actor, -11.5 + (idx % 6) * 4.5, -58.0 - (idx % 3) * 4.2, { action: 'Talk', yaw: 0.2, text: '殿后52m文保广场写生交流', instant: snapThis });
+            assignActorTarget(actor, -11.5 + (idx % 6) * 4.5, -58.0 - (idx % 3) * 4.2, { action: 'Talk', yaw: 0.2, text: '殿后广场写生交流', instant: snapThis });
           }
         } else if (ev === 'winter_run') {
           if (idx < 18) {
-            assignTrackRunner(actor, idx, 18, snapThis, '冬季阳光跑 · 200m红跑道耐力长跑');
+            assignTrackRunner(actor, idx, 18, snapThis, '冬季阳光跑 · 红跑道耐力长跑');
           } else {
             const k = idx - 18;
             const c = BASKETBALL_COURTS[k % 4];
@@ -1236,9 +1212,9 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         } else if (ev === 'rainy_indoor_break') {
           if (mySeat && idx < 24) {
             assignActorTarget(actor, mySeat.x, mySeat.z, {
-              action: idx % 4 === 0 ? 'SitRaiseHand' : 'Sit',
+              action: 'Sit',
               yaw: mySeat.yaw,
-              text: `${mySeat.label} · 雨天室内眼保健操与阅读`,
+              text: '雨天室内眼保健操与阅读',
               instant: snapThis,
               seat: mySeat,
             });
@@ -1252,20 +1228,6 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
               text: isEast ? '东翼风雨连廊 · 听雨读书交流' : '长元学斋中庭檐廊 · 室内课间活动',
               instant: snapThis,
             });
-          }
-        } else if (ev === 'weekend_heritage_tour') {
-          if (idx < 14) {
-            const isL = idx % 2 === 0;
-            assignActorTarget(actor, isL ? -3.4 : 3.4, -20.5 - (idx % 4) * 1.9, {
-              action: idx % 3 === 0 ? 'Talk' : 'Idle',
-              yaw: isL ? -0.6 : 0.6,
-              text: '周末文化开放日 · 校史馆参观研学',
-              instant: snapThis,
-            });
-          } else if (idx < 24 && mySeat) {
-            assignActorTarget(actor, mySeat.x, mySeat.z, { action: 'Sit', yaw: mySeat.yaw, text: `${mySeat.label} · 周末社团研学`, instant: snapThis, seat: mySeat });
-          } else {
-            actor.rig.root.visible = false;
           }
         } else if (ev === 'dismissal') {
           const slot = EBIKE_PARKING_SLOTS[idx % EBIKE_PARKING_SLOTS.length];
@@ -1300,7 +1262,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           });
         } else if (ev === 'recess') {
           if (idx < 8) {
-            assignTrackRunner(actor, idx, 8, snapThis, '西侧200m红跑道大课间慢跑');
+            assignTrackRunner(actor, idx, 8, snapThis, '西侧红跑道大课间慢跑');
           } else if (idx < 20) {
             // 12 players across all 4 regulation outdoor basketball courts (3 per court: handler, wing, defender)!
             const k = idx - 8;
@@ -1354,7 +1316,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             assignActorTarget(actor, gx, gz, {
               action: isPartnerB ? 'Idle' : 'Talk',
               yaw,
-              text: isNorthPlaza ? '殿后52m开阔广场课间交流' : '银杏庭院课间结伴交流',
+              text: isNorthPlaza ? '殿后广场课间交流' : '银杏庭院课间结伴交流',
               instant: snapThis,
             });
             if (k % 4 === 0) {
@@ -1373,7 +1335,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             assignActorTarget(actor, mySeat.x, mySeat.z, {
               action: 'Sit',
               yaw: mySeat.yaw,
-              text: preDis ? `${mySeat.label} · 整理书包准备放学` : `${mySeat.label} · 午间静心阅读`,
+              text: preDis ? '整理书包准备放学' : '午间静心阅读',
               instant: snapThis,
               seat: mySeat,
             });
@@ -1389,7 +1351,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           }
         }
       } else {
-        // ANCIENT ERA (Ming Jiajing 1541 Changzhou County School)
+        // ANCIENT ERA (Imagined Ming county school)
         if (actor.role === 'teacher') {
           const pod = PODIUMS.ancient.find((p) => p.id === actor.podiumId) || PODIUMS.ancient[0];
           if (ev === 'dismissal') {
@@ -1398,7 +1360,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             assignActorTarget(actor, pod.x, pod.z, {
               action: ev === 'recess' && pod.id === 'pod_xianshimiao' ? 'Bow' : 'Lecture',
               yaw: pod.yaw,
-              text: `${pod.label} · 讲学授经`,
+              text: '讲学授经',
               instant: snapThis,
             });
           }
@@ -1412,7 +1374,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             assignActorTarget(actor, mySeat.x, mySeat.z, {
               action: 'Sit',
               yaw: mySeat.yaw,
-              text: `${mySeat.label} · 听韩训导会讲`,
+              text: '听讲',
               instant: snapThis,
               seat: mySeat,
             });
@@ -1480,7 +1442,7 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         } else {
           // noon_study
           if (mySeat && idx < 16) {
-            assignActorTarget(actor, mySeat.x, mySeat.z, { action: 'Sit', yaw: mySeat.yaw, text: `${mySeat.label} · 静读经典`, instant: snapThis, seat: mySeat });
+            assignActorTarget(actor, mySeat.x, mySeat.z, { action: 'Sit', yaw: mySeat.yaw, text: '静读经典', instant: snapThis, seat: mySeat });
           } else {
             const inEast = idx % 2 === 0;
             assignActorTarget(actor, inEast ? 25.0 : -25.0, -21.0 + (idx % 7) * 2.4, {
@@ -1517,18 +1479,20 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       if (!eraSpawned[era]) {
         await ensureEraLoaded(era, true);
       }
+      if (era !== currentEra) return;
       eraGroups.modern.visible = era === 'modern';
       eraGroups.ancient.visible = era === 'ancient';
       if (allowInactiveDispose) {
-        const staleEra = era === 'ancient' ? 'modern' : 'ancient';
-        inactiveDisposeTimer = setTimeout(() => disposeInactiveEraActors(staleEra), 45000);
+        scheduleInactiveActorDispose(era);
       }
     },
     setQualityBudget(maxActors, farThrottle, lod1Distance = 20, disposeInactive = false) {
       maxActorsBudget = maxActors;
       farThrottleEnabled = farThrottle;
-      lod1DistSq = lod1Distance * lod1Distance;
+      lod1EnterDistSq = (lod1Distance + 1.8) ** 2;
+      lod1ExitDistSq = Math.max(3, lod1Distance - 1.8) ** 2;
       allowInactiveDispose = !!disposeInactive;
+      scheduleInactiveActorDispose(currentEra);
       applyQualityBudget();
     },
     setWeather(nextWeather) {
@@ -1538,38 +1502,24 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     getActors(era = currentEra) {
       return actors.filter((a) => a.era === era && a.budgetVisible);
     },
-    getRoster(era = currentEra) {
-      // Returns teachers & students first for Takeover Roster UI
-      return actors
-        .filter((a) => a.era === era && (a.role === 'teacher' || a.role === 'student'))
-        .map((a) => ({
-          id: a.id,
-          name: a.name,
-          role: a.role,
-          title: a.title,
-          activity: a.activityText,
-          spaceName: getSpaceAt(a.rig.root.position.x, a.rig.root.position.z, era)?.shortName || '校园中轴',
-          controlled: a.controlledByPlayer,
-        }));
-    },
-    getActorById(id) {
-      return actors.find((a) => a.id === id) || null;
-    },
     takeoverActor(actorId) {
+      const next = actors.find((a) => a.id === actorId && a.era === currentEra);
+      if (!next || !next.rig.root.visible || !['teacher', 'student'].includes(next.role)) return null;
       if (controlledActorId) {
         const prev = actors.find((a) => a.id === controlledActorId);
         if (prev) {
           prev.controlledByPlayer = false;
+          prev.headYaw = 0;
+          prev.headPitch = 0;
+          prev.rig.resetProceduralBones();
           prev.rig.setHeadHidden(false);
           if (lastEventSnap) applyScheduleEvent(lastEventSnap, { instant: false, onlyEra: prev.era });
         }
       }
-      const next = actors.find((a) => a.id === actorId);
-      if (!next) {
-        controlledActorId = null;
-        return null;
-      }
       next.controlledByPlayer = true;
+      next.headYaw = 0;
+      next.headPitch = 0;
+      next.rig.resetProceduralBones();
       next.path = [];
       next.velX = 0;
       next.velZ = 0;
@@ -1583,6 +1533,9 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
       const prev = actors.find((a) => a.id === controlledActorId);
       if (prev) {
         prev.controlledByPlayer = false;
+        prev.headYaw = 0;
+        prev.headPitch = 0;
+        prev.rig.resetProceduralBones();
         prev.rig.setHeadHidden(false);
         if (lastEventSnap) applyScheduleEvent(lastEventSnap, { instant: false, onlyEra: prev.era });
       }
@@ -1607,9 +1560,10 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
     },
     getNearbyDialogueHints(cameraPos) {
       if (!cameraPos) return [];
-      const ev = lastEventSnap?.eventId || 'noon_study';
-      const rainy = isRainyWeather();
       const hints = [];
+      // Leave the teaching display unobstructed during the classroom scene.
+      if (currentEra === 'modern' && cameraPos.x > 46.6 && cameraPos.x < 59.1 &&
+          cameraPos.z > -44.2 && cameraPos.z < -36.2 && cameraPos.y < 7.35) return hints;
       for (let i = 0; i < actors.length; i++) {
         const a = actors[i];
         if (a.era !== currentEra || !a.rig.root.visible || a.controlledByPlayer) continue;
@@ -1620,18 +1574,9 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         const phase = Math.floor(performance.now() / 4500) + a.priority;
         if (phase % 5 !== 0) continue;
 
-        let line = a.activityText;
-        if (rainy && !isPositionIndoor(pos.x, pos.z, currentEra)) {
-          line = currentEra === 'ancient' ? '烟雨姑苏，撑油纸伞徐步入堂。' : '下雨啦，撑好雨伞走风雨连廊~';
-        } else if (ev === 'calisthenics') {
-          line = '一二三四，五六七八！阳光广播体操真精神！';
-        } else if (ev === 'dismissal' && a.role === 'parent') {
-          line = '车停在护学区啦，孩子出来就能看见！';
-        } else if (ev === 'dismissal' && a.role === 'student') {
-          line = '放学啦！走出南校门和爸爸妈妈回家~';
-        } else if (ev === 'in_class' && a.role === 'teacher') {
-          line = currentEra === 'ancient' ? '诸生且听讲《四书》义理！' : '请同学们结合大成殿历史思考今天课题。';
-        }
+        // Show the scene action as a caption, without attributing speech.
+        const line = a.activityText;
+        if (!line) continue;
         hints.push({
           id: a.id,
           name: a.name,
@@ -1893,11 +1838,30 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
         }
       }
 
+      const roomSpeaking = {};
+      for (let i = 0; i < activeList.length; i++) {
+        const tActor = activeList[i];
+        if (tActor.role !== 'teacher' || tActor.path.length > 0 || tActor.controlledByPlayer) continue;
+        if (!['classroom', 'library', 'mingluntang'].includes(tActor.room)) continue;
+        if (tActor.goalAction !== 'Lecture' && tActor.state !== 'lecture') continue;
+        const cycle = (elapsed + tActor.seed * 1.9) % 8.4;
+        const speaking = cycle < 5.3;
+        const tp = tActor.rig.root.position;
+        roomSpeaking[`${tActor.era}:${tActor.room}`] = {
+          speaking,
+          x: tp.x,
+          y: tp.y + (tActor.eyeHeight || 1.55),
+          z: tp.z,
+        };
+      }
+
       // 1. Update movement, steering, obstacle & human avoidance, and natural kinematics
       for (let i = 0; i < activeList.length; i++) {
         const a = activeList[i];
         const pos = a.rig.root.position;
         let turnLean = 0;
+        let targetHeadLook = 0;
+        let targetHeadPitch = 0;
 
         if (bballActiveIds.has(a.id)) {
           // Handled by the 4-court basketball scrimmage theater above
@@ -2012,6 +1976,10 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
               a.state = 'jogging';
               a.rig.playAction('Jog', { fade: 0.18 });
               return;
+            }
+            if (a.targetSeat?.room === 'classroom') {
+              const { x, z } = seatPosition(a, a.targetSeat);
+              pos.set(x, sampleGroundFast(x, z, a.era).y, z);
             }
             a.state = a.goalAction.toLowerCase();
             a.rig.contactShadow.visible = a.goalAction !== 'Sit';
@@ -2145,11 +2113,13 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             }
           }
         } else {
-          // Stationary actor: yield smoothly when movers pass nearby (skip seated/formation actors)
+          // Stationary actor: yield smoothly when movers pass nearby (skip seated/formation/distant peripheral actors)
           a.velX = 0;
           a.velZ = 0;
-          const isSeated = a.state === 'sit' || a.goalAction === 'Sit';
-          if (!isSeated && !a.jogActive && a.goalAction !== 'Calisthenics' && anyMoverCount > 0) {
+          const isSeated = a.state === 'sit' || a.goalAction === 'Sit' || a.goalAction === 'SitRaiseHand';
+          const farStatSq = cameraPos ? pos.distanceToSquared(cameraPos) : 0;
+          const skipFarStat = farThrottleEnabled && farStatSq > 24 * 24 && (frameCounter + i) % 4 !== 0;
+          if (!isSeated && !a.jogActive && a.goalAction !== 'Calisthenics' && anyMoverCount > 0 && !skipFarStat) {
             const avoid = resolveActorAvoidance(pos.x, pos.z, 0, 0, a.id, collidablePool, { minDist: 0.72, lookAhead: 1.8 });
             if (Math.abs(avoid.pushX) > 0.002 || Math.abs(avoid.pushZ) > 0.002) {
               const next = resolveWalkCollision(pos.x + avoid.pushX * 0.42, pos.z + avoid.pushZ * 0.42, a.era, true, {
@@ -2197,9 +2167,37 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             }
           }
 
+          // Calm speaking / pause turn-taking for podium teachers & reading / listening rhythm for seated students
+          const podKey = `${a.era}:${a.room}`;
+          const podInfo = roomSpeaking[podKey];
+          if (a.role === 'teacher' && podInfo && (a.goalAction === 'Lecture' || a.state === 'lecture')) {
+            const wantClip = podInfo.speaking ? 'Lecture' : 'Idle';
+            if (a.rig.getActionName() !== wantClip) {
+              a.rig.playAction(wantClip, { fade: 0.35 });
+            }
+            targetHeadLook = Math.sin(elapsed * 0.55 + a.seed) * 0.22;
+          } else if (isSeated && a.role === 'student' && ['classroom', 'library', 'mingluntang'].includes(a.room)) {
+            const boostActive = lectureBoostRoom && elapsed <= lectureBoostUntil && a.room === lectureBoostRoom;
+            if (!boostActive) {
+              const stagger = (elapsed + a.seed * 2.3) % 9.0;
+              if (podInfo?.speaking && stagger < 4.2) {
+                const pdx = podInfo.x - pos.x;
+                const pdz = podInfo.z - pos.z;
+                const pDist = Math.max(0.2, Math.hypot(pdx, pdz));
+                const rel = Math.atan2(Math.sin(Math.atan2(pdx, pdz) - a.goalYaw), Math.cos(Math.atan2(pdx, pdz) - a.goalYaw));
+                targetHeadLook = THREE.MathUtils.clamp(rel, -0.45, 0.45);
+                const pdy = podInfo.y - (pos.y + (a.eyeHeight || 1.38) * 0.85);
+                targetHeadPitch = THREE.MathUtils.clamp(-Math.atan2(pdy, pDist) - 0.10, -0.22, 0.08);
+              } else {
+                const pageTurn = stagger > 7.8 ? 0.06 * Math.sin(Math.PI * (stagger - 7.8) / 1.2) : 0;
+                targetHeadPitch = 0.14 + 0.03 * Math.sin(elapsed * 0.65 + a.seed) + pageTurn;
+                targetHeadLook = Math.sin(elapsed * 0.42 + a.seed * 1.7) * 0.08;
+              }
+            }
+          }
+
           // Polite yield turn toward nearby player if stationary & not in formation
           let desiredYaw = a.goalYaw;
-          let targetHeadLook = 0;
           if (controlled && !isSeated && a.goalAction !== 'Calisthenics') {
             const cp = controlled.rig.root.position;
             const cdx = cp.x - pos.x;
@@ -2208,13 +2206,14 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             if (cdist < 2.8 && cdist > 0.2) {
               const angleToPlayer = Math.atan2(cdx, cdz);
               const rel = Math.atan2(Math.sin(angleToPlayer - a.goalYaw), Math.cos(angleToPlayer - a.goalYaw));
-              targetHeadLook = THREE.MathUtils.clamp(rel, -0.55, 0.55);
+              targetHeadLook = THREE.MathUtils.clamp(rel, -0.48, 0.48);
+              const cdy = (cp.y + (controlled.eyeHeight || 1.4)) - (pos.y + (a.eyeHeight || 1.4));
+              targetHeadPitch = THREE.MathUtils.clamp(-Math.atan2(cdy, cdist), -0.22, 0.20);
               if (cdist < 1.6) {
                 desiredYaw = angleToPlayer;
               }
             }
           }
-          a.headYaw = THREE.MathUtils.lerp(a.headYaw || 0, targetHeadLook, Math.min(1, dt * 6));
 
           const diff = Math.atan2(Math.sin(desiredYaw - a.rig.root.rotation.y), Math.cos(desiredYaw - a.rig.root.rotation.y));
           if (Math.abs(diff) > 0.02) {
@@ -2226,6 +2225,8 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
             a.rig.playAction('Sit', { fade: 0.3 });
           }
         }
+        a.headYaw = THREE.MathUtils.lerp(a.headYaw || 0, targetHeadLook, Math.min(1, dt * 6));
+        a.headPitch = THREE.MathUtils.lerp(a.headPitch || 0, targetHeadPitch, Math.min(1, dt * 6));
 
         // 2. Skip skeletal mixer update when occluded indoors OR outside camera frustum (0Hz off-screen!)
         //    Switch SkinnedMesh LOD0 (~2850 tris) <-> LOD1 (~880 tris) by distance, with 3-tier distance mixer throttle!
@@ -2237,7 +2238,10 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           }
         }
         const distSq = cameraPos ? pos.distanceToSquared(cameraPos) : 0;
-        const nextLod = distSq > lod1DistSq ? 1 : 0;
+        const curLod = a.rig.getLodLevel();
+        const nextLod = curLod === 0
+          ? (distSq > lod1EnterDistSq ? 1 : 0)
+          : (distSq < lod1ExitDistSq ? 0 : 1);
         a.rig.setLodLevel(nextLod);
 
         // Lightweight runtime eye blinking on close-up LOD0 characters (0 draw calls, 1 morph target!)
@@ -2257,29 +2261,40 @@ export async function createActorSystem(scene, initialEra = 'modern', { deferIni
           }
         }
 
-        let mixerUpdated = false;
-        if (farThrottleEnabled && distSq > 38 * 38) {
-          if ((frameCounter + i) % 4 === 0) {
-            a.rig.mixer.update(dt * 4);
-            mixerUpdated = true;
-          }
-        } else if (farThrottleEnabled && distSq > 18 * 18) {
-          if ((frameCounter + i) % 2 === 0) {
-            a.rig.mixer.update(dt * 2);
-            mixerUpdated = true;
-          }
-        } else {
-          a.rig.mixer.update(dt);
-          mixerUpdated = true;
-        }
+        const shouldUpdateMixer =
+          (farThrottleEnabled && distSq > 36 * 36) ? ((frameCounter + i) % 4 === 0)
+            : (farThrottleEnabled && distSq > 24 * 24) ? ((frameCounter + i) % 2 === 0)
+              : true;
 
         // Subtle procedural secondary motion (turning lean & head glance) ONLY on frames where mixer updated bones
-        if (mixerUpdated) {
-          if (a.rig.spineBone && Math.abs(turnLean) > 0.005) {
-            a.rig.spineBone.rotateOnAxis(a.rig.spineLocalFwd, THREE.MathUtils.clamp(turnLean, -0.16, 0.16));
+        if (shouldUpdateMixer) {
+          if (a.rig.headBone && a.rig.baseHeadQuat) a.rig.headBone.quaternion.copy(a.rig.baseHeadQuat);
+          if (a.rig.spineBone && a.rig.baseSpineQuat) a.rig.spineBone.quaternion.copy(a.rig.baseSpineQuat);
+
+          const mixerDt = (farThrottleEnabled && distSq > 36 * 36) ? dt * 4
+            : (farThrottleEnabled && distSq > 24 * 24) ? dt * 2
+              : dt;
+          a.rig.mixer.update(mixerDt);
+
+          if (a.rig.headBone) {
+            if (!a.rig.baseHeadQuat) a.rig.baseHeadQuat = a.rig.headBone.quaternion.clone();
+            else a.rig.baseHeadQuat.copy(a.rig.headBone.quaternion);
           }
-          if (a.rig.headBone && Math.abs(a.headYaw || 0) > 0.01) {
-            a.rig.headBone.rotateOnAxis(a.rig.headLocalUp, THREE.MathUtils.clamp(a.headYaw, -0.58, 0.58));
+          if (a.rig.spineBone) {
+            if (!a.rig.baseSpineQuat) a.rig.baseSpineQuat = a.rig.spineBone.quaternion.clone();
+            else a.rig.baseSpineQuat.copy(a.rig.spineBone.quaternion);
+          }
+
+          if (a.rig.spineBone && Math.abs(turnLean) > 0.005) {
+            a.rig.spineBone.rotateOnAxis(a.rig.spineLocalFwd, THREE.MathUtils.clamp(turnLean, -0.14, 0.14));
+          }
+          if (a.rig.headBone) {
+            if (Math.abs(a.headYaw || 0) > 0.01) {
+              a.rig.headBone.rotateOnAxis(a.rig.headLocalUp, THREE.MathUtils.clamp(a.headYaw, -0.48, 0.48));
+            }
+            if (a.rig.headLocalRight && Math.abs(a.headPitch || 0) > 0.01) {
+              a.rig.headBone.rotateOnAxis(a.rig.headLocalRight, THREE.MathUtils.clamp(a.headPitch, -0.24, 0.24));
+            }
           }
         }
       }

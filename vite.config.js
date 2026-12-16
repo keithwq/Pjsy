@@ -26,6 +26,7 @@ function computeStaticAssetManifest() {
   };
   walk(join(publicDir, 'models'), 'models');
   walk(join(publicDir, 'textures'), 'textures');
+  walk(join(publicDir, 'gift'), 'gift');
   return {
     globalVer: globalHash.digest('hex').slice(0, 8),
     files,
@@ -58,29 +59,38 @@ self.addEventListener('fetch', (event) => {
       try {
         const net = await fetch(req);
         if (net && net.status === 200) {
-          const cache = await caches.open(SHELL_CACHE);
-          cache.put(req, net.clone());
+          caches.open(SHELL_CACHE).then((cache) => cache.put(req, net.clone())).catch(() => {});
         }
         return net;
       } catch {
-        const cached = await caches.match(req);
-        return cached || Response.error();
+        try {
+          const cached = await caches.match(req);
+          if (cached) return cached;
+        } catch {
+          // Ignore Cache Storage errors in restricted profiles
+        }
+        return Response.error();
       }
     })());
     return;
   }
 
-  const isMedia = /\\/(models|textures)\\//.test(url.pathname);
+  const isMedia = /\\/(models|textures|gift)\\//.test(url.pathname);
   const isAsset = /\\/assets\\//.test(url.pathname);
   if (isMedia || isAsset) {
     const targetCacheName = isMedia ? MEDIA_CACHE : SHELL_CACHE;
     event.respondWith((async () => {
-      const cache = await caches.open(targetCacheName);
-      const hit = await cache.match(req);
-      if (hit) return hit;
+      let cache = null;
+      try {
+        cache = await caches.open(targetCacheName);
+        const hit = await cache.match(req);
+        if (hit) return hit;
+      } catch {
+        cache = null;
+      }
       const net = await fetch(req);
-      if (net && net.status === 200 && net.type === 'basic') {
-        cache.put(req, net.clone());
+      if (cache && net && net.status === 200 && net.type === 'basic') {
+        cache.put(req, net.clone()).catch(() => {});
       }
       return net;
     })());
@@ -183,26 +193,28 @@ function formaAutoBuildPlugin() {
 function heroPreloadPlugin(assetManifest) {
   const tier1Models = [
     'dacheng_hall',
-    'modern_changyuan_pavilion',
     'panchi_bridge',
-    'modern_campus_buildings',
-    'modern_runde_hall',
-    'modern_academic_wing',
-    'modern_library_hall',
-    'modern_south_gate',
     'ginkgo_tree',
+    'char_modern_student_m',
+    'char_modern_student_f',
+    'modern_south_gate',
+    'modern_changyuan_pavilion',
+    'modern_campus_buildings',
+    'modern_academic_wing',
+    'modern_runde_hall',
+    'modern_library_hall',
   ];
   return {
     name: 'hero-glb-preload',
     transformIndexHtml() {
       // Inject at head-prepend with setTimeout(0) so the HTML parser queues <script type="module">,
       // <link rel="modulepreload">, and <link rel="stylesheet"> FIRST (<1ms), then immediately starts
-      // Tier-1 GLB fetches right behind them without blocking on CSS download or JS evaluation!
+      // critical first-station GLB fetches at default priority without crowding JS/CSS!
       const entries = tier1Models.map((n) => [n, assetManifest.files[`models/${n}.glb`] || assetManifest.globalVer]);
       const code =
         `window.__pjsyHeroBuffers={};` +
         `setTimeout(function(){${JSON.stringify(entries)}.forEach(function(e){` +
-        `window.__pjsyHeroBuffers[e[0]]=fetch('./models/'+e[0]+'.glb?v='+e[1],{priority:'low'})` +
+        `window.__pjsyHeroBuffers[e[0]]=fetch('./models/'+e[0]+'.glb?v='+e[1])` +
         `.then(function(r){return r.ok?r.arrayBuffer():null;}).catch(function(){return null;});` +
         `});},0);`;
       return [
@@ -224,10 +236,15 @@ export default defineConfig({
     __ASSET_VERSION__: JSON.stringify(ASSET_MANIFEST.globalVer),
     __ASSET_VERSIONS__: JSON.stringify(ASSET_MANIFEST.files),
   },
-  plugins: [heroPreloadPlugin(ASSET_MANIFEST), formaAutoBuildPlugin(), staticPrecompressPlugin(ASSET_MANIFEST)],
+  plugins: [
+    heroPreloadPlugin(ASSET_MANIFEST),
+    formaAutoBuildPlugin(),
+    staticPrecompressPlugin(ASSET_MANIFEST),
+  ],
   build: {
-    target: 'esnext',
+    target: ['es2022', 'safari15.4', 'chrome105'],
     outDir: 'dist',
+    emptyOutDir: true,
     assetsInlineLimit: 0,
     chunkSizeWarningLimit: 620,
     rollupOptions: {

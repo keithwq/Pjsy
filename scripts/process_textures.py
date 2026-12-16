@@ -1,27 +1,17 @@
+"""Blender 4.2 offline PBR and HDR conversion. Never infer sources from public or .cache.
+The ginkgo generator alone produces ginkgo_frond.webp.
 """
-Offline Texture Optimizer, ORM Channel Packer, WebP Converter & HDRI Downscaler
-(Headless Blender 4.2 + NumPy)
-- Preserves raw source backups in .cache/pbr_raw/, .cache/custom_raw/, .cache/hdri_raw/
-- Converts all 9 PBR slots into 512px WebP:
-    * diff.webp   (sRGB color-graded for authentic Suzhou Daiwa / granite / plaster)
-    * nor_gl.webp (linear tangent-space normal map)
-    * orm.webp    (packed linear R=AmbientOcclusion, G=Roughness, B=Metalness -> cuts 18 HTTP requests & 50% VRAM!)
-- Converts runtime custom PNGs (ginkgo_frond + face portraits) into crisp RGBA WebP and prunes build-only scratch PNGs from public/
-- Downscales 1K HDRIs (3.93 MB) to 512x256 Radiance HDR (~0.98 MB) for PMREM IBL reflections
-"""
-
 import argparse
+import json
 import os
-import shutil
 import sys
+from pathlib import Path
+
 import bpy
 import numpy as np
 
-
 TARGET_SIZE = 512
-RUNTIME_CUSTOM_STEMS = {
-    "ginkgo_frond",
-}
+SOURCE = Path(__file__).resolve().parent / "assets" / "gift"
 
 
 def desaturate_and_grade(rgb, sat=1.0, mult=(1.0, 1.0, 1.0), lift=(0.0, 0.0, 0.0), gamma=1.0):
@@ -81,154 +71,59 @@ def grade_slot_diffuse(rgb, slot):
     return rgb
 
 
-def process_pbr_slots(pbr_dir, raw_cache):
-    os.makedirs(raw_cache, exist_ok=True)
-    total_bytes = 0
-    count = 0
-
-    for slot in sorted(os.listdir(pbr_dir)):
-        slot_dir = os.path.join(pbr_dir, slot)
-        if not os.path.isdir(slot_dir):
-            continue
-        raw_slot_dir = os.path.join(raw_cache, slot)
-        os.makedirs(raw_slot_dir, exist_ok=True)
-
-        for fname in ("diff.jpg", "nor_gl.jpg", "rough.jpg", "ao.jpg"):
-            live_jpg = os.path.join(slot_dir, fname)
-            raw_jpg = os.path.join(raw_slot_dir, fname)
-            if os.path.exists(live_jpg) and not os.path.exists(raw_jpg):
-                shutil.copy2(live_jpg, raw_jpg)
-
-        diff_raw = os.path.join(raw_slot_dir, "diff.jpg")
-        nor_raw = os.path.join(raw_slot_dir, "nor_gl.jpg")
-        rough_raw = os.path.join(raw_slot_dir, "rough.jpg")
-        ao_raw = os.path.join(raw_slot_dir, "ao.jpg")
-
-        if os.path.exists(diff_raw):
-            rgba = load_scaled_rgba(diff_raw, is_color=True)
-            rgba[..., :3] = grade_slot_diffuse(rgba[..., :3], slot)
-            out_p = os.path.join(slot_dir, "diff.webp")
-            save_webp(out_p, rgba, is_color=True, has_alpha=False, quality=80)
-            total_bytes += os.path.getsize(out_p)
-            count += 1
-
-        if os.path.exists(nor_raw):
-            rgba_n = load_scaled_rgba(nor_raw, is_color=False)
-            out_n = os.path.join(slot_dir, "nor_gl.webp")
-            save_webp(out_n, rgba_n, is_color=False, has_alpha=False, quality=84)
-            total_bytes += os.path.getsize(out_n)
-            count += 1
-
-        if os.path.exists(rough_raw) or os.path.exists(ao_raw):
-            ao_ch = load_scaled_rgba(ao_raw, is_color=False)[..., 0] if os.path.exists(ao_raw) else np.ones((TARGET_SIZE, TARGET_SIZE), dtype=np.float32)
-            rg_ch = load_scaled_rgba(rough_raw, is_color=False)[..., 0] if os.path.exists(rough_raw) else np.full((TARGET_SIZE, TARGET_SIZE), 0.85, dtype=np.float32)
-            orm = np.ones((TARGET_SIZE, TARGET_SIZE, 4), dtype=np.float32)
-            orm[..., 0] = ao_ch
-            orm[..., 1] = rg_ch
-            orm[..., 2] = 0.04
-            out_orm = os.path.join(slot_dir, "orm.webp")
-            save_webp(out_orm, orm, is_color=False, has_alpha=False, quality=78)
-            total_bytes += os.path.getsize(out_orm)
-            count += 1
-
-        # Remove legacy uncompressed .jpg files from public/textures/pbr/<slot>
-        for fname in ("diff.jpg", "nor_gl.jpg", "rough.jpg", "ao.jpg"):
-            live_jpg = os.path.join(slot_dir, fname)
-            if os.path.exists(live_jpg):
-                os.remove(live_jpg)
-
-    return count, total_bytes
+def process_pbr_slots(src, dst, slot):
+    dst.mkdir(parents=True, exist_ok=True)
+    diff = load_scaled_rgba(src / "diff.jpg", True)
+    diff[..., :3] = grade_slot_diffuse(diff[..., :3], slot)
+    save_webp(dst / "diff.webp", diff, quality=80)
+    normal = load_scaled_rgba(src / "nor_gl.jpg", False)
+    save_webp(dst / "nor_gl.webp", normal, is_color=False, quality=84)
+    orm = np.ones_like(normal)
+    orm[..., 0] = load_scaled_rgba(src / "ao.jpg", False)[..., 0]
+    orm[..., 1] = load_scaled_rgba(src / "rough.jpg", False)[..., 0]
+    orm[..., 2] = .04
+    save_webp(dst / "orm.webp", orm, is_color=False, quality=78)
 
 
-def process_custom_textures(custom_dir, custom_cache):
-    os.makedirs(custom_cache, exist_ok=True)
-    total_bytes = 0
-    count = 0
-
-    for fname in sorted(os.listdir(custom_dir)):
-        if not fname.endswith(".png"):
-            continue
-        src = os.path.join(custom_dir, fname)
-        cached = os.path.join(custom_cache, fname)
-        if not os.path.exists(cached):
-            shutil.copy2(src, cached)
-
-    for fname in sorted(os.listdir(custom_cache)):
-        if not fname.endswith(".png"):
-            continue
-        stem = os.path.splitext(fname)[0]
-        cached = os.path.join(custom_cache, fname)
-        live_png = os.path.join(custom_dir, fname)
-
-        if stem in RUNTIME_CUSTOM_STEMS:
-            img = bpy.data.images.load(os.path.abspath(cached), check_existing=False)
-            w, h = img.size[0], img.size[1]
-            bpy.data.images.remove(img)
-            rgba = load_scaled_rgba(cached, is_color=True, width=w, height=h)
-            is_frond = (stem == "ginkgo_frond")
-            out_webp = os.path.join(custom_dir, f"{stem}.webp")
-            save_webp(out_webp, rgba, is_color=True, has_alpha=is_frond, quality=84 if is_frond else 82)
-            total_bytes += os.path.getsize(out_webp)
-            count += 1
-
-        if os.path.exists(live_png):
-            os.remove(live_png)
-
-    return count, total_bytes
-
-
-def process_hdri_textures(hdri_dir, hdri_cache):
-    os.makedirs(hdri_cache, exist_ok=True)
-    total_bytes = 0
-    count = 0
-
-    for fname in sorted(os.listdir(hdri_dir)):
-        if not fname.endswith(".hdr"):
-            continue
-        live_hdr = os.path.join(hdri_dir, fname)
-        raw_hdr = os.path.join(hdri_cache, fname)
-        if not os.path.exists(raw_hdr):
-            shutil.copy2(live_hdr, raw_hdr)
-
-        img = bpy.data.images.load(os.path.abspath(raw_hdr), check_existing=False)
-        img.colorspace_settings.name = 'Non-Color'
-        if img.size[0] > 512 or img.size[1] > 256:
-            img.scale(512, 256)
-
-        scene = bpy.context.scene
-        scene.render.image_settings.file_format = 'HDR'
-        scene.render.image_settings.color_mode = 'RGB'
-        scene.view_settings.view_transform = 'Raw'
-        scene.view_settings.look = 'None'
-        img.save_render(os.path.abspath(live_hdr), scene=scene)
-        bpy.data.images.remove(img)
-
-        total_bytes += os.path.getsize(live_hdr)
-        count += 1
-
-    return count, total_bytes
+def process_hdri(src, dst):
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    img = bpy.data.images.load(str(src), check_existing=False)
+    img.colorspace_settings.name = 'Non-Color'
+    img.scale(512, 256)
+    scene = bpy.context.scene
+    scene.render.image_settings.file_format = 'HDR'
+    scene.render.image_settings.color_mode = 'RGB'
+    scene.view_settings.view_transform = 'Raw'
+    scene.view_settings.look = 'None'
+    img.save_render(str(dst), scene=scene)
+    bpy.data.images.remove(img)
 
 
 def main():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
-    parser.add_argument("--tex-root", default="public/textures")
-    parser.add_argument("--cache-root", default=".cache")
-    args = parser.parse_args(argv)
+    parser.add_argument("--tex-root", type=Path, default=Path("public/textures"))
+    parser.add_argument("--only", nargs="+", help="Source groups, e.g. pbr/bark hdri/dusk_1k.hdr")
+    args = parser.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else [])
+    dest = args.tex_root.resolve()
+    sources = json.loads((SOURCE / "sources.json").read_text(encoding="utf-8"))
+    groups = {"/".join(row["path"].split("/")[:2]) for row in sources}
+    selection = set(args.only or groups)
+    if not selection or not selection <= groups:
+        parser.error(f"Unknown or empty texture selection: {selection - groups}")
+    if SOURCE == dest or SOURCE in dest.parents:
+        parser.error("Texture destination overlaps the source directory")
 
-    tex_root = os.path.abspath(args.tex_root)
-    cache_root = os.path.abspath(args.cache_root)
-
-    p_cnt, p_bytes = process_pbr_slots(os.path.join(tex_root, "pbr"), os.path.join(cache_root, "pbr_raw"))
-    c_cnt, c_bytes = process_custom_textures(os.path.join(tex_root, "custom"), os.path.join(cache_root, "custom_raw"))
-    h_cnt, h_bytes = process_hdri_textures(os.path.join(tex_root, "hdri"), os.path.join(cache_root, "hdri_raw"))
-
-    tot_mb = (p_bytes + c_bytes + h_bytes) / (1024 * 1024)
-    print(
-        f"[TEXTURE OPTIMIZE OK] PBR={p_cnt} WebP ({p_bytes/1024:.0f} KB) | "
-        f"Custom={c_cnt} WebP ({c_bytes/1024:.0f} KB) | "
-        f"HDRI={h_cnt} 512x256 ({h_bytes/1024:.0f} KB) | Total={tot_mb:.2f} MB"
-    )
+    for key in sorted(selection):
+        kind, name = key.split("/")
+        if not name or name in (".", "..") or Path(name).name != name:
+            parser.error(f"Invalid name {name}")
+        if kind == "pbr":
+            process_pbr_slots(SOURCE / key, dest / key, name)
+        elif kind == "hdri":
+            process_hdri(SOURCE / key, dest / key)
+        else:
+            parser.error(f"Invalid group {key}")
+        print(f"[TEXTURE OK] {key}")
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ pond_curb_arc = sheet([[( (9.4 + ix*1.2) * cos(pi + pi * iy / 28.0), (9.4 + ix*1
   | group("panchi/curb")
 
 pond_curb_north = box(21.2, 1.15, 0.67, at=(0, 0.52, -0.015))
+  | cut(box(3.28, 1.3, 0.2, at=(0, 0.52, 0.36)))
   | mat("granite_stone", color=(0.58, 0.58, 0.56), roughness=0.80)
   | group("panchi/curb")
 
@@ -30,24 +31,63 @@ _arc_rail = box(1.65, 0.12, 0.42) | mat("carved_marble", color=(0.68, 0.67, 0.64
 arc_rails_l = inst(_arc_rail, at=[(10.0 * cos(pi + pi * (i + 0.5) / 18.0), 10.0 * sin(pi + pi * (i + 0.5) / 18.0), 0.78) for i in range(6)], rot=[(0, 0, 90 + (i + 0.5) * 10) for i in range(6)], group="panchi/railing", name="prl")
 arc_rails_r = inst(_arc_rail, at=[(10.0 * cos(pi + pi * (i + 0.5) / 18.0), 10.0 * sin(pi + pi * (i + 0.5) / 18.0), 0.78) for i in range(12, 18)], rot=[(0, 0, 90 + (i + 0.5) * 10) for i in range(12, 18)], group="panchi/railing", name="prr")
 
-# 2. Arched Stone Bridge spanning y in [-11.5, +1.8], width 3.4m (with Side Arch Fascia)
-bridge_arch = sheet([[(-1.65 + ix*3.3, -10.8 + 11.9 * (iy / 18.0), 0.10 + 1.52 * sin(pi * iy / 18.0)) for ix in range(2)] for iy in range(19)], t=0.42)
-  | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.72)
-  | smooth(25)
+# 2. H7 shows one round opening and full shoulders at the waterline.
+# Scene dimensions only. Match analyticalGroundHeight including BOTH approaches:
+# stations 0..24 go north to south, -1 and 25 meet the paths at world Z 12.6 / 26.2.
+# Clamp the station to the curved span before extending its two straight ramps.
+def span(i) = (abs(i) - abs(i-24) + 24) / 48
+def run(i) = 11.9 * span(i) - 0.8 * (abs(i)-i)/2 + 0.9 * (abs(i-24)+i-24)/2
+def deck(i) = 0.31 + 1.52 * sin(pi * span(i)) - 0.29 * (abs(i)+abs(i-24)-24)/2
+def opening(radius, width) = cyl(radius, width, segs=64, axis=x, at=(0, -4.85, 0.095))
+bridge_arch = loft([(run(i), [(-1.65,-0.26),(1.65,-0.26),(1.65,deck(i)-0.09),(-1.65,deck(i)-0.09)]) for i in range(-1,26)])
+  | rot(90, 0, 0) | move(0, 1.10, 0)
+  | cut(opening(1.43, 3.6))
+  | mat("panchi_ashlar", color=(0.69, 0.66, 0.61), roughness=0.82)
   | group("panchi/bridge")
 
-# Approach stone steps on North & South ends of the bridge
-_step = box(3.4, 0.55, 0.18) | mat("granite_stone", color=(0.64, 0.63, 0.60), roughness=0.76)
-bridge_steps_s = inst(_step, at=[(0, -11.4 + i*0.52, 0.10 + i*0.18) for i in range(4)], group="panchi/bridge", name="bs_s")
-bridge_steps_n = inst(_step, at=[(0, 1.7 - i*0.52, 0.10 + i*0.18) for i in range(4)], group="panchi/bridge", name="bs_n")
+# Separate coping stones keep the walkable profile intact through mesh simplification.
+# Their top centres lie on the chords. The slight overlap closes quantized seams.
+def pitch(i) = atan2(deck(i)-deck(i+1), run(i+1)-run(i))
+_slab = box(3.34, 1, 0.155, at=(0,0,-0.0775))
+  | mat("granite_stone", color=(0.66, 0.65, 0.62), roughness=0.72)
+bridge_deck = inst(_slab,
+  at=[(0, 1.10-(run(i)+run(i+1))/2, (deck(i)+deck(i+1))/2) for i in range(-1,25)],
+  rot=[(deg(pitch(i)),0,0) for i in range(-1,25)],
+  scale=[(1, (run(i+1)-run(i))/cos(pitch(i))+0.003, 1) for i in range(-1,25)],
+  group="panchi/bridge", name="deck_slab")
 
-# Bridge Side Balustrade Posts & Curved Handrails
-def br_z(i) = 0.25 + 1.52 * sin(pi * i / 10.0)
-def br_y(i) = -10.8 + 11.9 * (i / 10.0)
-bridge_posts_l = inst(_post, at=[(-1.52, br_y(i), br_z(i) - 0.30) for i in range(11)], group="panchi/bridge_rail", name="br_pl")
-bridge_posts_r = inst(_post, at=[(1.52, br_y(i), br_z(i) - 0.30) for i in range(11)], group="panchi/bridge_rail", name="br_pr")
+# The recessed soffit and two projecting stone rings share one centre at pond level.
+_ring = opening(1.55, 0.12) | cut(opening(1.41, 0.2))
+  | intersect(box(0.3, 3.4, 2, at=(0, -4.85, 0.88)))
+  | mat("panchi_limestone", color=(0.80, 0.78, 0.73), roughness=0.72)
+bridge_rings = inst(_ring, at=[(-1.64,0,0),(1.64,0,0)], group="panchi/bridge", name="arch_ring")
 
-rail_l = tube([(-1.52, br_y(i), br_z(i) + 0.72) for i in range(11)], r=0.075)
-  | mat("carved_marble", color=(0.73, 0.72, 0.69), roughness=0.64) | smooth(35) | group("panchi/bridge_rail")
-rail_r = tube([(1.52, br_y(i), br_z(i) + 0.72) for i in range(11)], r=0.075)
-  | mat("carved_marble", color=(0.73, 0.72, 0.69), roughness=0.64) | smooth(35) | group("panchi/bridge_rail")
+# Six bays on each side of the span only. Square caps, recessed panels and an
+# open strip below the handrail. The pond perimeter keeps its own prototypes.
+def limestone(piece) = piece | mat("panchi_limestone", color=(0.80, 0.78, 0.73), roughness=0.72)
+_pier = box(0.24, 0.25, 1.04, z0=-0.07) | bevel(vertical, 0.014)
+  | add(box(0.26, 0.27, 0.11, z0=0.95) | bevel(all, 0.018))
+def posts(x, label) = inst(limestone(_pier), at=[(x, 1.10-run(i), deck(i)) for i in range(0,25,4)], group="panchi/bridge_rail", name=label)
+bridge_posts_l = posts(-1.53, "pier_l")
+bridge_posts_r = posts(1.53, "pier_r")
+
+# Cut the same shallow clipped-corner field into both sides of each slab.
+_field = extrude2d([(-0.68,-0.118),(0.68,-0.118),(0.735,-0.063),(0.735,0.063),(0.68,0.118),(-0.68,0.118),(-0.735,0.063),(-0.735,-0.063)], -0.04, 0.04)
+  | rot(90,0,0) | rot(0,0,90)
+_panel = box(0.156, 1.97, 0.59, z0=-0.34)
+  | cut(_field, at=[(-0.096,0,0.052),(0.096,0,0.052)])
+  | add(box(0.205, 1.975, 0.14, z0=-0.30))
+  | add(box(0.18, 1.97, 0.052, z0=0.225))
+_handrail = box(0.184, 1.97, 0.125) | bevel(all, 0.014)
+  | add(box(0.115, 0.13, 0.30, z0=-0.335) | bevel(vertical, 0.014))
+
+def slope(i) = atan2(deck(i)-deck(i+4),11.9/6)
+def bays(piece, x, height, label) = inst(limestone(piece),
+  at=[(x, 1.10-run(i+2), (deck(i)+deck(i+4))/2+height) for i in range(0,24,4)],
+  rot=[(deg(slope(i)),0,0) for i in range(0,24,4)],
+  scale=[(1,1/cos(slope(i)),1) for i in range(0,24,4)],
+  group="panchi/bridge_rail", name=label)
+panels_l = bays(_panel,-1.53,0.264,"panel_l")
+panels_r = bays(_panel,1.53,0.264,"panel_r")
+rail_l = bays(_handrail,-1.53,0.85,"handrail_l")
+rail_r = bays(_handrail,1.53,0.85,"handrail_r")

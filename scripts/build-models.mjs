@@ -1,5 +1,5 @@
-import { readdirSync, mkdirSync, existsSync, readFileSync, writeFileSync, statSync, copyFileSync } from 'node:fs';
-import { join, basename, resolve } from 'node:path';
+import { readdirSync, mkdirSync, existsSync, readFileSync, writeFileSync, statSync, copyFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { join, basename, resolve, dirname, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { brotliCompressSync, constants as zlibConstants } from 'node:zlib';
@@ -20,7 +20,6 @@ const rootDir = resolve(import.meta.dirname, '..');
 const formaDir = join(rootDir, 'forma');
 const stagedDir = join(formaDir, 'staged');
 const rawGlbCacheDir = join(rootDir, '.cache', 'glb_raw');
-const aoWebpCacheDir = join(rootDir, '.cache', 'ao_webp');
 const modelsOutDir = join(rootDir, 'public', 'models');
 const previewsOutDir = join(formaDir, 'previews');
 const blenderPreviewsDir = join(rootDir, 'blender_previews');
@@ -31,8 +30,6 @@ const blenderBin = join(rootDir, '.tools', 'blender', 'blender.exe');
 const texRootDir = join(rootDir, 'public', 'textures');
 const pbrDir = join(texRootDir, 'pbr');
 const customTexDir = join(texRootDir, 'custom');
-const rawCustomTexDir = join(rootDir, '.cache', 'custom_raw');
-const frondPng = join(customTexDir, 'ginkgo_frond.webp');
 
 const SKIP_ARCH_BAKE = new Set(['char_ancient', 'char_modern', 'ginkgo_tree']);
 const ARCH_PREVIEW_MODELS = new Set(['dacheng_hall', 'modern_south_gate']);
@@ -43,26 +40,6 @@ const MAX_TOTAL_TEX_MB = 8.0;
 const MAX_GINKGO_KB = 400;
 const MAX_EBIKE_KB = 250;
 const MAX_CHAR_KB = 500;
-
-if (!existsSync(formaBin)) {
-  console.error(`forma-3d CLI not found at ${formaBin}. Run npm install first.`);
-  process.exit(1);
-}
-
-mkdirSync(stagedDir, { recursive: true });
-mkdirSync(rawGlbCacheDir, { recursive: true });
-mkdirSync(aoWebpCacheDir, { recursive: true });
-mkdirSync(modelsOutDir, { recursive: true });
-mkdirSync(previewsOutDir, { recursive: true });
-mkdirSync(blenderPreviewsDir, { recursive: true });
-mkdirSync(join(rootDir, '.cache'), { recursive: true });
-mkdirSync(rawCustomTexDir, { recursive: true });
-mkdirSync(customTexDir, { recursive: true });
-
-function fileHash(p) {
-  if (!existsSync(p)) return '';
-  return createHash('sha256').update(readFileSync(p)).digest('hex').slice(0, 16);
-}
 
 function writeFileSafe(p, data) {
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -88,231 +65,246 @@ function dirSizeBytes(dir) {
   return total;
 }
 
-let hashCache = {};
-if (existsSync(cacheFile)) {
-  try {
-    hashCache = JSON.parse(readFileSync(cacheFile, 'utf8'));
-  } catch {
-    hashCache = {};
+const cold = process.env.PJSY_REBUILD === '1';
+const filters = process.argv.slice(2).map(s => s.replace(/\.forma$/, ''));
+const studyOnly = filters.length === 1 && filters[0] === '--ginkgo-study';
+const full = !filters.length;
+if (cold && !full) throw Error('PJSY_REBUILD=1 requires the entire model set, without filters.');
+const charNames = [
+  'modern_student_m', 'modern_student_f', 'modern_teacher_m', 'modern_teacher_f',
+  'modern_parent_m', 'modern_parent_f', 'modern_guard', 'ming_teacher', 'ming_student',
+].map(role => 'char_' + role);
+const allFiles = readdirSync(formaDir).filter(f => f.endsWith('.forma')).sort();
+const names = allFiles.map(f => basename(f, '.forma'));
+for (const f of filters) {
+  if (studyOnly) continue;
+  if (!names.includes(f) && !charNames.includes(f)) throw Error('[MISSING INPUT] forma/' + f + '.forma');
+}
+const wantChars = full || filters.some(n => n.startsWith('char_'));
+const wantTree = full || filters.includes('ginkgo_tree');
+const targetFiles = allFiles.filter(f => full || filters.includes(basename(f, '.forma')) ||
+  (wantChars && f.startsWith('char_')));
+const archNames = targetFiles.map(f => basename(f, '.forma')).filter(n => !SKIP_ARCH_BAKE.has(n));
+const postTargets = [...archNames, ...(wantTree ? ['ginkgo_tree'] : []), ...(wantChars ? charNames : [])]
+  .map(n => n + '.glb');
+const startAll = performance.now();
+const script = name => join(rootDir, 'scripts', name);
+const assetDir = script('assets');
+const gift = join(assetDir, 'gift');
+const cast = join(assetDir, 'stylized_cc0');
+const frond = join(customTexDir, 'ginkgo_frond.webp');
+const sha = data => createHash('sha256').update(data).digest('hex');
+const key = (...args) => sha(JSON.stringify(args));
+const hash = p => existsSync(p) && statSync(p).isFile() ? sha(readFileSync(p)) : null;
+function input(p) {
+  const digest = hash(p);
+  if (!digest || !statSync(p).size) throw Error('[MISSING INPUT] ' + relative(rootDir, p));
+  return digest;
+}
+function manifest(p) {
+  input(p);
+  return JSON.parse(readFileSync(p, 'utf8'));
+}
+function tool(p) {
+  if (!existsSync(p) || !statSync(p).isFile()) throw Error('[MISSING TOOL] ' + relative(rootDir, p) +
+    '. Model generation stopped. npm run build:web only packages existing outputs.');
+}
+tool(formaBin);
+tool(blenderBin);
+if (full) {
+  // An absent source must not silently shorten a clean rebuild.
+  const required = [
+    'ancient_cloister', 'ancient_dacheng_gate', 'ancient_lingxing_gate', 'ancient_mingluntang',
+    'ancient_props', 'ancient_screen_wall', 'ancient_zunjingge', 'courtyard_details', 'dacheng_hall',
+    'dacheng_interior', 'mingluntang_interior', 'modern_academic_wing', 'modern_campus_buildings',
+    'modern_campus_interiors', 'modern_campus_props', 'modern_changyuan_pavilion', 'modern_changyuan_west',
+    'modern_east_connector', 'modern_library_hall', 'modern_runde_hall', 'modern_south_gate',
+    'modern_sports_annex', 'modern_wing_interiors', 'panchi_bridge', 'prop_ebike', ...SKIP_ARCH_BAKE,
+  ];
+  for (const n of required) input(join(formaDir, n + '.forma'));
+  for (const f of existsSync(modelsOutDir) ? readdirSync(modelsOutDir) : []) {
+    if (f.endsWith('.glb') && !postTargets.includes(f)) throw Error('[UNEXPECTED OUTPUT] models/' + f);
   }
 }
+for (const dir of [stagedDir, rawGlbCacheDir, modelsOutDir, previewsOutDir,
+  blenderPreviewsDir, customTexDir]) mkdirSync(dir, { recursive: true });
 
-const filters = process.argv.slice(2).map((s) => s.replace(/\.forma$/, ''));
-const allFiles = readdirSync(formaDir)
-  .filter((f) => f.endsWith('.forma'))
-  .sort();
-
-const targetFiles = filters.length > 0
-  ? allFiles.filter((f) => filters.includes(basename(f, '.forma')))
-  : allFiles;
-
-if (targetFiles.length === 0) {
-  console.error('No matching .forma files found in forma/.');
-  process.exit(1);
+function run(exe, args, label) {
+  const result = spawnSync(exe, args, { encoding: 'utf8', cwd: rootDir, maxBuffer: 64 * 1024 * 1024 });
+  if (result.error || result.status !== 0) {
+    throw Error('[FAIL ' + label + '] ' + (result.error?.message || 'exit ' + result.status) +
+      '\n' + result.stdout?.slice(-1800) + '\n' + result.stderr?.slice(-1200));
+  }
+  return result.stdout;
+}
+const blenderFlags = ['--background', '--factory-startup', '--python-exit-code', '1'];
+const blenderVersion = run(blenderBin, ['--version'], 'Blender').split('\n')[0].trim();
+const blenderKey = key(input(blenderBin), blenderVersion, blenderFlags);
+const deps = ['@gltf-transform/core', '@gltf-transform/extensions', '@gltf-transform/functions',
+  'meshoptimizer', 'forma-3d'].map(n => input(join(rootDir, 'node_modules', n, 'package.json')));
+const toolKey = key(process.version, process.platform, process.arch, deps, input(join(rootDir, 'package-lock.json')));
+const buildCode = readFileSync(import.meta.filename, 'utf8');
+// A post-processing-only edit should not start another Cycles bake.
+const bakeKey = key(blenderKey, toolKey, buildCode.split(/^\/\/ BEGIN POSTPROCESS\r?$/m)[0]);
+function blender(file, args, marker) {
+  const output = run(blenderBin, [...blenderFlags, '--python', script(file), '--', ...args], file);
+  const lines = output.split(/\r?\n/).filter(l => l.includes(marker));
+  if (!lines.length) throw Error('[MISSING COMPLETION] ' + file);
+  for (const line of lines) console.log(line.replace('ginkgo_frond.png=', 'ginkgo_frond.webp='));
 }
 
-let hasFailure = false;
-const startAll = performance.now();
+// Validate both ends of every cache entry. Never infer provenance from public files or mtimes.
+let cache = {};
+if (!cold && existsSync(cacheFile)) {
+  try {
+    const data = JSON.parse(readFileSync(cacheFile, 'utf8'));
+    if (data?.schema === 2 && data.entries && typeof data.entries === 'object') cache = data.entries;
+  } catch { console.warn('[CACHE INVALID] Rebuilding from sources'); }
+}
+let hits = 0;
+function cached(id, signature, paths) {
+  const old = cache[id];
+  if (cold || old?.signature !== signature || !Array.isArray(old.outputs) ||
+      old.outputs.length !== paths.length || !paths.every((p, i) => old.outputs[i] && hash(p) === old.outputs[i])) {
+    console.log('[BUILD]', id);
+    return false;
+  }
+  console.log('[CACHE HIT]', id);
+  hits++;
+  return true;
+}
+function remember(id, signature, paths) {
+  cache[id] = { signature, outputs: paths.map(input) };
+  writeFileSync(cacheFile, JSON.stringify({ schema: 2, entries: cache }, null, 2));
+}
+function scratch(fn) {
+  const dir = mkdtempSync(join(rootDir, '.cache', 'bake-'));
+  try { return fn(dir); }
+  finally { rmSync(dir, { recursive: true, force: true }); }
+}
+function publish(src, dst) {
+  input(src);
+  mkdirSync(dirname(dst), { recursive: true });
+  copyFileSync(src, dst);
+}
 
-// 1. Validate & compile all Forma scripts strictly into forma/staged/<name>.glb
+let edited = 0;
+function source(p, record) {
+  const digest = input(p);
+  if (digest !== record.sha256) {
+    edited++;
+    console.warn('[EDITED SOURCE] Review provenance before distribution:', relative(rootDir, p));
+  }
+  return digest;
+}
+const animKeys = [];
+if (wantChars) {
+  const { files } = manifest(join(cast, 'animations.json'));
+  const expected = Object.keys(files).sort();
+  const characterCode = readFileSync(script('blender_characters.py'), 'utf8');
+  const used = new Set(Array.from(characterCode.matchAll(/["']([a-z-]+\.glb)["']/g), m => m[1]));
+  if (expected.length !== 15 || used.size !== expected.length || expected.some(n => !used.has(n))) {
+    throw Error('[MISSING INPUT] Check the 15 animation names in animations.json');
+  }
+  for (const name of expected) animKeys.push([name, source(join(cast, 'animations', name), files[name])]);
+}
+const textureGroups = new Map();
+const textureRecipe = input(script('process_textures.py'));
+const textureManifest = manifest(join(gift, 'sources.json'));
+for (const row of textureManifest) {
+  if (!/^(?:hdri\/[\w-]+\.hdr|pbr\/[\w-]+\/(diff|ao|rough|nor_gl)\.jpg)$/.test(row.path)) {
+    throw Error('[INVALID INPUT] ' + row.path);
+  }
+  const group = row.path.split('/').slice(0, 2).join('/');
+  if (!textureGroups.has(group)) textureGroups.set(group, new Map());
+  textureGroups.get(group).set(row.path, source(join(gift, row.path), row));
+}
+const pbrSlots = ['bark', 'dark_wood', 'grass', 'oak_wood', 'paving', 'plaster', 'roof_tile', 'slate', 'stone'];
+const hdrSlots = ['autumn_puresky_1k', 'dusk_1k', 'morning_puresky_1k'];
+const textures = [...pbrSlots.map(n => 'pbr/' + n), ...hdrSlots.map(n => 'hdri/' + n + '.hdr')].map(group => {
+  const pbr = group.startsWith('pbr/');
+  const sources = textureGroups.get(group);
+  if (sources?.size !== (pbr ? 4 : 1) || textureManifest.length !== 39) {
+    throw Error('[MISSING INPUT] Check sources.json for ' + group);
+  }
+  const files = pbr ? ['diff', 'nor_gl', 'orm'].map(n => group + '/' + n + '.webp') : [group];
+  return { group, files, paths: files.map(f => join(texRootDir, f)), signature: key(bakeKey, textureRecipe, [...sources]) };
+});
+console.log('[MODE]', cold ? 'forced regeneration' : full ? 'incremental' : 'partial: ' + filters.join(', '), blenderVersion);
+
+// Strict Forma validation always runs, even on a warm cache.
+let parts = 0;
 for (const file of targetFiles) {
   const name = basename(file, '.forma');
-  const inputPath = join(formaDir, file);
-  const stagedGlb = join(stagedDir, `${name}.glb`);
-  const pngPath = join(previewsOutDir, `${name}.png`);
+  const out = scratch(dir => {
+    const fresh = join(dir, name + '.glb');
+    const output = run(process.execPath, [formaBin, 'eval', '--strict', '--scene', '--out',
+      fresh, '--render', join(previewsOutDir, name + '.png'),
+      '--view', 'iso', '--size', '640', join(formaDir, file)], 'Forma ' + file);
+    publish(fresh, join(stagedDir, name + '.glb'));
+    return output;
+  });
+  const count = Number(out.match(/\bparts=(\d+)/)?.[1]);
+  const rows = out.split(/\r?\n/).filter(line => /^\s*- .*\bV=\d+\s+F=/.test(line));
+  if (!count || rows.length !== count || rows.some(line => !/\bWT=ok\s+NM=0\b/.test(line))) {
+    throw Error('[FAIL Forma] ' + file + ' expected ' + count + ', actual ' + rows.length);
+  }
+  parts += count;
+  console.log('[OK Forma]', file, count, 'WT=ok NM=0');
+}
+console.log('[STRICT]', targetFiles.length, 'models,', parts, 'parts');
 
-  const res = spawnSync(
-    process.execPath,
-    [
-      formaBin,
-      'eval',
-      '--strict',
-      '--scene',
-      '--out',
-      stagedGlb,
-      '--render',
-      pngPath,
-      '--view',
-      'iso',
-      '--size',
-      '640',
-      inputPath,
-    ],
-    { encoding: 'utf8', cwd: rootDir }
-  );
+const changed = studyOnly ? [] : textures.filter(t => !cached(t.group, t.signature, t.paths));
+if (changed.length) scratch(dir => {
+  blender('process_textures.py', ['--tex-root', dir, '--only', ...changed.map(t => t.group)], '[TEXTURE OK]');
+  for (const t of changed) {
+    t.files.forEach((file, i) => publish(join(dir, file), t.paths[i]));
+    remember(t.group, t.signature, t.paths);
+  }
+});
 
-  if (res.status !== 0) {
-    hasFailure = true;
-    console.error(`\n[FAIL Forma] ${file}`);
-    if (res.stdout) console.error(res.stdout.trim());
-    if (res.stderr) console.error(res.stderr.trim());
-  } else {
-    const firstLine = (res.stdout || '').split('\n')[0]?.trim() || 'OK';
-    console.log(`[OK Forma] ${name}.glb <- ${file} | ${firstLine}`);
+const previewMaps = textures.flatMap(t => t.paths).filter(p => /(?:diff|nor_gl)\.webp$/.test(p));
+for (const name of archNames) {
+  const staged = join(stagedDir, name + '.glb');
+  const raw = join(rawGlbCacheDir, name + '.glb');
+  const preview = ARCH_PREVIEW_MODELS.has(name) ? join(blenderPreviewsDir, name + '.png') : null;
+  const outputs = preview ? [raw, preview] : [raw];
+  const id = 'arch/' + name;
+  const sig = key(bakeKey, name, input(script('blender_bake_arch.py')), input(staged),
+    input(join(formaDir, name + '.forma')), preview ? previewMaps.map(input) : null);
+  if (cached(id, sig, outputs)) continue;
+  scratch(dir => {
+    const args = ['--input', staged, '--output', join(dir, name + '.glb'), '--textures', pbrDir, '--name', name];
+    if (preview) args.push('--preview', join(dir, basename(preview)));
+    blender('blender_bake_arch.py', args, '[BLENDER ARCH OK]');
+    for (const p of outputs) publish(join(dir, basename(p)), p);
+  });
+  remember(id, sig, outputs);
+}
+if (wantTree) {
+  const paths = [join(rawGlbCacheDir, 'ginkgo_tree.glb'), frond, join(blenderPreviewsDir, 'ginkgo_tree.png')];
+  const sig = key(bakeKey, input(script('blender_ginkgo.py')), basename(frond));
+  if (!cached('ginkgo', sig, paths)) {
+    scratch(dir => {
+      const [out, leaf, preview] = paths.map(p => join(dir, basename(p)));
+      blender('blender_ginkgo.py', ['--frond', leaf, '--pbr', pbrDir, '--out', out, '--preview', preview], '[BLENDER GINKGO OK]');
+      for (const p of paths) publish(join(dir, basename(p)), p);
+    });
+    remember('ginkgo', sig, paths);
   }
 }
-
-if (hasFailure) {
-  process.exit(1);
-}
-
-if (!existsSync(blenderBin)) {
-  console.warn(`\n[WARN] Headless Blender not found at ${blenderBin}. Syncing newly edited/added strict Forma GLBs and preserving cached Cycles-baked GLBs.`);
-  for (const file of targetFiles) {
-    const name = basename(file, '.forma');
-    if (name === 'char_ancient' || name === 'char_modern' || name === 'ginkgo_tree') continue;
-    const inputPath = join(formaDir, file);
-    const stagedGlb = join(stagedDir, `${name}.glb`);
-    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
-    const outGlb = join(modelsOutDir, `${name}.glb`);
-    if (!existsSync(rawGlb) && existsSync(outGlb)) {
-      const buf = readFileSync(outGlb);
-      if (!buf.includes(Buffer.from('EXT_meshopt_compression'))) {
-        copyFileSync(outGlb, rawGlb);
-      }
-    }
-    const refTarget = existsSync(rawGlb) ? rawGlb : outGlb;
-    const needSync = !existsSync(refTarget) || statSync(inputPath).mtimeMs > statSync(refTarget).mtimeMs;
-    if (needSync && existsSync(stagedGlb)) {
-      copyFileSync(stagedGlb, rawGlb);
-      console.log(`[SYNC Forma -> Raw Cache] ${name}.glb (updated from strict staged Forma geometry)`);
-    }
-  }
-} else {
-  function seedRawFromExistingIfUncompressed(name) {
-    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
-    const outGlb = join(modelsOutDir, `${name}.glb`);
-    if (!existsSync(rawGlb) && existsSync(outGlb)) {
-      const buf = readFileSync(outGlb);
-      if (!buf.includes(Buffer.from('EXT_meshopt_compression'))) {
-        copyFileSync(outGlb, rawGlb);
-      }
-    }
-  }
-
-  function runBlender(scriptPath, args, label) {
-    const res = spawnSync(
-      blenderBin,
-      ['--background', '--python-exit-code', '1', '--python', scriptPath, '--', ...args],
-      { encoding: 'utf8', cwd: rootDir, maxBuffer: 64 * 1024 * 1024 }
-    );
-    if (res.status !== 0) {
-      console.error(`\n[FAIL Blender] ${label} (status=${res.status}, error=${res.error?.message || 'none'})`);
-      if (res.stdout) console.error(res.stdout.slice(-1600));
-      if (res.stderr) console.error(res.stderr.slice(-1600));
-      return false;
-    }
-    const okLines = (res.stdout || '').split('\n').filter((l) => l.includes('[BLENDER'));
-    if (okLines.length > 0) {
-      for (const l of okLines) console.log(l.trim());
-    } else {
-      console.log(`[OK Blender] ${label}`);
-    }
-    return true;
-  }
-
-  // 2. Architectural Cycles AO Baking & Static Mesh Batching (shared PBR stripped)
-  const archScript = join(rootDir, 'scripts', 'blender_bake_arch.py');
-  const archScriptHash = fileHash(archScript);
-
-  for (const file of targetFiles) {
-    const name = basename(file, '.forma');
-    if (SKIP_ARCH_BAKE.has(name)) continue;
-
-    seedRawFromExistingIfUncompressed(name);
-    const stagedGlb = join(stagedDir, `${name}.glb`);
-    const rawGlb = join(rawGlbCacheDir, `${name}.glb`);
-    const key = `arch_${name}`;
-    const sig = `${archScriptHash}_${fileHash(stagedGlb)}`;
-
-    if (hashCache[key] === sig && existsSync(rawGlb)) {
-      console.log(`[CACHED Blender] ${name}.glb`);
-      continue;
-    }
-
-    const bArgs = [
-      '--input', stagedGlb,
-      '--output', rawGlb,
-      '--textures', pbrDir,
-      '--name', name,
-    ];
-    if (ARCH_PREVIEW_MODELS.has(name)) {
-      bArgs.push('--preview', join(blenderPreviewsDir, `${name}.png`));
-    }
-
-    if (!runBlender(archScript, bArgs, `arch:${name}`)) {
-      process.exit(1);
-    }
-    hashCache[key] = sig;
-    writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-  }
-
-  // 3. Lightweight Botanical Cycles Ginkgo Generator (< 400 KB)
-  const runAllExtras = filters.length === 0;
-  if (runAllExtras || filters.includes('ginkgo_tree')) {
-    seedRawFromExistingIfUncompressed('ginkgo_tree');
-    const ginkgoScript = join(rootDir, 'scripts', 'blender_ginkgo.py');
-    const ginkgoRaw = join(rawGlbCacheDir, 'ginkgo_tree.glb');
-    const ginkgoSig = fileHash(ginkgoScript);
-    if (hashCache.ginkgo === ginkgoSig && existsSync(ginkgoRaw) && existsSync(frondPng)) {
-      console.log('[CACHED Blender] ginkgo_tree.glb & ginkgo_frond.png');
-    } else {
-      if (!runBlender(
-        ginkgoScript,
-        [
-          '--frond', frondPng,
-          '--pbr', pbrDir,
-          '--out', ginkgoRaw,
-          '--preview', join(blenderPreviewsDir, 'ginkgo_tree.png'),
-        ],
-        'ginkgo_tree'
-      )) {
-        process.exit(1);
-      }
-      hashCache.ginkgo = ginkgoSig;
-      writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-    }
-  }
-
-  // 4. Unified 9-Class 19-Bone A-Pose Sculpted SkinnedMesh Character Pack (12 Animations + Cycles AO)
-  if (runAllExtras || filters.some((f) => f.startsWith('char_'))) {
-    const charNames = [
-      'char_modern_student_m',
-      'char_modern_student_f',
-      'char_modern_teacher_m',
-      'char_modern_teacher_f',
-      'char_modern_parent_m',
-      'char_modern_parent_f',
-      'char_modern_guard',
-      'char_ming_teacher',
-      'char_ming_student',
-    ];
-    for (const cn of charNames) seedRawFromExistingIfUncompressed(cn);
-    const charScript = join(rootDir, 'scripts', 'blender_characters.py');
-    const charSig = fileHash(charScript);
-    const charRawOutputs = charNames.map((cn) => join(rawGlbCacheDir, `${cn}.glb`));
-
-    if (hashCache.characters === charSig && charRawOutputs.every((p) => existsSync(p))) {
-      console.log('[CACHED Blender] 9 sculpted SkinnedMesh characters (12 animations + Cycles AO)');
-    } else {
-      if (!runBlender(
-        charScript,
-        [
-          '--out-dir', rawGlbCacheDir,
-          '--custom-tex', rawCustomTexDir,
-        ],
-        'characters'
-      )) {
-        process.exit(1);
-      }
-      runBlender(join(rootDir, 'scripts', 'process_textures.py'), [], 'textures_webp');
-      hashCache.characters = charSig;
-      writeFileSync(cacheFile, JSON.stringify(hashCache, null, 2));
-    }
+if (wantChars) {
+  const outputs = charNames.map(n => join(rawGlbCacheDir, n + '.glb'));
+  const sig = key(bakeKey, input(script('blender_characters.py')), animKeys, charNames);
+  if (!cached('characters', sig, outputs)) {
+    scratch(dir => {
+      blender('blender_characters.py', ['--out-dir', dir], '[BLENDER CHAR OK]');
+      for (const out of outputs) publish(join(dir, basename(out)), out);
+    });
+    remember('characters', sig, outputs);
   }
 }
-
-// 4.5 Meshopt Compression, Quantization & Dual-LOD Injection (Zero Visual Loss, 70-91% Smaller!)
+// BEGIN POSTPROCESS
 await MeshoptEncoder.ready;
 await MeshoptSimplifier.ready;
 
@@ -329,6 +321,37 @@ const LANDMARK_SIMPLIFY_SPECS = {
 const gltfIo = new NodeIO()
   .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization, EXTTextureWebP])
   .registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
+
+// Optional two-tree trial. Never write a second prototype to the release
+// manifest, or reuse its raw mesh / leaf atlas for the original grove.
+if (studyOnly || (wantTree && process.env.VITE_GINKGO_STUDY === '1')) {
+  const dir = join(rootDir, '.cache', 'ginkgo-study');
+  const tree = join(dir, 'tree.glb');
+  const leaf = join(dir, 'frond.webp');
+  const signature = key(blenderKey, toolKey, input(script('blender_ginkgo.py')), buildCode);
+  if (!cached('ginkgo-study', signature, [tree, leaf])) {
+    const raw = scratch(tmp => {
+      const file = join(tmp, 'tree.glb');
+      const atlas = join(tmp, 'frond.webp');
+      blender('blender_ginkgo.py', ['--study', '--frond', atlas, '--pbr', pbrDir, '--out', file],
+        '[BLENDER GINKGO OK]');
+      return { mesh: readFileSync(file), texture: readFileSync(atlas) };
+    });
+    const doc = await gltfIo.readBinary(raw.mesh);
+    const nodes = doc.getRoot().listNodes();
+    for (const part of ['trunk', 'canopy', 'tree_ring']) {
+      if (!nodes.some(n => n.getName() === 'ginkgo/' + part && n.getMesh())) throw Error('Missing ' + part);
+    }
+    await doc.transform(dedup(), weld(), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
+    const bytes = await gltfIo.writeBinary(doc);
+    if (bytes.length > MAX_GINKGO_KB * 1024 || !raw.texture.length) throw Error('Invalid ginkgo study assets');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(tree, bytes);
+    writeFileSync(leaf, raw.texture);
+    remember('ginkgo-study', signature, [tree, leaf]);
+  }
+  console.log('[GINKGO STUDY]', statSync(tree).size, 'mesh bytes,', statSync(leaf).size, 'atlas bytes');
+}
 
 function pruneInvariantRestPoseChannels(doc) {
   const activeKeys = new Set();
@@ -376,117 +399,74 @@ function pruneInvariantRestPoseChannels(doc) {
   return removed;
 }
 
-const rawCandidates = readdirSync(rawGlbCacheDir)
-  .filter((f) => f.endsWith('.glb'))
-  .sort();
-
-const postTargets = filters.length > 0
-  ? rawCandidates.filter((f) => {
-      const n = basename(f, '.glb');
-      if (filters.includes(n)) return true;
-      if (n.startsWith('char_') && filters.some((fl) => fl.startsWith('char_'))) return true;
-      return false;
-    })
-  : rawCandidates;
-
-// Pre-extract & batch-transcode any embedded JPEG/PNG textures in raw GLBs to full-res WebP (quality 88)
-if (existsSync(blenderBin)) {
-  const transcodeJobs = [];
-  for (const file of postTargets) {
-    const name = basename(file, '.glb');
-    const rawGlb = join(rawGlbCacheDir, file);
-    const postKey = `postopt_${name}`;
-    const postSig = `${POSTOPT_VERSION}_${fileHash(rawGlb)}`;
-    if (hashCache[postKey] === postSig && existsSync(join(modelsOutDir, file))) continue;
-
-    const docTmp = await gltfIo.readBinary(new Uint8Array(readFileSync(rawGlb)));
-    const isChar = name.startsWith('char_');
-    const nonColorTexSet = new Set();
-    for (const m of docTmp.getRoot().listMaterials()) {
-      if (m.getOcclusionTexture()) nonColorTexSet.add(m.getOcclusionTexture());
-      if (m.getMetallicRoughnessTexture()) nonColorTexSet.add(m.getMetallicRoughnessTexture());
-      if (m.getNormalTexture()) nonColorTexSet.add(m.getNormalTexture());
-    }
-    for (const tex of docTmp.getRoot().listTextures()) {
-      const mime = tex.getMimeType();
-      const img = tex.getImage();
-      if (!img || mime === 'image/webp') continue;
-      const tName = (tex.getName() || '').toLowerCase();
-      const isNonColor = nonColorTexSet.has(tex) || tName.includes('_ao') || tName.includes('_orm') || tName.includes('_nrm') || tName.includes('_mr');
-      const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
-      const ext = mime === 'image/png' ? 'png' : 'jpg';
-      const srcTmp = join(aoWebpCacheDir, `${imgHash}.${ext}`);
-      const dstWebp = join(aoWebpCacheDir, `${imgHash}.webp`);
-      if (!existsSync(dstWebp)) {
-        if (!existsSync(srcTmp)) writeFileSafe(srcTmp, Buffer.from(img));
-        if (!transcodeJobs.some((j) => j.dst === dstWebp)) {
-          transcodeJobs.push({
-            src: srcTmp,
-            dst: dstWebp,
-            srgb: isChar && !isNonColor,
-            alpha: false,
-            quality: isNonColor ? 82 : (isChar ? 82 : 86),
-          });
-        }
-      }
-    }
-  }
-  if (transcodeJobs.length > 0) {
-    const manifestFile = join(aoWebpCacheDir, 'jobs.json');
-    writeFileSafe(manifestFile, JSON.stringify(transcodeJobs, null, 2));
-    const res = spawnSync(
-      blenderBin,
-      ['--background', '--python-exit-code', '1', '--python', join(rootDir, 'scripts', 'transcode_embedded_webp.py'), '--', manifestFile],
-      { encoding: 'utf8', cwd: rootDir }
-    );
-    if (res.status === 0) {
-      const line = (res.stdout || '').split('\n').find((l) => l.includes('[WEBP TRANSCODE'));
-      if (line) console.log(line.trim());
-    }
-  }
+// Read only the selected, validated raw targets. Transcodes are batch-local to prevent
+// reuse after a codec, colour-space or quality change, even for byte-identical images.
+const postRecipe = key(POSTOPT_VERSION, buildCode, toolKey, blenderKey, input(script('transcode_embedded_webp.py')));
+const work = [];
+const jobs = new Map();
+const webp = new Map();
+function imageJob(tex, matData, isChar) {
+  const img = tex.getImage();
+  const mime = tex.getMimeType();
+  if (!img || mime === 'image/webp') return null;
+  if (!['image/png', 'image/jpeg'].includes(mime)) throw Error('Unsupported embedded type ' + mime);
+  const linear = matData.has(tex) || /_ao|_orm|_nrm|_mr/i.test(tex.getName() || '');
+  const srgb = isChar && !linear;
+  const quality = linear || isChar ? 82 : 86;
+  const id = key(sha(img), mime, srgb, quality);
+  if (!jobs.has(id)) jobs.set(id, { img, ext: mime === 'image/png' ? '.png' : '.jpg', srgb, quality });
+  return id;
 }
-
 for (const file of postTargets) {
   const name = basename(file, '.glb');
   const rawGlb = join(rawGlbCacheDir, file);
   const outGlb = join(modelsOutDir, file);
-  const postKey = `postopt_${name}`;
-  const postSig = `${POSTOPT_VERSION}_${fileHash(rawGlb)}`;
-
-  if (hashCache[postKey] === postSig && existsSync(outGlb)) {
-    continue;
-  }
-
+  const postKey = 'meshopt/' + name;
+  const postSig = key(postRecipe, name, input(rawGlb));
+  if (cached(postKey, postSig, [outGlb])) continue;
   const rawBuf = readFileSync(rawGlb);
   const doc = await gltfIo.readBinary(new Uint8Array(rawBuf));
-  const isCharacter = name.startsWith('char_');
-  const landmarkSpec = LANDMARK_SIMPLIFY_SPECS[name];
+  const isCharacter = charNames.includes(name);
+  const root = doc.getRoot();
+  if (!root.listMeshes().length || (isCharacter &&
+      (root.listAnimations().length !== 12 || root.listSkins()[0]?.listJoints().length !== 66 ||
+       root.listAnimations().some(a => !a.listChannels().length)))) {
+    throw Error('[INVALID RAW] ' + file);
+  }
+  const dataMaps = new Set(root.listMaterials().flatMap(m => [
+    m.getOcclusionTexture(), m.getNormalTexture(), m.getMetallicRoughnessTexture(),
+  ]));
+  const inputs = root.listTextures().map(tex => [tex, imageJob(tex, dataMaps, isCharacter)]);
+  work.push({ name, file, rawBuf, doc, isCharacter, inputs, outGlb, postKey, postSig });
+}
+if (jobs.size) scratch(dir => {
+  const batch = [];
+  for (const [id, { img, ext, srgb, quality }] of jobs) {
+    const src = join(dir, id + ext);
+    const dst = join(dir, id + '.webp');
+    writeFileSync(src, img);
+    batch.push({ src, dst, srgb, quality, alpha: false });
+  }
+  const list = join(dir, 'jobs.json');
+  writeFileSync(list, JSON.stringify(batch));
+  blender('transcode_embedded_webp.py', [list], '[WEBP TRANSCODE OK]');
+  for (const { dst } of batch) {
+    const data = readFileSync(dst);
+    if (data.toString('ascii', 8, 12) !== 'WEBP') throw Error('[INVALID WEBP] ' + basename(dst));
+    webp.set(basename(dst, '.webp'), data);
+  }
+});
 
-  // Replace embedded JPEG/PNG AO or character atlas with full-resolution WebP (100% crisp, ~75% smaller!)
-  let hasWebpTex = false;
-  for (const tex of doc.getRoot().listTextures()) {
-    const mime = tex.getMimeType();
-    const img = tex.getImage();
-    if (!img) continue;
-    if (mime === 'image/webp') {
-      hasWebpTex = true;
-      continue;
-    }
-    const imgHash = createHash('sha256').update(img).digest('hex').slice(0, 16);
-    const dstWebp = join(aoWebpCacheDir, `${imgHash}.webp`);
-    if (existsSync(dstWebp)) {
-      const webpBytes = readFileSync(dstWebp);
-      if (webpBytes.length < img.byteLength) {
-        tex.setImage(new Uint8Array(webpBytes));
-        tex.setMimeType('image/webp');
-        hasWebpTex = true;
-      }
+for (const { name, file, rawBuf, doc, isCharacter, inputs, outGlb, postKey, postSig } of work) {
+  const landmarkSpec = LANDMARK_SIMPLIFY_SPECS[name];
+  for (const [tex, id] of inputs) {
+    if (id && webp.get(id).length < tex.getImage().byteLength) {
+      tex.setImage(new Uint8Array(webp.get(id))).setMimeType('image/webp');
     }
   }
-  if (hasWebpTex) {
+  if (inputs.some(([tex]) => tex.getMimeType() === 'image/webp')) {
     doc.createExtension(EXTTextureWebP).setRequired(true);
   }
-
   if (isCharacter) {
     pruneInvariantRestPoseChannels(doc);
     await doc.transform(dedup(), prune({ keepAttributes: true }), weld());
@@ -554,17 +534,15 @@ for (const file of postTargets) {
 
   const optBin = await gltfIo.writeBinary(doc);
   writeFileSafe(outGlb, Buffer.from(optBin));
-  hashCache[postKey] = postSig;
-  writeFileSafe(cacheFile, JSON.stringify(hashCache, null, 2));
+  remember(postKey, postSig, [outGlb]);
   console.log(
     `[OK Meshopt] ${file}: ${(rawBuf.length / 1024).toFixed(1)} KB -> ${(optBin.byteLength / 1024).toFixed(1)} KB`
   );
 }
 
-const runAllExtras = filters.length === 0;
 
 // 5. Hard Performance Budget Verification (Office iGPU Baseline)
-if (runAllExtras) {
+if (full) {
   const glbFiles = readdirSync(modelsOutDir).filter((f) => f.endsWith('.glb')).sort();
   let totalGlbBytes = 0;
   let totalGlbBrotliBytes = 0;
@@ -618,5 +596,6 @@ if (runAllExtras) {
   console.log('  [BUDGET PASS] All hard memory & transfer budgets satisfied!');
 }
 
-const totalMs = (performance.now() - startAll).toFixed(0);
-console.log(`\nBuilt all Forma + Headless Blender Cycles models cleanly in ${totalMs} ms.`);
+const mode = !full ? 'PARTIAL' : hits ? 'INCREMENTAL' : 'REGENERATED';
+console.log('[MODELS ' + mode + '] ' + postTargets.length + ' targets, ' + hits + ' cache hits, ' +
+  edited + ' edited sources, ' + Math.round(performance.now() - startAll) + ' ms. No cross-machine verification.');

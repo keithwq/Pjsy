@@ -1,9 +1,9 @@
-# East Wing Ground-Floor Interiors (Pingjiang Academy Library & Grade 5(2) Smart Classroom)
+# East Wing Ground-Floor Interiors (Pingjiang Academy Library & Classroom)
 # Z-up, meters. Mounted at (36.0, 0, -11.0) with rotation.y = -PI/2:
 #   World X = 36.0 + y_forma  (Front door y_f = -4.75 -> X = 31.25; Back wall y_f = 5.52 -> X = 41.52)
 #   World Z = -11.0 + x_forma (North x_f < 0; South x_f > 0)
 #   Split into:
-#     - North Half (x_f in [-13.8, -0.5] -> World Z in [-24.8, -11.5]): Grade 5(2) Smart Classroom
+#     - North Half (x_f in [-13.8, -0.5] -> World Z in [-24.8, -11.5]): Classroom
 #     - South Half (x_f in [0.5, 13.8]  -> World Z in [-10.5, 2.8]):  Upgraded Pingjiang Academy Library (书院图书馆!)
 
 # ==================== 1. SOUTH HALF: PINGJIANG ACADEMY LIBRARY (wing_library) ====================
@@ -79,7 +79,7 @@ _led = box(2.2, 0.48, 0.06, z0=3.74)
   | mat("classroom_interior", color=(0.98, 0.96, 0.90), emissive=(1.0, 0.95, 0.85), emissive_strength=1.6)
 lib_leds = inst(_led, at=[(3.8, -1.0, 0), (3.8, 2.2, 0), (8.8, -1.0, 0), (8.8, 2.2, 0), (11.6, -1.0, 0)], group="wing_library/lights", name="lled")
 
-# ==================== 2. NORTH HALF: GRADE 5(2) SMART CLASSROOM (wing_classroom) ====================
+# ==================== 2. NORTH HALF: CLASSROOM (wing_classroom) ====================
 cls_floor = box(13.6, 9.8, 0.06, at=(-7.2, 0.4, 0.55))
   | mat("terrazzo_floor", color=(0.78, 0.77, 0.74), roughness=0.56) | group("wing_classroom/floor")
 

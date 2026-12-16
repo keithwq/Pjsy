@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bridgeLeaf, bridgeStudy } from './ground.js';
 
 function makeIdentityInstanced(geo, mat, count, boundCenter, boundRadius) {
   const inst = new THREE.InstancedMesh(geo, mat, count);
@@ -54,11 +55,14 @@ export function createAtmosphereSystem(scene) {
     roughness: 0.72,
     side: THREE.DoubleSide,
   });
-  leafMat.customProgramCacheKey = () => 'pjsy-gpu-leaf-v1';
+  const westGrove = { value: 0 };
+  leafMat.customProgramCacheKey = () => bridgeStudy ? 'pjsy-bridge-leaves' : 'pjsy-gpu-leaf-v1';
   leafMat.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = uTime;
     shader.uniforms.uWind = uWind;
+    if (bridgeStudy) shader.uniforms.uWestGrove = westGrove;
     shader.vertexShader = `
+      ${bridgeStudy ? 'uniform float uWestGrove;' : ''}
       uniform float uTime;
       uniform vec2 uWind;
       attribute vec4 aLeafOrigin;
@@ -88,6 +92,10 @@ export function createAtmosphereSystem(scene) {
         float lY = 12.8 - mod(aLeafOrigin.y + uTime * aLeafMotion.x, 12.7);
         float lX = mod(aLeafOrigin.x + uWind.x * uTime + 45.0, 90.0) - 45.0 + sin(uTime * aLeafMotion.z + aLeafMotion.w) * aLeafMotion.y;
         float lZ = mod(aLeafOrigin.z + uWind.y * uTime + 47.5, 95.0) - 47.5 + cos(uTime * aLeafMotion.z * 0.8 + aLeafMotion.w) * aLeafMotion.y;
+        ${bridgeStudy ? `
+          vec2 edge = abs(vec2(lX + 16.5, lZ - 11.5)) - vec2(4.5, 9.5);
+          transformed *= mix(1.0, smoothstep(0.0, 1.0, max(edge.x, edge.y)), uWestGrove);
+        ` : ''}
         transformed = pjsyLeafRot * (transformed * aLeafOrigin.w) + vec3(lX, lY, lZ);`
       );
   };
@@ -96,6 +104,16 @@ export function createAtmosphereSystem(scene) {
   leaves.count = 120;
   scene.add(leaves);
   let activeLeafCount = 120;
+
+  // Only the two nearest trees get individual notched fans. Pool a handful
+  // under their crowns, fading at both ends without crossing the bridge axis.
+  const localLeaves = bridgeStudy ? makeIdentityInstanced(bridgeLeaf(), leafMat.clone(), 10,
+    [-16.5, 3.5, 11.5], 10) : null;
+  const falling = new THREE.Object3D();
+  if (localLeaves) {
+    localLeaves.visible = false;
+    scene.add(localLeaves);
+  }
 
   // 1b. Weather Rain Streaks (420 GPU-driven Instanced Quads = 1 Draw Call, 0 CPU updates!)
   const RAIN_COUNT = 420;
@@ -392,7 +410,8 @@ export function createAtmosphereSystem(scene) {
   let rippleTime = -1;
   let currentWeather = { precip: 'none', windSpeed: 9, windDirDeg: 115 };
   let currentSeason = 'autumn';
-  const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let reducedMotion = false;
+  let ancient = false;
 
   function syncWindUniforms() {
     const windRad = ((currentWeather.windDirDeg ?? 115) * Math.PI) / 180;
@@ -403,10 +422,19 @@ export function createAtmosphereSystem(scene) {
   syncWindUniforms();
 
   return {
+    setReducedMotion(enabled) {
+      reducedMotion = enabled;
+      if (enabled) {
+        rippleTime = -1;
+        ripple.visible = false;
+      }
+      smokeInst.visible = ancient && !enabled;
+      this.setWeather(currentWeather, currentSeason);
+    },
     setLeafCount(count) {
       activeLeafCount = Math.max(20, Math.min(leafCount, count));
       const showLeaves = currentSeason === 'autumn' || currentSeason === 'winter';
-      leaves.visible = showLeaves || activeLeafCount > 40;
+      leaves.visible = !reducedMotion && (showLeaves || activeLeafCount > 40);
       leaves.count = showLeaves ? activeLeafCount : Math.min(30, activeLeafCount);
     },
     setWeather(weather = {}, season = 'autumn') {
@@ -416,16 +444,16 @@ export function createAtmosphereSystem(scene) {
       const p = currentWeather.precip || 'none';
       const isRain = p === 'rain' || p === 'heavy_rain';
       const isHeavy = p === 'heavy_rain';
-      rainInst.visible = isRain;
+      rainInst.visible = isRain && !reducedMotion;
       rainInst.count = isHeavy ? RAIN_COUNT : 240;
       rainMat.opacity = isHeavy ? 0.56 : 0.40;
-      snowInst.visible = p === 'snow';
-      rainRipples.visible = isRain;
+      snowInst.visible = !reducedMotion && p === 'snow';
+      rainRipples.visible = !reducedMotion && isRain;
       rainRipples.count = isHeavy ? RIPPLE_POOL : 22;
-      birdsInst.visible = !isRain && p !== 'snow' && p !== 'fog';
+      birdsInst.visible = !reducedMotion && !isRain && p !== 'snow' && p !== 'fog';
 
       const showLeaves = currentSeason === 'autumn' || currentSeason === 'winter';
-      leaves.visible = showLeaves || activeLeafCount > 40;
+      leaves.visible = !reducedMotion && (showLeaves || activeLeafCount > 40);
       leaves.count = showLeaves ? activeLeafCount : Math.min(30, activeLeafCount);
 
       const leafColors = {
@@ -451,9 +479,30 @@ export function createAtmosphereSystem(scene) {
       rippleMat.color.setHex(era === 'ancient' ? 0xd9a844 : 0x4ca6c8);
     },
     setEra(era) {
-      smokeInst.visible = era === 'ancient';
+      ancient = era === 'ancient';
+      smokeInst.visible = ancient && !reducedMotion;
     },
     update(dt, elapsed, cameraPos = null, isCameraIndoor = false) {
+      if (localLeaves) {
+        westGrove.value = ancient ? 0 : 1;
+        localLeaves.visible = !ancient && !reducedMotion && currentSeason === 'autumn'
+          && currentWeather.precip !== 'snow';
+        if (localLeaves.visible) {
+          localLeaves.count = Math.min(10, Math.ceil(activeLeafCount / 8));
+          for (let i = 0; i < localLeaves.count; i++) {
+            const phase = (i * 0.618 + elapsed * (0.069 + 0.008 * (i % 4))) % 1;
+            const a = i * 2.4 + elapsed * 0.81;
+            falling.position.set(-16.5 + Math.cos(i * 3.7) * 2.4 + Math.sin(a) * 0.43,
+              6.9 - 6.55 * phase, (i % 2 ? 16.5 : 6.5) + Math.sin(i * 1.7) * 2.1 + Math.cos(a) * 0.4);
+            falling.rotation.set(a, a * 0.63, i + Math.sin(a));
+            falling.scale.setScalar((0.85 + (i % 3) * 0.14) * Math.min(1, phase * 12, (1 - phase) * 12));
+            falling.updateMatrix();
+            localLeaves.setMatrixAt(i, falling.matrix);
+          }
+          localLeaves.instanceMatrix.needsUpdate = true;
+        }
+      }
+      if (reducedMotion) return;
       uTime.value = elapsed;
       const showRain = !isCameraIndoor && (currentWeather.precip === 'rain' || currentWeather.precip === 'heavy_rain');
       const showSnow = !isCameraIndoor && currentWeather.precip === 'snow';

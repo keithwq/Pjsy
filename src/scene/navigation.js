@@ -146,18 +146,51 @@ export function createNavigation(
   controls.mouseButtons = {
     LEFT: THREE.MOUSE.ROTATE,
     MIDDLE: THREE.MOUSE.PAN,
-    RIGHT: THREE.MOUSE.PAN,
+    RIGHT: null,
   };
-  controls.minDistance = 1.2;
+  controls.touches = {
+    ONE: null,
+    TWO: THREE.TOUCH.DOLLY_PAN,
+  };
+  controls.minDistance = 0.5;
   controls.maxDistance = 150;
   controls.maxPolarAngle = Math.PI * 0.56;
   controls.target.set(...VIEWPOINTS[0].target);
+
+  domElement.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // Modes: 'orbit' | 'walk' | 'actor_tp' | 'actor_fp' | 'locked' | 'cruise'
   let mode = 'orbit';
   let currentEra = 'modern';
   let tween = null;
   let focusRingHideAt = 0;
+  let orbitFreeLooked = false;
+  let orbitLookYaw = 0;
+  let orbitLookPitch = 0;
+  let cruiseLookYaw = 0;
+  let cruiseLookPitch = 0;
+  let lockedLookYaw = 0;
+  let lockedLookPitch = 0;
+  const tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+  function resetCruiseFreeLook() {
+    cruiseLookYaw = 0;
+    cruiseLookPitch = 0;
+  }
+
+  function hasCruiseFreeLook() {
+    return cruiseLookYaw !== 0 || cruiseLookPitch !== 0;
+  }
+
+  function applyCruiseFreeLook() {
+    if (mode !== 'cruise') return;
+    if (cruiseLookYaw === 0 && cruiseLookPitch === 0) return;
+    tmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+    tmpEuler.y += cruiseLookYaw;
+    tmpEuler.x = THREE.MathUtils.clamp(tmpEuler.x + cruiseLookPitch, -1.18, 1.05);
+    tmpEuler.z = 0;
+    camera.quaternion.setFromEuler(tmpEuler);
+  }
 
   controls.addEventListener('start', () => {
     tween = null;
@@ -189,6 +222,7 @@ export function createNavigation(
       pitch = view.pitch;
       camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
     } else {
+      orbitFreeLooked = false;
       setMode('orbit');
       controls.target.copy(view.target);
       camera.position.copy(view.position);
@@ -223,6 +257,7 @@ export function createNavigation(
   let thirdPersonDist = 3.2;
   let smoothedCamDist = 3.2;
   let draggingLook = false;
+  let dragPointerId = null;
   let lastPointer = { x: 0, y: 0 };
   const activePointers = new Map();
   let lastPinchDist = 0;
@@ -338,6 +373,8 @@ export function createNavigation(
     if (activeSeat === seat) return;
     const previous = activeSeat;
     activeSeat = seat;
+    lockedLookYaw = 0;
+    lockedLookPitch = 0;
     onSeatChange?.(seat || previous, seat ? 'seated' : reason);
   }
 
@@ -353,6 +390,8 @@ export function createNavigation(
 
   function setPodium(podium) {
     activePodium = podium;
+    lockedLookYaw = 0;
+    lockedLookPitch = 0;
     if (onPodiumChange) onPodiumChange(podium);
   }
 
@@ -360,6 +399,7 @@ export function createNavigation(
     keys.clear();
     activePointers.clear();
     draggingLook = false;
+    dragPointerId = null;
     lastPinchDist = 0;
     curSpeed = 0;
   }
@@ -373,15 +413,35 @@ export function createNavigation(
 
   domElement.addEventListener('pointerdown', (e) => {
     activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (activePointers.size === 2) {
-      const pts = [...activePointers.values()];
-      lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    if (activePointers.size >= 2) {
+      if (activePointers.size === 2) {
+        const pts = [...activePointers.values()];
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      }
       draggingLook = false;
+      dragPointerId = null;
       return;
     }
-    if (mode === 'orbit' || mode === 'cruise') return;
+    if (mode === 'orbit' || mode === 'cruise') {
+      if (e.button === 2 || e.pointerType === 'touch') {
+        draggingLook = true;
+        dragPointerId = e.pointerId;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        if (mode === 'orbit') {
+          tween = null;
+          controls._sphericalDelta?.set(0, 0, 0);
+          controls._panOffset?.set(0, 0, 0);
+          if ('_scale' in controls) controls._scale = 1;
+          tmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+          orbitLookPitch = THREE.MathUtils.clamp(tmpEuler.x, -1.22, 1.12);
+          orbitLookYaw = tmpEuler.y;
+        }
+      }
+      return;
+    }
     if (e.button === 0 || e.button === 2 || e.pointerType === 'touch') {
       draggingLook = true;
+      dragPointerId = e.pointerId;
       lastPointer = { x: e.clientX, y: e.clientY };
     }
   });
@@ -390,9 +450,8 @@ export function createNavigation(
     if (activePointers.has(e.pointerId)) {
       activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     }
-    if (mode === 'orbit' || mode === 'cruise') return;
 
-    if (activePointers.size === 2 && mode === 'actor_tp') {
+    if (activePointers.size === 2 && (mode === 'actor_tp' || mode === 'locked')) {
       const pts = [...activePointers.values()];
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       if (lastPinchDist > 0) {
@@ -402,10 +461,41 @@ export function createNavigation(
       return;
     }
 
-    if (!draggingLook) return;
+    if (!draggingLook || e.pointerId !== dragPointerId || activePointers.size > 1) return;
     const dx = e.clientX - lastPointer.x;
     const dy = e.clientY - lastPointer.y;
     lastPointer = { x: e.clientX, y: e.clientY };
+
+    if (mode === 'orbit') {
+      orbitFreeLooked = true;
+      orbitLookYaw -= dx * 0.0042;
+      orbitLookPitch = THREE.MathUtils.clamp(orbitLookPitch - dy * 0.0035, -1.22, 1.12);
+      tmpEuler.set(orbitLookPitch, orbitLookYaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(tmpEuler);
+      camera.getWorldDirection(tmpCamFwd);
+      const indoor = camera.position.y < 9 && isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+      const curDist = camera.position.distanceTo(controls.target);
+      const pivotDist = indoor
+        ? THREE.MathUtils.clamp(curDist, 1.2, 3.2)
+        : THREE.MathUtils.clamp(curDist, 2.0, 24.0);
+      controls.target.copy(camera.position).addScaledVector(tmpCamFwd, pivotDist);
+      controls._sphericalDelta?.set(0, 0, 0);
+      controls._panOffset?.set(0, 0, 0);
+      return;
+    }
+
+    if (mode === 'cruise') {
+      cruiseLookYaw -= dx * 0.0042;
+      cruiseLookPitch = THREE.MathUtils.clamp(cruiseLookPitch - dy * 0.0035, -1.12, 0.98);
+      return;
+    }
+
+    if (mode === 'locked') {
+      lockedLookYaw -= dx * 0.0042;
+      lockedLookPitch = THREE.MathUtils.clamp(lockedLookPitch - dy * 0.0035, -0.78, 0.72);
+      return;
+    }
+
     yaw -= dx * 0.0044;
     pitch = THREE.MathUtils.clamp(pitch - dy * 0.0036, -0.88, 0.78);
   });
@@ -413,7 +503,10 @@ export function createNavigation(
   const endPointer = (e) => {
     activePointers.delete(e.pointerId);
     if (activePointers.size < 2) lastPinchDist = 0;
-    draggingLook = false;
+    if (e.pointerId === dragPointerId || activePointers.size === 0) {
+      draggingLook = false;
+      dragPointerId = null;
+    }
   };
   window.addEventListener('pointerup', endPointer);
   window.addEventListener('pointercancel', endPointer);
@@ -445,15 +538,22 @@ export function createNavigation(
     // Recompute before applying damping, including the last frame of a flight
     // from the overview to a close bookmark or a restored indoor view.
     const indoor = camera.position.y < 9 && isPositionIndoor(camera.position.x, camera.position.z, currentEra);
-    controls.maxPolarAngle = orbitLimit(indoor);
+    if (orbitFreeLooked) {
+      controls.minPolarAngle = 0.14;
+      controls.maxPolarAngle = Math.PI - 0.18;
+    } else {
+      controls.minPolarAngle = 0;
+      controls.maxPolarAngle = orbitLimit(indoor);
+    }
     controls.update();
   }
 
-  function flyTo(posArr, targetArr, dur = 0.9) {
+  function flyTo(posArr, targetArr, dur = 0.9, freeLook = false) {
     const indoor = (p) => p.y < 9 && isPositionIndoor(p.x, p.z, currentEra);
     const arriving = new THREE.Vector3(...posArr);
     const cut = indoor(camera.position) || indoor(arriving);
     if (mode !== 'orbit') setMode('orbit');
+    orbitFreeLooked = Boolean(freeLook);
     if (reducedMotion || cut || dur === 0) {
       tween = null;
       camera.position.copy(arriving);
@@ -529,7 +629,7 @@ export function createNavigation(
     if (!sp) return;
     selectedView = sp.id;
     returnView = null;
-    if (viewpoint) flyTo(viewpoint.eye, viewpoint.look, 0);
+    if (viewpoint) flyTo(viewpoint.eye, viewpoint.look, 0, viewpoint.freeLook);
     else flyTo(sp.camPos, sp.camTarget, 0.95);
   }
 
@@ -551,6 +651,10 @@ export function createNavigation(
     mode = nextMode;
     tween = null;
     clearAutoPath();
+    orbitFreeLooked = false;
+    resetCruiseFreeLook();
+    lockedLookYaw = 0;
+    lockedLookPitch = 0;
     if (mode !== 'actor_tp' && mode !== 'actor_fp' && mode !== 'locked') {
       setSeat(null);
       setPodium(null);
@@ -771,6 +875,9 @@ export function createNavigation(
     goToSpace,
     focusPoint,
     releaseToSafeOrbit,
+    applyCruiseFreeLook,
+    resetCruiseFreeLook,
+    hasCruiseFreeLook,
     setEra(era) {
       if (era === currentEra) return;
       releaseInput();
@@ -853,10 +960,22 @@ export function createNavigation(
           camera.position.z += appliedDz;
         }
         updateOrbit();
-        controls.target.x = THREE.MathUtils.clamp(controls.target.x, CAMPUS_BOUNDS.xMin - 24, CAMPUS_BOUNDS.xMax + 24);
-        controls.target.z = THREE.MathUtils.clamp(controls.target.z, CAMPUS_BOUNDS.zMin - 24, CAMPUS_BOUNDS.zMax + 24);
-        controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 24.0);
-        if (camera.position.y < 0.8) camera.position.y = 0.8;
+        if (orbitFreeLooked) {
+          const prevX = camera.position.x;
+          const prevY = camera.position.y;
+          const prevZ = camera.position.z;
+          camera.position.x = THREE.MathUtils.clamp(camera.position.x, CAMPUS_BOUNDS.xMin - 24, CAMPUS_BOUNDS.xMax + 24);
+          camera.position.z = THREE.MathUtils.clamp(camera.position.z, CAMPUS_BOUNDS.zMin - 24, CAMPUS_BOUNDS.zMax + 24);
+          if (camera.position.y < 0.8) camera.position.y = 0.8;
+          controls.target.x += camera.position.x - prevX;
+          controls.target.y += camera.position.y - prevY;
+          controls.target.z += camera.position.z - prevZ;
+        } else {
+          controls.target.x = THREE.MathUtils.clamp(controls.target.x, CAMPUS_BOUNDS.xMin - 24, CAMPUS_BOUNDS.xMax + 24);
+          controls.target.z = THREE.MathUtils.clamp(controls.target.z, CAMPUS_BOUNDS.zMin - 24, CAMPUS_BOUNDS.zMax + 24);
+          controls.target.y = THREE.MathUtils.clamp(controls.target.y, 0.35, 24.0);
+          if (camera.position.y < 0.8) camera.position.y = 0.8;
+        }
         return;
       }
 
@@ -1076,6 +1195,13 @@ export function createNavigation(
         const safePos = resolveSpringArmCamera(tmpPivot, tmpDesired);
         camera.position.lerp(safePos, reducedMotion ? 1 : Math.min(1, dt * 8));
         camera.lookAt(aPos.x + Math.sin(fy) * 4.0, aPos.y + 1.35, aPos.z + Math.cos(fy) * 4.0);
+        if (lockedLookYaw !== 0 || lockedLookPitch !== 0) {
+          tmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+          tmpEuler.y += lockedLookYaw;
+          tmpEuler.x = THREE.MathUtils.clamp(tmpEuler.x + lockedLookPitch, -0.88, 0.72);
+          tmpEuler.z = 0;
+          camera.quaternion.setFromEuler(tmpEuler);
+        }
       } else {
         const indoor = isPositionIndoor(aPos.x, aPos.z, currentEra);
         // A seated pupil's camera stays in front of the next row.

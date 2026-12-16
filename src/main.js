@@ -811,7 +811,10 @@ async function bootstrap() {
       if (realCruise) realCruise.stop();
     },
     togglePause() { if (realCruise) realCruise.togglePause(); },
-    jumpStop(d) { if (realCruise) realCruise.jumpStop(d); },
+    jumpStop(d) {
+      nav.resetCruiseFreeLook();
+      if (realCruise) realCruise.jumpStop(d);
+    },
     setSpeed(m) { cruiseSpeedState = m; if (realCruise) realCruise.setSpeed(m); },
     setAutoEraSwitch(v) { cruiseAutoEraState = !!v; if (realCruise) realCruise.setAutoEraSwitch(v); },
     setEra(e) { if (realCruise) realCruise.setEra(e); },
@@ -820,6 +823,7 @@ async function bootstrap() {
 
   const storyScene = createStoryScene(scene, camera);
   let beforeStory;
+  let lastStoryViewKey = '';
   let backgroundStarted = false;
   let actorBgStarted = false;
   let ancientPrefetched = false;
@@ -849,7 +853,9 @@ async function bootstrap() {
       twin.setSpeed(0);
       clearCue();
       hud?.showInspector(null);
+      lastStoryViewKey = '';
       nav.setMode('cruise');
+      nav.resetCruiseFreeLook();
     },
     async prepare() {
       if (currentEra !== 'modern') {
@@ -871,13 +877,32 @@ async function bootstrap() {
     },
     exit: returnToVisit,
     stay(stop) {
-      nav.goToSpace(stop.place, stop);
+      let customStop = stop;
+      if (nav.hasCruiseFreeLook()) {
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        const eye = camera.position.toArray();
+        const look = [
+          eye[0] + fwd.x * 2.5,
+          eye[1] + fwd.y * 2.5,
+          eye[2] + fwd.z * 2.5,
+        ];
+        customStop = { ...stop, eye, look, freeLook: true };
+      }
+      lastStoryViewKey = '';
+      nav.resetCruiseFreeLook();
+      nav.goToSpace(stop.place, customStop);
       campus.update(0, elapsedRef, camera.position);
       hud.syncActiveViewpoint(null);
       hud.showToast('已留在' + stop.label + '，可以自由转身看看。');
     },
     render(state) {
       if (state.stage) {
+        const viewKey = `${state.stage}:${state.choice || ''}:${state.highEye ? 1 : 0}`;
+        if (viewKey !== lastStoryViewKey) {
+          lastStoryViewKey = viewKey;
+          nav.resetCruiseFreeLook();
+        }
         if (state.stage === 'welcome' && !state.solo && storyCastCache) storyScene.cast(storyCastCache);
         if ((state.stage === 'walking' || state.stage === 'bridge') && !ancientPrefetched) {
           ancientPrefetched = true;
@@ -890,11 +915,15 @@ async function bootstrap() {
           campus.prefetchSecondary();
         }
         storyScene.frame(state, 0, reducedMotion);
+        nav.applyCruiseFreeLook();
         campus.update(0, elapsedRef, camera.position);
       }
       hud.renderStory(state);
     },
-    frame(state, dt) { storyScene.frame(state, dt, reducedMotion); },
+    frame(state, dt) {
+      storyScene.frame(state, dt, reducedMotion);
+      nav.applyCruiseFreeLook();
+    },
   });
 
   // All exits release the same controller, including keyboard and map shortcuts.
@@ -1181,6 +1210,7 @@ async function bootstrap() {
       nav.rememberVisit();
       hud.showInspector(null);
       nav.setMode('cruise');
+      nav.resetCruiseFreeLook();
       cruise.start(routeId);
     },
     onStopCruise: returnToVisit,
@@ -1199,7 +1229,7 @@ async function bootstrap() {
   // Unified Click / Tap Raycasting (Seats -> Podiums -> Actors -> Small POIs -> Click-to-Move -> Landmarks)
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let pointerDownPos = { x: 0, y: 0 };
+  let pointerDownPos = { x: 0, y: 0, maxDist: 0, multiTouch: false, id: null };
   let lastClickTime = 0;
 
   function isObjVisible(obj) {
@@ -1221,8 +1251,8 @@ async function bootstrap() {
 
   function boardHit() {
     const pos = camera.position;
-    if (currentEra !== 'modern' || cruise.isActive() || pos.x < 46.9 || pos.x > 58.95 ||
-        pos.z < -44.2 || pos.z > -36.3 || pos.y < 3.95 || pos.y > 7.35) return null;
+    if (currentEra !== 'modern' || cruise.isActive() || pos.x < 52.3 || pos.x > 65.8 ||
+        pos.z < -47.0 || pos.z > -36.0 || pos.y < 3.95 || pos.y > 7.35) return null;
     const hit = campus.classroomBoard?.pick(raycaster);
     if (!hit) return null;
     const person = raycaster.intersectObjects(actorSys.interactableMeshes.filter(isObjVisible), false)[0];
@@ -1265,11 +1295,21 @@ async function bootstrap() {
   }
 
   canvas.addEventListener('pointerdown', (e) => {
-    pointerDownPos = { x: e.clientX, y: e.clientY };
+    if (!e.isPrimary) {
+      pointerDownPos.multiTouch = true;
+      return;
+    }
+    pointerDownPos = { x: e.clientX, y: e.clientY, maxDist: 0, multiTouch: false, id: e.pointerId };
   });
 
   let lastHoverCheck = 0;
   canvas.addEventListener('pointermove', (e) => {
+    if (pointerDownPos.id === e.pointerId) {
+      pointerDownPos.maxDist = Math.max(
+        pointerDownPos.maxDist,
+        Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y)
+      );
+    }
     if (e.buttons !== 0 || nav.getMode() !== 'orbit' || cruise.isActive()) {
       if (canvas.style.cursor !== '') canvas.style.cursor = '';
       if (canvas.title !== '') canvas.title = '';
@@ -1313,7 +1353,9 @@ async function bootstrap() {
   });
 
   canvas.addEventListener('pointerup', (e) => {
-    if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 7) return;
+    if (e.pointerType !== 'touch' && e.button !== 0) return;
+    if (!e.isPrimary || pointerDownPos.multiTouch) return;
+    if (Math.max(pointerDownPos.maxDist, Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y)) > 7) return;
 
     // Clicking canvas during cruise pauses cruise so user can immediately interact/takeover!
     if (story.active()) return story.act(story.state().stage === 'welcome' ? 'follow' : 'pause');
@@ -1668,7 +1710,10 @@ async function bootstrap() {
     elapsedRef = elapsed;
 
     if (story.active()) story.update(dt);
-    else if (cruise.isActive()) cruise.update(dt, camera);
+    else if (cruise.isActive()) {
+      cruise.update(dt, camera);
+      nav.applyCruiseFreeLook();
+    }
     else twin.update(dt);
 
     const snap = twin.getSnapshot();

@@ -132,7 +132,7 @@ export function createNavigation(
   camera,
   domElement,
   scene,
-  { getWallOccluders, getActors, onSeatChange, onPodiumChange, onModeChange }
+  { getWallOccluders, getActors, onSeatChange, onPodiumChange, onModeChange, onUnlockCruise }
 ) {
   const targetRing = createGroundTargetIndicator(scene);
   let reducedMotion = false;
@@ -149,8 +149,8 @@ export function createNavigation(
     RIGHT: null,
   };
   controls.touches = {
-    ONE: null,
-    TWO: THREE.TOUCH.DOLLY_PAN,
+    ONE: THREE.TOUCH.PAN,
+    TWO: THREE.TOUCH.DOLLY_ROTATE,
   };
   controls.minDistance = 0.5;
   controls.maxDistance = 150;
@@ -257,7 +257,9 @@ export function createNavigation(
   let thirdPersonDist = 3.2;
   let smoothedCamDist = 3.2;
   let draggingLook = false;
+  let dragMode = null;
   let dragPointerId = null;
+  let downPoint = { x: 0, y: 0 };
   let lastPointer = { x: 0, y: 0 };
   const activePointers = new Map();
   let lastPinchDist = 0;
@@ -399,6 +401,7 @@ export function createNavigation(
     keys.clear();
     activePointers.clear();
     draggingLook = false;
+    dragMode = null;
     dragPointerId = null;
     lastPinchDist = 0;
     curSpeed = 0;
@@ -411,44 +414,96 @@ export function createNavigation(
   });
   window.addEventListener('keyup', (e) => keys.delete(e.code));
 
+  function getGrabRadPerPx() {
+    const H = Math.max(240, domElement.clientHeight || window.innerHeight || 800);
+    return THREE.MathUtils.clamp((THREE.MathUtils.degToRad(camera.fov) / H) * 1.5, 0.0018, 0.0042);
+  }
+
+  function panOrbitByPixels(dx, dy) {
+    const H = Math.max(240, domElement.clientHeight || window.innerHeight || 800);
+    const dist = Math.max(2.5, camera.position.distanceTo(controls.target));
+    const scale = (2 * dist * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) / H) * controls.panSpeed;
+    camera.updateMatrix();
+    const rx = camera.matrix.elements[0];
+    const rz = camera.matrix.elements[2];
+    const rLen = Math.hypot(rx, rz) || 1;
+    const rightX = rx / rLen;
+    const rightZ = rz / rLen;
+    const fwdX = rightZ;
+    const fwdZ = -rightX;
+    const moveX = -dx * scale * rightX + dy * scale * fwdX;
+    const moveZ = -dx * scale * rightZ + dy * scale * fwdZ;
+    camera.position.x += moveX;
+    camera.position.z += moveZ;
+    controls.target.x += moveX;
+    controls.target.z += moveZ;
+  }
+
+  function initOrbitLookFromCamera() {
+    tween = null;
+    controls._sphericalDelta?.set(0, 0, 0);
+    controls._panOffset?.set(0, 0, 0);
+    if ('_scale' in controls) controls._scale = 1;
+    tmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
+    orbitLookPitch = THREE.MathUtils.clamp(tmpEuler.x, -1.25, 1.15);
+    orbitLookYaw = tmpEuler.y;
+  }
+
   domElement.addEventListener('pointerdown', (e) => {
-    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pointerType: e.pointerType });
     if (activePointers.size >= 2) {
+      if (mode === 'cruise' && e.pointerType === 'touch') {
+        onUnlockCruise?.();
+      }
       if (activePointers.size === 2) {
         const pts = [...activePointers.values()];
         lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       }
       draggingLook = false;
+      dragMode = null;
       dragPointerId = null;
       return;
     }
-    if (mode === 'orbit' || mode === 'cruise') {
-      if (e.button === 2 || e.pointerType === 'touch') {
+    if (mode === 'orbit') {
+      if (e.pointerType !== 'touch' && e.button === 2) {
         draggingLook = true;
+        dragMode = 'look';
         dragPointerId = e.pointerId;
+        downPoint = { x: e.clientX, y: e.clientY };
         lastPointer = { x: e.clientX, y: e.clientY };
-        if (mode === 'orbit') {
-          tween = null;
-          controls._sphericalDelta?.set(0, 0, 0);
-          controls._panOffset?.set(0, 0, 0);
-          if ('_scale' in controls) controls._scale = 1;
-          tmpEuler.setFromQuaternion(camera.quaternion, 'YXZ');
-          orbitLookPitch = THREE.MathUtils.clamp(tmpEuler.x, -1.22, 1.12);
-          orbitLookYaw = tmpEuler.y;
-        }
+        initOrbitLookFromCamera();
+      }
+      return;
+    }
+    if (mode === 'cruise') {
+      if (e.pointerType !== 'touch' && e.button === 2) {
+        draggingLook = true;
+        dragMode = 'pending_cruise_mouse';
+        dragPointerId = e.pointerId;
+        downPoint = { x: e.clientX, y: e.clientY };
+        lastPointer = { x: e.clientX, y: e.clientY };
+      } else if (e.pointerType === 'touch') {
+        draggingLook = true;
+        dragMode = 'pending_cruise_touch';
+        dragPointerId = e.pointerId;
+        downPoint = { x: e.clientX, y: e.clientY };
+        lastPointer = { x: e.clientX, y: e.clientY };
       }
       return;
     }
     if (e.button === 0 || e.button === 2 || e.pointerType === 'touch') {
       draggingLook = true;
+      dragMode = 'look';
       dragPointerId = e.pointerId;
+      downPoint = { x: e.clientX, y: e.clientY };
       lastPointer = { x: e.clientX, y: e.clientY };
     }
   });
 
   window.addEventListener('pointermove', (e) => {
     if (activePointers.has(e.pointerId)) {
-      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const prev = activePointers.get(e.pointerId);
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY, pointerType: e.pointerType || prev?.pointerType });
     }
 
     if (activePointers.size === 2 && (mode === 'actor_tp' || mode === 'locked')) {
@@ -462,14 +517,35 @@ export function createNavigation(
     }
 
     if (!draggingLook || e.pointerId !== dragPointerId || activePointers.size > 1) return;
+
+    if (dragMode === 'pending_cruise_mouse') {
+      if (Math.hypot(e.clientX - downPoint.x, e.clientY - downPoint.y) <= 4) return;
+      onUnlockCruise?.();
+      if (mode !== 'orbit') return;
+      dragMode = 'look';
+    } else if (dragMode === 'pending_cruise_touch') {
+      if (Math.hypot(e.clientX - downPoint.x, e.clientY - downPoint.y) <= 6) return;
+      onUnlockCruise?.();
+      if (mode !== 'orbit') return;
+      dragMode = 'unlock_touch_pan';
+    }
+
     const dx = e.clientX - lastPointer.x;
     const dy = e.clientY - lastPointer.y;
     lastPointer = { x: e.clientX, y: e.clientY };
 
+    if (dragMode === 'unlock_touch_pan') {
+      panOrbitByPixels(dx, dy);
+      updateOrbit();
+      return;
+    }
+
+    const k = getGrabRadPerPx();
+
     if (mode === 'orbit') {
       orbitFreeLooked = true;
-      orbitLookYaw -= dx * 0.0042;
-      orbitLookPitch = THREE.MathUtils.clamp(orbitLookPitch - dy * 0.0035, -1.22, 1.12);
+      orbitLookYaw += dx * k;
+      orbitLookPitch = THREE.MathUtils.clamp(orbitLookPitch + dy * k, -1.25, 1.15);
       tmpEuler.set(orbitLookPitch, orbitLookYaw, 0, 'YXZ');
       camera.quaternion.setFromEuler(tmpEuler);
       camera.getWorldDirection(tmpCamFwd);
@@ -477,7 +553,7 @@ export function createNavigation(
       const curDist = camera.position.distanceTo(controls.target);
       const pivotDist = indoor
         ? THREE.MathUtils.clamp(curDist, 1.2, 3.2)
-        : THREE.MathUtils.clamp(curDist, 2.0, 24.0);
+        : THREE.MathUtils.clamp(curDist, 2.5, 24.0);
       controls.target.copy(camera.position).addScaledVector(tmpCamFwd, pivotDist);
       controls._sphericalDelta?.set(0, 0, 0);
       controls._panOffset?.set(0, 0, 0);
@@ -485,19 +561,19 @@ export function createNavigation(
     }
 
     if (mode === 'cruise') {
-      cruiseLookYaw -= dx * 0.0042;
-      cruiseLookPitch = THREE.MathUtils.clamp(cruiseLookPitch - dy * 0.0035, -1.12, 0.98);
+      cruiseLookYaw += dx * k;
+      cruiseLookPitch = THREE.MathUtils.clamp(cruiseLookPitch + dy * k, -1.12, 0.98);
       return;
     }
 
     if (mode === 'locked') {
-      lockedLookYaw -= dx * 0.0042;
-      lockedLookPitch = THREE.MathUtils.clamp(lockedLookPitch - dy * 0.0035, -0.78, 0.72);
+      lockedLookYaw += dx * k;
+      lockedLookPitch = THREE.MathUtils.clamp(lockedLookPitch + dy * k, -0.78, 0.72);
       return;
     }
 
-    yaw -= dx * 0.0044;
-    pitch = THREE.MathUtils.clamp(pitch - dy * 0.0036, -0.88, 0.78);
+    yaw += dx * k;
+    pitch = THREE.MathUtils.clamp(pitch + dy * k, -0.88, 0.78);
   });
 
   const endPointer = (e) => {
@@ -505,6 +581,7 @@ export function createNavigation(
     if (activePointers.size < 2) lastPinchDist = 0;
     if (e.pointerId === dragPointerId || activePointers.size === 0) {
       draggingLook = false;
+      dragMode = null;
       dragPointerId = null;
     }
   };
@@ -693,6 +770,33 @@ export function createNavigation(
     if (onModeChange) onModeChange(mode);
   }
 
+  function unlockToCurrentOrbit(savedPos = null, savedQuat = null) {
+    resetProgress();
+    mode = 'orbit';
+    tween = null;
+    clearAutoPath();
+    resetCruiseFreeLook();
+    lockedLookYaw = 0;
+    lockedLookPitch = 0;
+    setSeat(null);
+    setPodium(null);
+    controls.enabled = true;
+    orbitFreeLooked = true;
+    if (savedPos) camera.position.copy(savedPos);
+    if (savedQuat) camera.quaternion.copy(savedQuat);
+    initOrbitLookFromCamera();
+    camera.getWorldDirection(tmpCamFwd);
+    const indoor = camera.position.y < 9 && isPositionIndoor(camera.position.x, camera.position.z, currentEra);
+    const pivotDist = indoor ? 3.2 : 14.0;
+    controls.target.copy(camera.position).addScaledVector(tmpCamFwd, pivotDist);
+    controls._sphericalDelta?.set(0, 0, 0);
+    controls._panOffset?.set(0, 0, 0);
+    if ('_scale' in controls) controls._scale = 1;
+    updateOrbit();
+    syncActorHead();
+    if (onModeChange) onModeChange(mode);
+  }
+
   function setControlledActor(actor, preferredMode = 'actor_tp') {
     if (controlledActor && controlledActor !== actor) {
       controlledActor.rig.setHeadHidden(false);
@@ -862,6 +966,7 @@ export function createNavigation(
       return camera.position;
     },
     setMode,
+    unlockToCurrentOrbit,
     enterWalk,
     exitWalk,
     rememberVisit,

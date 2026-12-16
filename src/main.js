@@ -553,6 +553,7 @@ async function bootstrap() {
       campus.setPodiumMarkersVisible(showPodiums);
       if (hud) hud.syncMode(mode, controlled);
     },
+    onUnlockCruise: () => unlockFromTourInPlace(),
   });
 
   let activeEbikeCount = 0;
@@ -943,6 +944,16 @@ async function bootstrap() {
     nav.releaseToSafeOrbit();
     hud?.syncActiveViewpoint(nav.getSelectedView());
     hud?.showToast('');
+  }
+
+  function unlockFromTourInPlace() {
+    if (!story.active() && !cruise.isActive()) return;
+    const savedPos = camera.position.clone();
+    const savedQuat = camera.quaternion.clone();
+    dropController();
+    nav.unlockToCurrentOrbit(savedPos, savedQuat);
+    campus.update(0, elapsedRef, camera.position);
+    hud?.syncActiveViewpoint(null);
   }
 
   function jumpView(id) {
@@ -1355,7 +1366,7 @@ async function bootstrap() {
   canvas.addEventListener('pointerup', (e) => {
     if (e.pointerType !== 'touch' && e.button !== 0) return;
     if (!e.isPrimary || pointerDownPos.multiTouch) return;
-    if (Math.max(pointerDownPos.maxDist, Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y)) > 7) return;
+    if (Math.max(pointerDownPos.maxDist, Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y)) > 6) return;
 
     // Clicking canvas during cruise pauses cruise so user can immediately interact/takeover!
     if (story.active()) return story.act(story.state().stage === 'welcome' ? 'follow' : 'pause');
@@ -1759,7 +1770,7 @@ async function bootstrap() {
     if (!cruise.isActive()) nav.update(dt, elapsed);
 
     keepCameraOutside(camera.position, currentEra);
-    campusMap.updateDirection(nav.getCameraYaw());
+    campusMap.updateView(focusPos, nav.getCameraYaw());
 
     env.tickShadow(focusPos, campus.isGateAnimating());
 

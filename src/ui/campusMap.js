@@ -28,6 +28,13 @@ export function createCampusMap({
   const directions = ['南', '东南', '东', '东北', '北', '西北', '西', '西南'];
   let heading = -1;
   let pendingSpace = null;
+  let viewX = 0;
+  let viewZ = 30;
+  let viewYaw = Math.PI;
+  let hasView = false;
+  let lastDrawnX = Infinity;
+  let lastDrawnZ = Infinity;
+  let lastDrawnYaw = Infinity;
 
   function setMiniOpen(open) {
     const nextCollapsed = !open;
@@ -264,6 +271,34 @@ export function createCampusMap({
     const W = canvas.width;
     const H = canvas.height;
     ctx.drawImage(getStaticFloorplanCanvas(W, H, isFull), 0, 0);
+    if (!hasView) return;
+
+    const pad = isFull ? 24 : 10;
+    const clampedX = Math.max(CAMPUS_BOUNDS.xMin, Math.min(CAMPUS_BOUNDS.xMax, viewX));
+    const clampedZ = Math.max(CAMPUS_BOUNDS.zMin, Math.min(CAMPUS_BOUNDS.zMax, viewZ));
+    const pt = worldToCanvas(clampedX, clampedZ, W, H, pad);
+    const angle = Math.PI * 0.5 - viewYaw;
+    const coneR = isFull ? 36 : 20;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(pt.x, pt.y);
+    ctx.arc(pt.x, pt.y, coneR, angle - 0.48, angle + 0.48);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(240, 196, 92, 0.34)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(248, 216, 130, 0.62)';
+    ctx.lineWidth = isFull ? 1.4 : 1.0;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, isFull ? 4.5 : 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5c85c';
+    ctx.fill();
+    ctx.lineWidth = isFull ? 1.8 : 1.3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.stroke();
+    ctx.restore();
   }
 
   function handleCanvasClick(canvas, e, isFull) {
@@ -340,6 +375,13 @@ export function createCampusMap({
   }
 
   setEra(era);
+  function syncHeadingLabel(yaw) {
+    const next = (Math.round(yaw * 4 / Math.PI) + 8) % 8;
+    if (next === heading || !Number.isFinite(next)) return;
+    heading = next;
+    for (const label of directionLabels) label.textContent = '面向' + directions[next];
+  }
+
   return {
     setEra,
     isMiniOpen() {
@@ -356,10 +398,25 @@ export function createCampusMap({
     },
     openFull,
     updateDirection(yaw) {
-      const next = (Math.round(yaw * 4 / Math.PI) + 8) % 8;
-      if (next === heading || !Number.isFinite(next)) return;
-      heading = next;
-      for (const label of directionLabels) label.textContent = '面向' + directions[next];
+      syncHeadingLabel(yaw);
+    },
+    updateView(pos, yaw) {
+      syncHeadingLabel(yaw);
+      if (pos && Number.isFinite(pos.x) && Number.isFinite(pos.z) && Number.isFinite(yaw)) {
+        viewX = pos.x;
+        viewZ = pos.z;
+        viewYaw = yaw;
+        hasView = true;
+      }
+      if (!hasView) return;
+      const posChanged = Math.hypot(viewX - lastDrawnX, viewZ - lastDrawnZ) > 0.15;
+      const yawDiff = Math.abs(Math.atan2(Math.sin(viewYaw - lastDrawnYaw), Math.cos(viewYaw - lastDrawnYaw)));
+      if (!posChanged && yawDiff <= 0.012) return;
+      lastDrawnX = viewX;
+      lastDrawnZ = viewZ;
+      lastDrawnYaw = viewYaw;
+      if (!isMiniCollapsed && miniCanvas) drawMap(miniCanvas, false);
+      if (fullDialog?.open && fullCanvas) drawMap(fullCanvas, true);
     },
   };
 }

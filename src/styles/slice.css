@@ -1,0 +1,550 @@
+:root {
+  --silk-bg: rgba(243, 234, 216, 0.90);
+  --silk-solid: #f3ead8;
+  --silk-border: rgba(110, 84, 58, 0.34);
+  --ink-primary: #34281e;
+  --ink-muted: #6a5644;
+  --vermilion: #b83b2a;
+  --vermilion-deep: #962b1d;
+  --gold-accent: #c98a26;
+  --font-serif: "STKaiti", "KaiTi", "Songti SC", "Noto Serif SC", Georgia, serif;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--silk-solid);
+  font-family: var(--font-serif);
+  color: var(--ink-primary);
+  user-select: none;
+}
+
+#scroll-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+#ui-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* ==================== COVER SILK ENVELOPE & TRIBUTE PROLOGUE ==================== */
+.silk-modal {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, rgba(243, 234, 216, 0.72) 0%, rgba(232, 220, 198, 0.88) 100%);
+  backdrop-filter: blur(5px);
+  pointer-events: auto;
+  z-index: 60;
+  transition: opacity 0.55s ease;
+}
+
+.silk-card {
+  position: relative;
+  width: min(560px, 92vw);
+  padding: 36px 34px 30px;
+  background: linear-gradient(180deg, rgba(249, 244, 232, 0.96), rgba(241, 231, 210, 0.95));
+  border: 1.5px solid rgba(118, 92, 64, 0.42);
+  box-shadow: 0 22px 60px rgba(56, 42, 28, 0.16), inset 0 0 0 6px rgba(243, 234, 216, 0.92), inset 0 0 0 7px rgba(132, 106, 76, 0.24);
+  text-align: center;
+}
+
+.cover-seal {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--vermilion);
+  color: #f8f2e4;
+  font-size: 13px;
+  letter-spacing: 0.28em;
+  border-radius: 2px;
+  margin-bottom: 14px;
+}
+
+.cover-title {
+  font-size: clamp(26px, 4.6vw, 38px);
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  color: var(--ink-primary);
+  margin-bottom: 8px;
+}
+
+.cover-sub {
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: var(--ink-muted);
+  margin-bottom: 24px;
+}
+
+.prologue-body {
+  font-size: 16px;
+  line-height: 2.0;
+  color: #3f3126;
+  text-align: left;
+  margin: 14px auto 24px;
+  padding: 16px 20px;
+  background: rgba(255, 251, 242, 0.65);
+  border-left: 2.5px solid rgba(184, 59, 42, 0.55);
+}
+
+.cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.silk-btn {
+  appearance: none;
+  border: 1px solid var(--silk-border);
+  background: rgba(248, 242, 229, 0.92);
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  padding: 8px 18px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: background 0.2s ease, transform 0.15s ease, color 0.2s ease;
+}
+
+.silk-btn:hover {
+  background: #fbf6ea;
+  border-color: rgba(110, 84, 58, 0.62);
+}
+
+.silk-btn.primary {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #f9f3e6;
+}
+
+.silk-btn.primary:hover {
+  background: var(--vermilion-deep);
+}
+
+.silk-btn.compact {
+  font-size: 12px;
+  padding: 5px 11px;
+  letter-spacing: 0.06em;
+}
+
+.silk-btn.active {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #f9f3e6;
+}
+
+/* ==================== TOP & BOTTOM FREE-ROAM / TOUR HUD ==================== */
+.hud-bar {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.hud-top {
+  top: max(12px, env(safe-area-inset-top));
+}
+
+.hud-bottom {
+  bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.cinema-fade {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  background: var(--silk-bg);
+  border: 1px solid var(--silk-border);
+  border-radius: 999px;
+  box-shadow: 0 4px 18px rgba(56, 42, 28, 0.10);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.hud-pill .seal {
+  background: var(--vermilion);
+  color: #f8f2e4;
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  letter-spacing: 0.12em;
+}
+
+.hud-pill .name {
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+
+/* Scale Ruler (SPEC §6.2) */
+.scale-ruler {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  background: var(--silk-bg);
+  border: 1px solid var(--silk-border);
+  border-radius: 999px;
+  box-shadow: 0 4px 18px rgba(56, 42, 28, 0.12);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+}
+
+.scale-readout {
+  font-size: 12px;
+  color: var(--vermilion);
+  font-weight: 600;
+  padding: 0 8px 0 6px;
+  min-width: 82px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* ==================== GUIDED TOUR SUBTITLES (ALWAYS VISIBLE IN CINEMA MODE) ==================== */
+.tour-subtitle-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: max(62px, calc(env(safe-area-inset-bottom) + 56px));
+  transform: translateX(-50%);
+  width: min(740px, 90vw);
+  text-align: center;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.tour-act-tag {
+  display: inline-block;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  color: var(--vermilion);
+  background: rgba(243, 234, 216, 0.82);
+  padding: 2px 10px;
+  border-radius: 999px;
+  margin-bottom: 6px;
+}
+
+.tour-subtitle {
+  font-size: clamp(14px, 2vw, 18px);
+  line-height: 1.65;
+  letter-spacing: 0.08em;
+  color: #2f241b;
+  background: rgba(245, 238, 222, 0.84);
+  padding: 8px 18px;
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(48, 36, 24, 0.08);
+}
+
+/* ==================== RESTRAINED FLOATING MICRO-INTERACTION SEAL (SPEC §7) ==================== */
+.micro-seal {
+  position: fixed;
+  left: 50%;
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 68px));
+  transform: translateX(-50%);
+  appearance: none;
+  background: rgba(184, 59, 42, 0.90);
+  color: #faf3e4;
+  border: 1.5px solid rgba(248, 240, 222, 0.85);
+  border-radius: 999px;
+  padding: 7px 18px;
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.16em;
+  box-shadow: 0 6px 20px rgba(74, 34, 22, 0.24);
+  cursor: pointer;
+  pointer-events: auto;
+  z-index: 28;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.micro-seal:hover {
+  transform: translateX(-50%) scale(1.04);
+  background: var(--vermilion-deep);
+}
+
+.micro-colophon {
+  position: fixed;
+  left: 50%;
+  top: max(68px, calc(env(safe-area-inset-top) + 60px));
+  transform: translateX(-50%);
+  max-width: min(560px, 88vw);
+  padding: 8px 18px;
+  background: rgba(246, 239, 224, 0.92);
+  border: 1px solid rgba(118, 92, 64, 0.36);
+  border-radius: 999px;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--ink-primary);
+  text-align: center;
+  box-shadow: 0 6px 20px rgba(56, 42, 28, 0.12);
+  pointer-events: none;
+  z-index: 29;
+}
+
+/* ==================== CAMPUS MAP OVERLAY (《平江校园舆图》 SPEC §6.2) ==================== */
+.map-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(46, 38, 30, 0.36);
+  backdrop-filter: blur(4px);
+  pointer-events: auto;
+  z-index: 50;
+}
+
+.map-scroll-frame {
+  width: min(1160px, 96vw);
+  height: min(820px, 92vh);
+  display: flex;
+  flex-direction: column;
+  background: var(--silk-solid);
+  border: 1.5px solid rgba(108, 84, 58, 0.48);
+  box-shadow: 0 24px 64px rgba(42, 32, 22, 0.26);
+  padding: 14px 16px 10px;
+}
+
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(118, 92, 64, 0.25);
+}
+
+.map-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.map-title-group .seal {
+  background: var(--vermilion);
+  color: #f8f2e4;
+  font-size: 12px;
+  padding: 2px 8px;
+  border-radius: 2px;
+}
+
+.map-title {
+  font-size: 16px;
+  letter-spacing: 0.12em;
+  color: var(--ink-primary);
+}
+
+.map-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.map-pill-btn {
+  appearance: none;
+  border: 1px solid var(--silk-border);
+  background: #f8f1e2;
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 13px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.map-pill-btn.primary {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #faf3e4;
+}
+
+.map-body {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  display: flex;
+  gap: 12px;
+  padding: 10px 0 6px;
+}
+
+.map-canvas {
+  flex: 1 1 0%;
+  min-width: 0;
+  min-height: 0;
+  width: 0;
+  height: 100%;
+  cursor: pointer;
+  border: 1px solid rgba(118, 92, 64, 0.22);
+}
+
+.floor-drawer {
+  flex: 0 0 330px;
+  width: 330px;
+  max-width: 40%;
+  display: flex;
+  flex-direction: column;
+  background: #f7f0e2;
+  border: 1px solid rgba(118, 92, 64, 0.32);
+  padding: 10px 12px;
+  gap: 8px;
+  overflow: hidden;
+}
+
+.floor-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.floor-drawer-title {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.floor-tabs {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.floor-tabs button {
+  border: 1px solid var(--silk-border);
+  background: #f3ead8;
+  color: var(--ink-primary);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.floor-tabs button.active {
+  background: var(--vermilion);
+  border-color: var(--vermilion);
+  color: #faf3e4;
+}
+
+.floor-canvas {
+  flex: 1;
+  width: 100%;
+  min-height: 180px;
+  border: 1px solid rgba(118, 92, 64, 0.20);
+}
+
+.floor-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+  margin-bottom: 8px;
+}
+
+.floor-quick-dives {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.map-footer-hint {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* ==================== MOBILE PORTRAIT ADAPTATION (390x844 CLEAN LAYOUT) ==================== */
+@media (max-width: 720px) {
+  .hud-bar {
+    left: 8px;
+    right: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .hud-pill .name {
+    font-size: 12px;
+  }
+
+  .silk-btn.compact {
+    font-size: 11px;
+    padding: 4px 8px;
+  }
+
+  .scale-readout {
+    min-width: 68px;
+    font-size: 11px;
+  }
+
+  .micro-seal {
+    bottom: max(106px, calc(env(safe-area-inset-bottom) + 98px));
+    font-size: 13px;
+    padding: 6px 16px;
+  }
+
+  .tour-subtitle-wrap {
+    bottom: max(102px, calc(env(safe-area-inset-bottom) + 94px));
+  }
+
+  .micro-colophon {
+    top: max(98px, calc(env(safe-area-inset-top) + 90px));
+    font-size: 13px;
+  }
+
+  .map-scroll-frame {
+    height: 94vh;
+    padding: 10px;
+  }
+
+  .map-title {
+    font-size: 13px;
+  }
+
+  .map-body {
+    flex-direction: column;
+  }
+
+  .floor-drawer {
+    width: 100%;
+    max-height: 44%;
+  }
+}

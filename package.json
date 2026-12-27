@@ -1,0 +1,23 @@
+{
+  "name": "pingjiang-ginkgo-scroll",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5180 --host 127.0.0.1",
+    "typecheck": "tsc --noEmit",
+    "build:tribute": "vite build --mode tribute",
+    "build:ceremony": "vite build --mode ceremony",
+    "build:offline": "vite build --mode ceremony && node scripts/build-offline-auditorium.mjs",
+    "test:spec": "node tests/verify_spec.mjs",
+    "preview": "vite preview --port 4180 --host 127.0.0.1"
+  },
+  "dependencies": {
+    "three": "^0.172.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.172.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
+  }
+}

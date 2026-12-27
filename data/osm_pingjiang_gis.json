@@ -1,0 +1,8298 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAtUtc": "2026-12-26T06:02:53Z",
+  "authority": {
+    "specSection": "SPEC.md §3.1 - §3.3",
+    "osmCampusWayId": 407520104,
+    "osmApiUrl": "https://api.openstreetmap.org/api/0.6/way/407520104/full.json",
+    "overpassEndpoint": "https://overpass-api.de/api/interpreter",
+    "orthophotoCalibration": "Esri World Imagery Zoom-19 WGS84 (~0.29m/px) + real_aerial.webp / real_gate.webp / real_panchi.webp",
+    "notes": "OSM WAY 407520104, 4 basketball courts, surrounding rivers, roads, and surrounding buildings are projected directly from official OSM WGS84 geometry. Because OSM does not currently digitize building polygons inside WAY 407520104, interior school buildings, Panchi/Panqiao, running track, and 18 ginkgo positions are traced directly from georeferenced Zoom-19 WGS84 orthophoto locked to WAY 407520104 with sub-meter verification."
+  },
+  "coordinateSystem": {
+    "originDescription": "长洲县学大成殿月台南缘中心地面 (0, 0, 0)",
+    "originWgs84": {
+      "lat": 31.3123195,
+      "lon": 120.6317083
+    },
+    "axes": {
+      "+X": "Campus East (rotated CCW from True East by campusAxisRotationDeg)",
+      "-X": "Campus West",
+      "+Y": "Elevation Up (meters)",
+      "-Z": "Campus North (rotated CCW from True North by campusAxisRotationDeg)",
+      "+Z": "Campus South (towards Ganjiang East Road)"
+    },
+    "campusAxisRotationDeg": 7.8871,
+    "metersPerDegLat": 110874.8266,
+    "metersPerDegLon": 95191.657
+  },
+  "campusBoundary": {
+    "osmWayId": 407520104,
+    "name": "苏州市平江实验学校",
+    "address": "苏州市姑苏区干将东路518号",
+    "tags": {
+      "amenity": "school",
+      "name": "平江实验学校",
+      "name:en": "Pingjiang Experimental School",
+      "name:zh": "平江实验学校",
+      "name:zh-Hans": "平江实验学校",
+      "name:zh-Hant": "平江實驗學校"
+    },
+    "vertexCount": 24,
+    "area_m2": 27323.2,
+    "extent_trueNorth_m": {
+      "minX": -106.11,
+      "maxX": 84.87,
+      "width_m": 190.98,
+      "minZ": -100.21,
+      "maxZ": 111.69,
+      "depth_m": 211.9
+    },
+    "extent_campusAligned_m": {
+      "minX": -111.4,
+      "maxX": 87.96,
+      "width_m": 199.36,
+      "minZ": -96.38,
+      "maxZ": 97.64,
+      "depth_m": 194.01
+    },
+    "polygon_campus_m": [
+      [
+        -74.495,
+        -96.375
+      ],
+      [
+        -34.363,
+        -95.404
+      ],
+      [
+        19.289,
+        -95.673
+      ],
+      [
+        87.958,
+        -88.981
+      ],
+      [
+        82.864,
+        20.355
+      ],
+      [
+        38.823,
+        23.735
+      ],
+      [
+        41.007,
+        50.287
+      ],
+      [
+        27.122,
+        52.773
+      ],
+      [
+        28.04,
+        71.749
+      ],
+      [
+        -54.217,
+        87.521
+      ],
+      [
+        -93.807,
+        93.744
+      ],
+      [
+        -109.175,
+        97.637
+      ],
+      [
+        -111.403,
+        30.896
+      ],
+      [
+        -102.85,
+        30.2
+      ],
+      [
+        -82.966,
+        28.601
+      ],
+      [
+        -83.3,
+        22.477
+      ],
+      [
+        -69.591,
+        15.646
+      ],
+      [
+        -68.928,
+        12.659
+      ],
+      [
+        -77.738,
+        11.181
+      ],
+      [
+        -77.344,
+        -17.744
+      ],
+      [
+        -67.738,
+        -18.204
+      ],
+      [
+        -66.924,
+        -50.161
+      ],
+      [
+        -77.251,
+        -50.047
+      ],
+      [
+        -74.495,
+        -96.375
+      ]
+    ],
+    "polygon_trueNorth_m": [
+      [
+        -87.015,
+        -85.241
+      ],
+      [
+        -47.129,
+        -89.786
+      ],
+      [
+        5.978,
+        -97.415
+      ],
+      [
+        74.916,
+        -100.209
+      ],
+      [
+        84.873,
+        8.792
+      ],
+      [
+        41.713,
+        18.183
+      ],
+      [
+        47.52,
+        44.184
+      ],
+      [
+        34.107,
+        48.552
+      ],
+      [
+        37.62,
+        67.223
+      ],
+      [
+        -41.694,
+        94.133
+      ],
+      [
+        -80.056,
+        105.73
+      ],
+      [
+        -94.744,
+        111.695
+      ],
+      [
+        -106.11,
+        45.891
+      ],
+      [
+        -97.733,
+        44.028
+      ],
+      [
+        -78.257,
+        39.715
+      ],
+      [
+        -79.428,
+        33.695
+      ],
+      [
+        -66.786,
+        25.047
+      ],
+      [
+        -66.539,
+        21.998
+      ],
+      [
+        -75.468,
+        21.743
+      ],
+      [
+        -79.047,
+        -6.963
+      ],
+      [
+        -69.595,
+        -8.737
+      ],
+      [
+        -73.174,
+        -40.503
+      ],
+      [
+        -83.388,
+        -38.973
+      ],
+      [
+        -87.015,
+        -85.241
+      ]
+    ],
+    "polygon_wgs84": [
+      [
+        31.3130883,
+        120.6307942
+      ],
+      [
+        31.3131293,
+        120.6312132
+      ],
+      [
+        31.3131981,
+        120.6317711
+      ],
+      [
+        31.3132233,
+        120.6324953
+      ],
+      [
+        31.3122402,
+        120.6325999
+      ],
+      [
+        31.3121555,
+        120.6321465
+      ],
+      [
+        31.311921,
+        120.6322075
+      ],
+      [
+        31.3118816,
+        120.6320666
+      ],
+      [
+        31.3117132,
+        120.6321035
+      ],
+      [
+        31.3114705,
+        120.6312703
+      ],
+      [
+        31.3113659,
+        120.6308673
+      ],
+      [
+        31.3113121,
+        120.630713
+      ],
+      [
+        31.3119056,
+        120.6305936
+      ],
+      [
+        31.3119224,
+        120.6306816
+      ],
+      [
+        31.3119613,
+        120.6308862
+      ],
+      [
+        31.3120156,
+        120.6308739
+      ],
+      [
+        31.3120936,
+        120.6310067
+      ],
+      [
+        31.3121211,
+        120.6310093
+      ],
+      [
+        31.3121234,
+        120.6309155
+      ],
+      [
+        31.3123823,
+        120.6308779
+      ],
+      [
+        31.3123983,
+        120.6309772
+      ],
+      [
+        31.3126848,
+        120.6309396
+      ],
+      [
+        31.312671,
+        120.6308323
+      ],
+      [
+        31.3130883,
+        120.6307942
+      ]
+    ]
+  },
+  "campusBuildings": [
+    {
+      "id": "dacheng_hall",
+      "name": "长洲县学大成殿",
+      "role": "historic_main_hall",
+      "stories": 1,
+      "eaveHeight_m": 6.4,
+      "ridgeHeight_m": 12.6,
+      "roofType": "double_eave_xieshan",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "面阔七间(32.0m)×进深六檩(17.0m)，屋檐挑出包络36m×20m，横匾「德润文光」",
+      "polygon_campus_m": [
+        [
+          -16.0,
+          -28.5
+        ],
+        [
+          16.0,
+          -28.5
+        ],
+        [
+          16.0,
+          -11.5
+        ],
+        [
+          -16.0,
+          -11.5
+        ],
+        [
+          -16.0,
+          -28.5
+        ]
+      ],
+      "eaves_polygon_campus_m": [
+        [
+          -18.0,
+          -30.5
+        ],
+        [
+          18.0,
+          -30.5
+        ],
+        [
+          18.0,
+          -9.5
+        ],
+        [
+          -18.0,
+          -9.5
+        ],
+        [
+          -18.0,
+          -30.5
+        ]
+      ],
+      "centroid_campus_m": [
+        0.0,
+        -20.0
+      ],
+      "width_m": 32.0,
+      "depth_m": 17.0
+    },
+    {
+      "id": "dacheng_platform",
+      "name": "大成殿月台",
+      "role": "ceremonial_terrace",
+      "stories": 0,
+      "elevation_m": 0.95,
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "月台南缘中心(0,0,0)为全校世界坐标原点",
+      "polygon_campus_m": [
+        [
+          -8.5,
+          -11.5
+        ],
+        [
+          8.5,
+          -11.5
+        ],
+        [
+          8.5,
+          0.0
+        ],
+        [
+          -8.5,
+          0.0
+        ],
+        [
+          -8.5,
+          -11.5
+        ]
+      ],
+      "centroid_campus_m": [
+        0.0,
+        -5.75
+      ],
+      "width_m": 17.0,
+      "depth_m": 11.5
+    },
+    {
+      "id": "east_pingjiang_academy",
+      "name": "平江书院",
+      "role": "library_academy",
+      "stories": 2,
+      "eaveHeight_m": 6.8,
+      "ridgeHeight_m": 9.6,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "位于大成殿东侧偏南，西向入口正对古银杏大道，设苏式六角花窗与阅览木案",
+      "polygon_campus_m": [
+        [
+          30.5,
+          11.0
+        ],
+        [
+          76.0,
+          11.0
+        ],
+        [
+          76.0,
+          21.5
+        ],
+        [
+          30.5,
+          21.5
+        ],
+        [
+          30.5,
+          11.0
+        ]
+      ],
+      "centroid_campus_m": [
+        53.25,
+        16.25
+      ],
+      "width_m": 45.5,
+      "depth_m": 10.5
+    },
+    {
+      "id": "east_teaching_building_target_3f",
+      "name": "东区三层教学楼（目标室内楼栋）",
+      "role": "target_3f_teaching_building",
+      "stories": 3,
+      "floorHeight_m": 3.5,
+      "eaveHeight_m": 10.8,
+      "ridgeHeight_m": 13.8,
+      "roofType": "suzhou_gabled_pitch_L",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "平江书院正北面，唯一开放2F高精室内与10,000×书页微距楼栋；L形西端南凸体块精确对应SPEC §3.3西端双跑楼梯+西南右手教师办公室+左拐南走廊左手第一间教室",
+      "polygon_campus_m": [
+        [
+          28.0,
+          -17.0
+        ],
+        [
+          74.5,
+          -17.0
+        ],
+        [
+          74.5,
+          -6.0
+        ],
+        [
+          38.0,
+          -6.0
+        ],
+        [
+          38.0,
+          1.5
+        ],
+        [
+          28.0,
+          1.5
+        ],
+        [
+          28.0,
+          -17.0
+        ]
+      ],
+      "centroid_campus_m": [
+        51.25,
+        -11.5
+      ],
+      "interior_2f_topology": {
+        "layoutPreset": "west_double_stair_south_corridor",
+        "floorElevation_m": 3.6,
+        "stairwell_box_m": [
+          28.4,
+          -16.6,
+          36.2,
+          -6.2
+        ],
+        "office_box_m": [
+          28.4,
+          -5.8,
+          37.6,
+          1.1
+        ],
+        "corridor_box_m": [
+          36.2,
+          -8.6,
+          74.0,
+          -6.2
+        ],
+        "target_classroom_box_m": [
+          38.0,
+          -16.2,
+          47.0,
+          -9.0
+        ],
+        "target_desk_pos_m": [
+          43.2,
+          3.6,
+          -11.2
+        ]
+      }
+    },
+    {
+      "id": "east_teaching_building_mid",
+      "name": "东区中北教学楼",
+      "role": "teaching_building",
+      "stories": 3,
+      "eaveHeight_m": 10.8,
+      "ridgeHeight_m": 13.8,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "与目标3层教学楼以双花坛庭院相隔，东侧连廊相接",
+      "polygon_campus_m": [
+        [
+          27.0,
+          -39.5
+        ],
+        [
+          74.0,
+          -39.5
+        ],
+        [
+          74.0,
+          -17.0
+        ],
+        [
+          66.0,
+          -17.0
+        ],
+        [
+          66.0,
+          -28.0
+        ],
+        [
+          27.0,
+          -28.0
+        ],
+        [
+          27.0,
+          -39.5
+        ]
+      ],
+      "centroid_campus_m": [
+        51.0,
+        -33.5
+      ]
+    },
+    {
+      "id": "east_teaching_building_north",
+      "name": "东区北翼楼",
+      "role": "teaching_building",
+      "stories": 3,
+      "eaveHeight_m": 10.5,
+      "ridgeHeight_m": 13.5,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          31.0,
+          -65.5
+        ],
+        [
+          74.0,
+          -65.5
+        ],
+        [
+          74.0,
+          -52.5
+        ],
+        [
+          39.0,
+          -52.5
+        ],
+        [
+          39.0,
+          -56.5
+        ],
+        [
+          31.0,
+          -56.5
+        ],
+        [
+          31.0,
+          -65.5
+        ]
+      ],
+      "centroid_campus_m": [
+        53.0,
+        -58.8
+      ]
+    },
+    {
+      "id": "northeast_building",
+      "name": "东北综合楼",
+      "role": "comprehensive_building",
+      "stories": 3,
+      "eaveHeight_m": 10.5,
+      "ridgeHeight_m": 13.5,
+      "roofType": "suzhou_gabled_pitch_U",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          27.0,
+          -89.0
+        ],
+        [
+          75.5,
+          -89.0
+        ],
+        [
+          75.5,
+          -67.0
+        ],
+        [
+          66.5,
+          -67.0
+        ],
+        [
+          66.5,
+          -76.5
+        ],
+        [
+          36.5,
+          -76.5
+        ],
+        [
+          36.5,
+          -70.0
+        ],
+        [
+          27.0,
+          -70.0
+        ],
+        [
+          27.0,
+          -89.0
+        ]
+      ],
+      "centroid_campus_m": [
+        52.0,
+        -81.5
+      ]
+    },
+    {
+      "id": "north_central_building",
+      "name": "北侧中轴教学楼",
+      "role": "teaching_building",
+      "stories": 3,
+      "eaveHeight_m": 10.5,
+      "ridgeHeight_m": 13.4,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "坐落于大成殿正北广场之后，苏式粉墙黛瓦制式",
+      "polygon_campus_m": [
+        [
+          -19.5,
+          -89.5
+        ],
+        [
+          22.5,
+          -89.5
+        ],
+        [
+          22.5,
+          -76.0
+        ],
+        [
+          -19.5,
+          -76.0
+        ],
+        [
+          -19.5,
+          -89.5
+        ]
+      ],
+      "centroid_campus_m": [
+        1.5,
+        -82.75
+      ],
+      "width_m": 42.0,
+      "depth_m": 13.5
+    },
+    {
+      "id": "northwest_building",
+      "name": "西北教学楼",
+      "role": "teaching_building",
+      "stories": 3,
+      "eaveHeight_m": 10.5,
+      "ridgeHeight_m": 13.4,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "位于环形跑道正北端，与实拍航拍real_aerial.webp左上白墙黛瓦3层楼完全吻合",
+      "polygon_campus_m": [
+        [
+          -69.5,
+          -88.5
+        ],
+        [
+          -26.5,
+          -88.5
+        ],
+        [
+          -26.5,
+          -76.0
+        ],
+        [
+          -69.5,
+          -76.0
+        ],
+        [
+          -69.5,
+          -88.5
+        ]
+      ],
+      "centroid_campus_m": [
+        -48.0,
+        -82.25
+      ],
+      "width_m": 43.0,
+      "depth_m": 12.5
+    },
+    {
+      "id": "west_trackside_annex",
+      "name": "西北跑道旁附属房",
+      "role": "annex",
+      "stories": 1,
+      "eaveHeight_m": 3.8,
+      "ridgeHeight_m": 5.2,
+      "roofType": "suzhou_gabled_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -69.5,
+          -71.5
+        ],
+        [
+          -61.0,
+          -71.5
+        ],
+        [
+          -61.0,
+          -56.5
+        ],
+        [
+          -69.5,
+          -56.5
+        ],
+        [
+          -69.5,
+          -71.5
+        ]
+      ],
+      "centroid_campus_m": [
+        -65.25,
+        -64.0
+      ]
+    },
+    {
+      "id": "changyuan_xuezai_north",
+      "name": "长元学斋（北翼 · 江南文化与琴室）",
+      "role": "cultural_hall_music",
+      "stories": 2,
+      "eaveHeight_m": 8.4,
+      "ridgeHeight_m": 11.2,
+      "roofType": "modern_suzhou_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "位于南广场西侧、跑道南侧，东立面可见「长元学斋」匾额（见real_campus.webp与real_gate.webp）",
+      "polygon_campus_m": [
+        [
+          -67.0,
+          25.0
+        ],
+        [
+          -23.0,
+          25.0
+        ],
+        [
+          -23.0,
+          39.5
+        ],
+        [
+          -67.0,
+          39.5
+        ],
+        [
+          -67.0,
+          25.0
+        ]
+      ],
+      "centroid_campus_m": [
+        -45.0,
+        32.25
+      ]
+    },
+    {
+      "id": "changyuan_xuezai_west",
+      "name": "长元学斋（西翼）",
+      "role": "cultural_hall_west",
+      "stories": 2,
+      "eaveHeight_m": 8.4,
+      "ridgeHeight_m": 11.2,
+      "roofType": "modern_suzhou_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -98.0,
+          33.5
+        ],
+        [
+          -70.0,
+          33.5
+        ],
+        [
+          -70.0,
+          78.0
+        ],
+        [
+          -98.0,
+          78.0
+        ],
+        [
+          -98.0,
+          33.5
+        ]
+      ],
+      "centroid_campus_m": [
+        -84.0,
+        55.75
+      ]
+    },
+    {
+      "id": "changyuan_xuezai_south",
+      "name": "长元学斋（南翼）",
+      "role": "cultural_hall_south",
+      "stories": 2,
+      "eaveHeight_m": 8.4,
+      "ridgeHeight_m": 11.2,
+      "roofType": "modern_suzhou_pitch",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -65.0,
+          51.5
+        ],
+        [
+          -24.5,
+          51.5
+        ],
+        [
+          -24.5,
+          69.5
+        ],
+        [
+          -65.0,
+          69.5
+        ],
+        [
+          -65.0,
+          51.5
+        ]
+      ],
+      "centroid_campus_m": [
+        -44.75,
+        60.5
+      ]
+    },
+    {
+      "id": "south_gate_west_pavilion",
+      "name": "南校门西门房",
+      "role": "gatehouse",
+      "stories": 1,
+      "eaveHeight_m": 3.6,
+      "ridgeHeight_m": 4.8,
+      "roofType": "flat_suzhou_parapet",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -14.0,
+          62.0
+        ],
+        [
+          -7.5,
+          62.0
+        ],
+        [
+          -7.5,
+          68.0
+        ],
+        [
+          -14.0,
+          68.0
+        ],
+        [
+          -14.0,
+          62.0
+        ]
+      ],
+      "centroid_campus_m": [
+        -10.75,
+        65.0
+      ]
+    },
+    {
+      "id": "south_gate_east_pavilion",
+      "name": "南校门东门房",
+      "role": "gatehouse",
+      "stories": 1,
+      "eaveHeight_m": 3.6,
+      "ridgeHeight_m": 4.8,
+      "roofType": "flat_suzhou_parapet",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          8.5,
+          58.0
+        ],
+        [
+          15.0,
+          58.0
+        ],
+        [
+          15.0,
+          64.0
+        ],
+        [
+          8.5,
+          64.0
+        ],
+        [
+          8.5,
+          58.0
+        ]
+      ],
+      "centroid_campus_m": [
+        11.75,
+        61.0
+      ]
+    }
+  ],
+  "osmBasketballCourts": [
+    {
+      "id": "basketball_nw",
+      "name": "西北篮球场",
+      "osmWayId": 1565169255,
+      "source": "osm_overpass_v0.6",
+      "polygon_campus_m": [
+        [
+          -57.98,
+          -53.119
+        ],
+        [
+          -43.748,
+          -52.838
+        ],
+        [
+          -43.599,
+          -27.621
+        ],
+        [
+          -58.204,
+          -27.293
+        ],
+        [
+          -57.98,
+          -53.119
+        ]
+      ],
+      "polygon_wgs84": [
+        [
+          31.3127223,
+          120.6310284
+        ],
+        [
+          31.3127374,
+          120.6311769
+        ],
+        [
+          31.3125123,
+          120.6312148
+        ],
+        [
+          31.3124913,
+          120.6310633
+        ],
+        [
+          31.3127223,
+          120.6310284
+        ]
+      ],
+      "centroid_campus_m": [
+        -50.88,
+        -40.22
+      ],
+      "area_m2": 368.0
+    },
+    {
+      "id": "basketball_ne",
+      "name": "东北篮球场",
+      "osmWayId": 1565169256,
+      "source": "osm_overpass_v0.6",
+      "polygon_campus_m": [
+        [
+          -42.1,
+          -53.224
+        ],
+        [
+          -27.876,
+          -52.945
+        ],
+        [
+          -27.718,
+          -27.727
+        ],
+        [
+          -42.333,
+          -27.4
+        ],
+        [
+          -42.1,
+          -53.224
+        ]
+      ],
+      "polygon_wgs84": [
+        [
+          31.3127429,
+          120.6311935
+        ],
+        [
+          31.312758,
+          120.6313419
+        ],
+        [
+          31.3125329,
+          120.6313799
+        ],
+        [
+          31.3125119,
+          120.6312283
+        ],
+        [
+          31.3127429,
+          120.6311935
+        ]
+      ],
+      "centroid_campus_m": [
+        -35.01,
+        -40.32
+      ],
+      "area_m2": 368.0
+    },
+    {
+      "id": "basketball_sw",
+      "name": "西南篮球场",
+      "osmWayId": 1565169257,
+      "source": "osm_overpass_v0.6",
+      "polygon_campus_m": [
+        [
+          -57.817,
+          -24.049
+        ],
+        [
+          -43.593,
+          -23.781
+        ],
+        [
+          -43.437,
+          1.448
+        ],
+        [
+          -58.049,
+          1.764
+        ],
+        [
+          -57.817,
+          -24.049
+        ]
+      ],
+      "polygon_wgs84": [
+        [
+          31.3124628,
+          120.631072
+        ],
+        [
+          31.312478,
+          120.6312204
+        ],
+        [
+          31.3122528,
+          120.6312584
+        ],
+        [
+          31.3122319,
+          120.6311068
+        ],
+        [
+          31.3124628,
+          120.631072
+        ]
+      ],
+      "centroid_campus_m": [
+        -50.72,
+        -11.15
+      ],
+      "area_m2": 368.0
+    },
+    {
+      "id": "basketball_se",
+      "name": "东南篮球场",
+      "osmWayId": 1565169258,
+      "source": "osm_overpass_v0.6",
+      "polygon_campus_m": [
+        [
+          -42.145,
+          -23.759
+        ],
+        [
+          -27.921,
+          -23.49
+        ],
+        [
+          -27.764,
+          1.74
+        ],
+        [
+          -42.367,
+          2.056
+        ],
+        [
+          -42.145,
+          -23.759
+        ]
+      ],
+      "polygon_wgs84": [
+        [
+          31.3124796,
+          120.6312355
+        ],
+        [
+          31.3124948,
+          120.6313839
+        ],
+        [
+          31.3122696,
+          120.6314219
+        ],
+        [
+          31.3122487,
+          120.6312704
+        ],
+        [
+          31.3124796,
+          120.6312355
+        ]
+      ],
+      "centroid_campus_m": [
+        -35.05,
+        -10.86
+      ],
+      "area_m2": 367.9
+    }
+  ],
+  "campusFeatures": {
+    "panchi_pool": {
+      "name": "半月泮池",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "center_campus_m": [
+        0.0,
+        30.0
+      ],
+      "radius_m": 12.2,
+      "polygon_campus_m": [
+        [
+          -12.2,
+          30.0
+        ],
+        [
+          12.2,
+          30.0
+        ],
+        [
+          12.14,
+          31.2
+        ],
+        [
+          11.97,
+          32.38
+        ],
+        [
+          11.67,
+          33.54
+        ],
+        [
+          11.27,
+          34.67
+        ],
+        [
+          10.76,
+          35.75
+        ],
+        [
+          10.14,
+          36.78
+        ],
+        [
+          9.43,
+          37.74
+        ],
+        [
+          8.63,
+          38.63
+        ],
+        [
+          7.74,
+          39.43
+        ],
+        [
+          6.78,
+          40.14
+        ],
+        [
+          5.75,
+          40.76
+        ],
+        [
+          4.67,
+          41.27
+        ],
+        [
+          3.54,
+          41.67
+        ],
+        [
+          2.38,
+          41.97
+        ],
+        [
+          1.2,
+          42.14
+        ],
+        [
+          0.0,
+          42.2
+        ],
+        [
+          -1.2,
+          42.14
+        ],
+        [
+          -2.38,
+          41.97
+        ],
+        [
+          -3.54,
+          41.67
+        ],
+        [
+          -4.67,
+          41.27
+        ],
+        [
+          -5.75,
+          40.76
+        ],
+        [
+          -6.78,
+          40.14
+        ],
+        [
+          -7.74,
+          39.43
+        ],
+        [
+          -8.63,
+          38.63
+        ],
+        [
+          -9.43,
+          37.74
+        ],
+        [
+          -10.14,
+          36.78
+        ],
+        [
+          -10.76,
+          35.75
+        ],
+        [
+          -11.27,
+          34.67
+        ],
+        [
+          -11.67,
+          33.54
+        ],
+        [
+          -11.97,
+          32.38
+        ],
+        [
+          -12.14,
+          31.2
+        ],
+        [
+          -12.2,
+          30.0
+        ]
+      ]
+    },
+    "panqiao_bridge": {
+      "name": "石拱泮桥",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -2.35,
+          29.0
+        ],
+        [
+          2.35,
+          29.0
+        ],
+        [
+          2.35,
+          43.8
+        ],
+        [
+          -2.35,
+          43.8
+        ],
+        [
+          -2.35,
+          29.0
+        ]
+      ],
+      "center_campus_m": [
+        0.0,
+        36.4
+      ]
+    },
+    "central_walkway": {
+      "name": "大成中轴石道",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -2.35,
+          0.0
+        ],
+        [
+          2.35,
+          0.0
+        ],
+        [
+          2.35,
+          29.5
+        ],
+        [
+          -2.35,
+          29.5
+        ],
+        [
+          -2.35,
+          0.0
+        ]
+      ]
+    },
+    "west_lawn": {
+      "name": "西草坪",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -17.5,
+          0.5
+        ],
+        [
+          -2.6,
+          0.5
+        ],
+        [
+          -2.6,
+          29.5
+        ],
+        [
+          -17.5,
+          29.5
+        ],
+        [
+          -17.5,
+          0.5
+        ]
+      ]
+    },
+    "east_lawn": {
+      "name": "东草坪",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          2.6,
+          0.5
+        ],
+        [
+          17.5,
+          0.5
+        ],
+        [
+          17.5,
+          29.5
+        ],
+        [
+          2.6,
+          29.5
+        ],
+        [
+          2.6,
+          0.5
+        ]
+      ]
+    },
+    "lingxing_square": {
+      "name": "棂星广场",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -20.0,
+          42.5
+        ],
+        [
+          22.0,
+          42.5
+        ],
+        [
+          22.0,
+          62.0
+        ],
+        [
+          -14.0,
+          68.0
+        ],
+        [
+          -20.0,
+          68.0
+        ],
+        [
+          -20.0,
+          42.5
+        ]
+      ]
+    },
+    "changzhou_screen_wall": {
+      "name": "「長洲縣學」花岗岩照壁",
+      "source": "real_gate_photo_and_ortho_calibrated",
+      "polygon_campus_m": [
+        [
+          -5.4,
+          54.0
+        ],
+        [
+          5.4,
+          54.0
+        ],
+        [
+          5.4,
+          55.2
+        ],
+        [
+          -5.4,
+          55.2
+        ],
+        [
+          -5.4,
+          54.0
+        ]
+      ],
+      "center_campus_m": [
+        0.0,
+        54.6
+      ]
+    },
+    "covered_corridor": {
+      "name": "风雨连廊",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "note": "自南门广场东侧蜿蜒连通平江书院西檐与北面东区3层教学楼",
+      "polyline_campus_m": [
+        [
+          16.0,
+          58.0
+        ],
+        [
+          22.0,
+          44.0
+        ],
+        [
+          27.0,
+          29.0
+        ],
+        [
+          28.0,
+          16.0
+        ],
+        [
+          26.8,
+          1.5
+        ],
+        [
+          26.8,
+          -6.5
+        ]
+      ]
+    },
+    "running_track": {
+      "name": "西侧环形塑胶跑道",
+      "source": "derived_from_osm_basketball_courts_and_esri_z19",
+      "center_campus_m": [
+        -42.96,
+        -24.08
+      ],
+      "outer_polygon_campus_m": [
+        [
+          -20.16,
+          -49.58
+        ],
+        [
+          -20.36,
+          -52.56
+        ],
+        [
+          -20.94,
+          -55.48
+        ],
+        [
+          -21.9,
+          -58.31
+        ],
+        [
+          -23.21,
+          -60.98
+        ],
+        [
+          -24.87,
+          -63.46
+        ],
+        [
+          -26.84,
+          -65.7
+        ],
+        [
+          -29.08,
+          -67.67
+        ],
+        [
+          -31.56,
+          -69.33
+        ],
+        [
+          -34.23,
+          -70.64
+        ],
+        [
+          -37.06,
+          -71.6
+        ],
+        [
+          -39.98,
+          -72.18
+        ],
+        [
+          -42.96,
+          -72.38
+        ],
+        [
+          -45.94,
+          -72.18
+        ],
+        [
+          -48.86,
+          -71.6
+        ],
+        [
+          -51.69,
+          -70.64
+        ],
+        [
+          -54.36,
+          -69.33
+        ],
+        [
+          -56.84,
+          -67.67
+        ],
+        [
+          -59.08,
+          -65.7
+        ],
+        [
+          -61.05,
+          -63.46
+        ],
+        [
+          -62.71,
+          -60.98
+        ],
+        [
+          -64.02,
+          -58.31
+        ],
+        [
+          -64.98,
+          -55.48
+        ],
+        [
+          -65.56,
+          -52.56
+        ],
+        [
+          -65.76,
+          -49.58
+        ],
+        [
+          -65.76,
+          1.42
+        ],
+        [
+          -65.56,
+          4.4
+        ],
+        [
+          -64.98,
+          7.32
+        ],
+        [
+          -64.02,
+          10.15
+        ],
+        [
+          -62.71,
+          12.82
+        ],
+        [
+          -61.05,
+          15.3
+        ],
+        [
+          -59.08,
+          17.54
+        ],
+        [
+          -56.84,
+          19.51
+        ],
+        [
+          -54.36,
+          21.17
+        ],
+        [
+          -51.69,
+          22.48
+        ],
+        [
+          -48.86,
+          23.44
+        ],
+        [
+          -45.94,
+          24.02
+        ],
+        [
+          -42.96,
+          24.22
+        ],
+        [
+          -39.98,
+          24.02
+        ],
+        [
+          -37.06,
+          23.44
+        ],
+        [
+          -34.23,
+          22.48
+        ],
+        [
+          -31.56,
+          21.17
+        ],
+        [
+          -29.08,
+          19.51
+        ],
+        [
+          -26.84,
+          17.54
+        ],
+        [
+          -24.87,
+          15.3
+        ],
+        [
+          -23.21,
+          12.82
+        ],
+        [
+          -21.9,
+          10.15
+        ],
+        [
+          -20.94,
+          7.32
+        ],
+        [
+          -20.36,
+          4.4
+        ],
+        [
+          -20.16,
+          1.42
+        ],
+        [
+          -20.16,
+          -49.58
+        ]
+      ],
+      "inner_polygon_campus_m": [
+        [
+          -26.46,
+          -49.58
+        ],
+        [
+          -26.6,
+          -51.73
+        ],
+        [
+          -27.02,
+          -53.85
+        ],
+        [
+          -27.72,
+          -55.89
+        ],
+        [
+          -28.67,
+          -57.83
+        ],
+        [
+          -29.87,
+          -59.62
+        ],
+        [
+          -31.29,
+          -61.25
+        ],
+        [
+          -32.92,
+          -62.67
+        ],
+        [
+          -34.71,
+          -63.87
+        ],
+        [
+          -36.65,
+          -64.82
+        ],
+        [
+          -38.69,
+          -65.52
+        ],
+        [
+          -40.81,
+          -65.94
+        ],
+        [
+          -42.96,
+          -66.08
+        ],
+        [
+          -45.11,
+          -65.94
+        ],
+        [
+          -47.23,
+          -65.52
+        ],
+        [
+          -49.27,
+          -64.82
+        ],
+        [
+          -51.21,
+          -63.87
+        ],
+        [
+          -53.0,
+          -62.67
+        ],
+        [
+          -54.63,
+          -61.25
+        ],
+        [
+          -56.05,
+          -59.62
+        ],
+        [
+          -57.25,
+          -57.83
+        ],
+        [
+          -58.2,
+          -55.89
+        ],
+        [
+          -58.9,
+          -53.85
+        ],
+        [
+          -59.32,
+          -51.73
+        ],
+        [
+          -59.46,
+          -49.58
+        ],
+        [
+          -59.46,
+          1.42
+        ],
+        [
+          -59.32,
+          3.57
+        ],
+        [
+          -58.9,
+          5.69
+        ],
+        [
+          -58.2,
+          7.73
+        ],
+        [
+          -57.25,
+          9.67
+        ],
+        [
+          -56.05,
+          11.46
+        ],
+        [
+          -54.63,
+          13.09
+        ],
+        [
+          -53.0,
+          14.51
+        ],
+        [
+          -51.21,
+          15.71
+        ],
+        [
+          -49.27,
+          16.66
+        ],
+        [
+          -47.23,
+          17.36
+        ],
+        [
+          -45.11,
+          17.78
+        ],
+        [
+          -42.96,
+          17.92
+        ],
+        [
+          -40.81,
+          17.78
+        ],
+        [
+          -38.69,
+          17.36
+        ],
+        [
+          -36.65,
+          16.66
+        ],
+        [
+          -34.71,
+          15.71
+        ],
+        [
+          -32.92,
+          14.51
+        ],
+        [
+          -31.29,
+          13.09
+        ],
+        [
+          -29.87,
+          11.46
+        ],
+        [
+          -28.67,
+          9.67
+        ],
+        [
+          -27.72,
+          7.73
+        ],
+        [
+          -27.02,
+          5.69
+        ],
+        [
+          -26.6,
+          3.57
+        ],
+        [
+          -26.46,
+          1.42
+        ],
+        [
+          -26.46,
+          -49.58
+        ]
+      ]
+    },
+    "graduation_stage": {
+      "name": "操场北端礼台",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -49.0,
+          -75.5
+        ],
+        [
+          -30.0,
+          -75.5
+        ],
+        [
+          -30.0,
+          -71.5
+        ],
+        [
+          -49.0,
+          -71.5
+        ],
+        [
+          -49.0,
+          -75.5
+        ]
+      ],
+      "center_campus_m": [
+        -39.5,
+        -73.5
+      ]
+    },
+    "north_assembly_plaza": {
+      "name": "大成殿北侧广场",
+      "source": "esri_z19_orthophoto_calibrated_to_osm_407520104",
+      "polygon_campus_m": [
+        [
+          -17.0,
+          -74.0
+        ],
+        [
+          21.0,
+          -74.0
+        ],
+        [
+          21.0,
+          -45.5
+        ],
+        [
+          -17.0,
+          -45.5
+        ],
+        [
+          -17.0,
+          -74.0
+        ]
+      ]
+    }
+  },
+  "trees": {
+    "ginkgos": [
+      {
+        "id": "ginkgo_01",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          21.0,
+          29.5
+        ],
+        "canopyRadius_m": 5.4,
+        "height_m": 15.5
+      },
+      {
+        "id": "ginkgo_02",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          19.8,
+          18.0
+        ],
+        "canopyRadius_m": 5.8,
+        "height_m": 16.5
+      },
+      {
+        "id": "ginkgo_03",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          23.5,
+          7.5
+        ],
+        "canopyRadius_m": 5.2,
+        "height_m": 15.0
+      },
+      {
+        "id": "ginkgo_04",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          21.0,
+          -4.0
+        ],
+        "canopyRadius_m": 6.0,
+        "height_m": 17.0
+      },
+      {
+        "id": "ginkgo_05",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          22.2,
+          -16.5
+        ],
+        "canopyRadius_m": 5.8,
+        "height_m": 16.8
+      },
+      {
+        "id": "ginkgo_06",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          21.5,
+          -28.5
+        ],
+        "canopyRadius_m": 5.5,
+        "height_m": 16.0
+      },
+      {
+        "id": "ginkgo_07",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          22.0,
+          -41.0
+        ],
+        "canopyRadius_m": 5.6,
+        "height_m": 16.2
+      },
+      {
+        "id": "ginkgo_08",
+        "zone": "east_avenue",
+        "pos_campus_m": [
+          21.2,
+          -54.5
+        ],
+        "canopyRadius_m": 5.4,
+        "height_m": 15.8
+      },
+      {
+        "id": "ginkgo_09",
+        "zone": "west_avenue",
+        "pos_campus_m": [
+          -19.5,
+          25.0
+        ],
+        "canopyRadius_m": 5.2,
+        "height_m": 15.2
+      },
+      {
+        "id": "ginkgo_10",
+        "zone": "west_avenue",
+        "pos_campus_m": [
+          -18.5,
+          13.5
+        ],
+        "canopyRadius_m": 5.8,
+        "height_m": 16.6
+      },
+      {
+        "id": "ginkgo_11",
+        "zone": "west_avenue",
+        "pos_campus_m": [
+          -19.8,
+          2.0
+        ],
+        "canopyRadius_m": 5.6,
+        "height_m": 16.0
+      },
+      {
+        "id": "ginkgo_12",
+        "zone": "west_avenue",
+        "pos_campus_m": [
+          -20.0,
+          -10.5
+        ],
+        "canopyRadius_m": 5.0,
+        "height_m": 14.8
+      },
+      {
+        "id": "ginkgo_13",
+        "zone": "west_avenue",
+        "pos_campus_m": [
+          -20.5,
+          -26.5
+        ],
+        "canopyRadius_m": 5.2,
+        "height_m": 15.4
+      },
+      {
+        "id": "ginkgo_14",
+        "zone": "north_grove",
+        "pos_campus_m": [
+          -14.0,
+          -39.0
+        ],
+        "canopyRadius_m": 5.6,
+        "height_m": 16.0
+      },
+      {
+        "id": "ginkgo_15",
+        "zone": "north_grove",
+        "pos_campus_m": [
+          -4.5,
+          -40.5
+        ],
+        "canopyRadius_m": 6.0,
+        "height_m": 17.2
+      },
+      {
+        "id": "ginkgo_16",
+        "zone": "north_grove",
+        "pos_campus_m": [
+          5.5,
+          -40.0
+        ],
+        "canopyRadius_m": 5.8,
+        "height_m": 16.5
+      },
+      {
+        "id": "ginkgo_17",
+        "zone": "north_grove",
+        "pos_campus_m": [
+          14.0,
+          -37.5
+        ],
+        "canopyRadius_m": 5.4,
+        "height_m": 15.8
+      },
+      {
+        "id": "ginkgo_18",
+        "zone": "north_grove",
+        "pos_campus_m": [
+          -19.5,
+          -62.0
+        ],
+        "canopyRadius_m": 5.5,
+        "height_m": 15.6
+      }
+    ],
+    "cypresses": [
+      {
+        "id": "cypress_west",
+        "name": "西圆柏",
+        "pos_campus_m": [
+          -4.4,
+          2.4
+        ],
+        "canopyRadius_m": 2.6,
+        "height_m": 5.8
+      },
+      {
+        "id": "cypress_east",
+        "name": "东圆柏",
+        "pos_campus_m": [
+          4.6,
+          2.2
+        ],
+        "canopyRadius_m": 2.8,
+        "height_m": 6.0
+      }
+    ]
+  },
+  "historicProps": {
+    "changyuan_steles": {
+      "name": "长元县学古碑群",
+      "positions_campus_m": [
+        [
+          13.5,
+          -13.0
+        ],
+        [
+          13.5,
+          -16.0
+        ],
+        [
+          13.5,
+          -19.0
+        ],
+        [
+          -13.5,
+          -15.5
+        ]
+      ]
+    },
+    "ginkgo_time_postbox": {
+      "name": "银杏时光邮筒",
+      "pos_campus_m": [
+        16.5,
+        11.5
+      ]
+    }
+  },
+  "interactionAnchors": [
+    {
+      "index": 1,
+      "id": "lingxing_corridor",
+      "name": "棂星门 · 风雨连廊",
+      "pos_campus_m": [
+        16.5,
+        48.0
+      ]
+    },
+    {
+      "index": 2,
+      "id": "panchi_panqiao",
+      "name": "泮池 · 泮桥",
+      "pos_campus_m": [
+        0.0,
+        35.5
+      ]
+    },
+    {
+      "index": 3,
+      "id": "dacheng_hall",
+      "name": "长洲县学大成殿",
+      "pos_campus_m": [
+        0.0,
+        -11.5
+      ]
+    },
+    {
+      "index": 4,
+      "id": "changyuan_steles",
+      "name": "长元县学古碑",
+      "pos_campus_m": [
+        13.5,
+        -16.0
+      ]
+    },
+    {
+      "index": 5,
+      "id": "ancient_ginkgos",
+      "name": "十八株百年古银杏",
+      "pos_campus_m": [
+        19.8,
+        18.0
+      ]
+    },
+    {
+      "index": 6,
+      "id": "time_postbox",
+      "name": "银杏时光邮局",
+      "pos_campus_m": [
+        16.5,
+        11.5
+      ]
+    },
+    {
+      "index": 7,
+      "id": "pingjiang_academy",
+      "name": "平江书院（东侧图书馆）",
+      "pos_campus_m": [
+        30.0,
+        14.5
+      ]
+    },
+    {
+      "index": 8,
+      "id": "east_2f_office",
+      "name": "东区3层楼 · 2F右手办公室",
+      "pos_campus_m": [
+        33.0,
+        -2.5
+      ]
+    },
+    {
+      "index": 9,
+      "id": "east_2f_classroom",
+      "name": "东区3层楼 · 2F左拐第一间教室",
+      "pos_campus_m": [
+        43.2,
+        -11.2
+      ]
+    },
+    {
+      "index": 10,
+      "id": "changyuan_xuezai",
+      "name": "长元学斋（西侧文化与琴室）",
+      "pos_campus_m": [
+        -24.0,
+        29.5
+      ]
+    },
+    {
+      "index": 11,
+      "id": "west_sports_field",
+      "name": "西侧绿茵运动场",
+      "pos_campus_m": [
+        -42.96,
+        -24.08
+      ]
+    },
+    {
+      "index": 12,
+      "id": "dacheng_terrace",
+      "name": "大成月台 · 丹青留影",
+      "pos_campus_m": [
+        0.0,
+        -3.5
+      ]
+    }
+  ],
+  "surroundingContext": {
+    "waterways": [
+      {
+        "osmWayId": 525823908,
+        "name": "干将河（第二横河）",
+        "officialName": "第二横河",
+        "waterType": "canal",
+        "source": "osm_overpass_v0.6",
+        "bankRuns_campus_m": [
+          [
+            [
+              -291.191,
+              158.343
+            ],
+            [
+              -229.518,
+              152.269
+            ],
+            [
+              -200.771,
+              147.531
+            ],
+            [
+              -189.656,
+              145.477
+            ],
+            [
+              -184.963,
+              145.109
+            ],
+            [
+              -179.738,
+              145.06
+            ],
+            [
+              -174.988,
+              144.689
+            ],
+            [
+              -170.925,
+              144.222
+            ],
+            [
+              -169.743,
+              143.804
+            ],
+            [
+              -159.431,
+              140.195
+            ],
+            [
+              -158.865,
+              139.994
+            ],
+            [
+              -159.92,
+              137.352
+            ],
+            [
+              -140.37,
+              131.15
+            ],
+            [
+              -131.132,
+              132.586
+            ],
+            [
+              -81.388,
+              118.412
+            ],
+            [
+              -67.825,
+              114.514
+            ],
+            [
+              -55.221,
+              111.011
+            ],
+            [
+              -45.177,
+              109.19
+            ],
+            [
+              -31.036,
+              107.556
+            ],
+            [
+              -11.077,
+              104.937
+            ],
+            [
+              30.198,
+              100.01
+            ],
+            [
+              32.173,
+              101.571
+            ],
+            [
+              55.614,
+              98.919
+            ],
+            [
+              57.297,
+              96.97
+            ],
+            [
+              78.361,
+              95.657
+            ],
+            [
+              85.24,
+              95.322
+            ],
+            [
+              85.247,
+              93.398
+            ],
+            [
+              103.601,
+              92.997
+            ],
+            [
+              103.798,
+              96.226
+            ],
+            [
+              125.633,
+              94.896
+            ],
+            [
+              147.706,
+              93.723
+            ],
+            [
+              168.052,
+              92.948
+            ],
+            [
+              183.695,
+              92.551
+            ],
+            [
+              183.536,
+              100.22
+            ],
+            [
+              190.717,
+              108.109
+            ],
+            [
+              204.122,
+              122.828
+            ],
+            [
+              231.997,
+              123.477
+            ],
+            [
+              232.056,
+              121.179
+            ],
+            [
+              237.294,
+              121.524
+            ],
+            [
+              248.2,
+              120.976
+            ],
+            [
+              269.018,
+              119.506
+            ],
+            [
+              272.001,
+              119.404
+            ],
+            [
+              276.134,
+              118.432
+            ]
+          ],
+          [
+            [
+              268.991,
+              109.495
+            ],
+            [
+              262.931,
+              110.447
+            ],
+            [
+              254.121,
+              110.771
+            ],
+            [
+              232.251,
+              112.353
+            ],
+            [
+              211.852,
+              112.605
+            ],
+            [
+              183.827,
+              82.306
+            ],
+            [
+              166.034,
+              82.404
+            ],
+            [
+              146.61,
+              83.049
+            ],
+            [
+              120.834,
+              84.862
+            ],
+            [
+              95.611,
+              86.506
+            ],
+            [
+              79.766,
+              87.389
+            ],
+            [
+              69.476,
+              88.135
+            ],
+            [
+              61.465,
+              88.313
+            ],
+            [
+              52.762,
+              88.775
+            ],
+            [
+              42.059,
+              89.732
+            ],
+            [
+              32.779,
+              91.648
+            ],
+            [
+              26.322,
+              92.679
+            ],
+            [
+              17.787,
+              93.802
+            ],
+            [
+              5.784,
+              94.837
+            ],
+            [
+              -5.076,
+              96.019
+            ],
+            [
+              -24.63,
+              98.571
+            ],
+            [
+              -53.351,
+              103.054
+            ],
+            [
+              -65.73,
+              104.932
+            ],
+            [
+              -83.546,
+              108.878
+            ],
+            [
+              -100.352,
+              112.964
+            ],
+            [
+              -116.211,
+              117.696
+            ],
+            [
+              -123.675,
+              119.482
+            ],
+            [
+              -136.421,
+              123.101
+            ],
+            [
+              -150.086,
+              126.849
+            ],
+            [
+              -160.955,
+              129.966
+            ],
+            [
+              -167.445,
+              132.145
+            ],
+            [
+              -171.953,
+              133.054
+            ],
+            [
+              -190.417,
+              137.033
+            ],
+            [
+              -200.41,
+              138.48
+            ],
+            [
+              -210.104,
+              139.566
+            ],
+            [
+              -221.684,
+              140.402
+            ],
+            [
+              -248.416,
+              142.598
+            ],
+            [
+              -286.905,
+              145.091
+            ]
+          ]
+        ]
+      },
+      {
+        "osmWayId": 525823910,
+        "name": "平江河（第四直河）",
+        "officialName": "第四直河",
+        "waterType": "river",
+        "source": "osm_overpass_v0.6",
+        "bankRuns_campus_m": [
+          [
+            [
+              -137.236,
+              -259.904
+            ],
+            [
+              -135.685,
+              -240.784
+            ],
+            [
+              -135.413,
+              -236.157
+            ],
+            [
+              -135.83,
+              -228.637
+            ],
+            [
+              -135.868,
+              -224.825
+            ],
+            [
+              -136.285,
+              -189.556
+            ],
+            [
+              -132.969,
+              -161.393
+            ],
+            [
+              -131.569,
+              -156.587
+            ],
+            [
+              -130.281,
+              -147.298
+            ],
+            [
+              -129.113,
+              -138.036
+            ],
+            [
+              -128.607,
+              -130.522
+            ],
+            [
+              -128.187,
+              -122.383
+            ],
+            [
+              -127.038,
+              -86.282
+            ],
+            [
+              -126.886,
+              -81.548
+            ],
+            [
+              -131.667,
+              -80.542
+            ],
+            [
+              -132.13,
+              -79.073
+            ],
+            [
+              -129.942,
+              -75.3
+            ],
+            [
+              -129.212,
+              -73.151
+            ],
+            [
+              -128.646,
+              -68.841
+            ],
+            [
+              -128.307,
+              -44.303
+            ],
+            [
+              -127.605,
+              -32.654
+            ],
+            [
+              -125.544,
+              -14.93
+            ],
+            [
+              -125.215,
+              -9.881
+            ],
+            [
+              -125.324,
+              4.847
+            ],
+            [
+              -126.633,
+              13.396
+            ],
+            [
+              -127.734,
+              17.598
+            ],
+            [
+              -129.392,
+              18.398
+            ],
+            [
+              -128.432,
+              70.087
+            ],
+            [
+              -128.282,
+              73.578
+            ],
+            [
+              -126.95,
+              103.503
+            ],
+            [
+              -126.811,
+              106.734
+            ],
+            [
+              -123.675,
+              119.482
+            ],
+            [
+              -116.211,
+              117.696
+            ],
+            [
+              -116.482,
+              99.188
+            ],
+            [
+              -119.018,
+              31.89
+            ],
+            [
+              -119.082,
+              19.311
+            ],
+            [
+              -119.201,
+              13.653
+            ],
+            [
+              -118.764,
+              10.501
+            ],
+            [
+              -117.93,
+              2.67
+            ],
+            [
+              -117.741,
+              -1.536
+            ],
+            [
+              -117.729,
+              -7.176
+            ],
+            [
+              -121.393,
+              -80.272
+            ],
+            [
+              -122.499,
+              -129.934
+            ],
+            [
+              -124.114,
+              -166.704
+            ],
+            [
+              -125.683,
+              -166.541
+            ],
+            [
+              -126.575,
+              -182.436
+            ],
+            [
+              -129.093,
+              -182.37
+            ],
+            [
+              -132.543,
+              -233.286
+            ],
+            [
+              -133.366,
+              -254.544
+            ],
+            [
+              -133.424,
+              -255.995
+            ],
+            [
+              -133.512,
+              -257.373
+            ]
+          ]
+        ]
+      },
+      {
+        "osmWayId": 534810028,
+        "name": "water_534810028",
+        "officialName": "water_534810028",
+        "waterType": "canal",
+        "source": "osm_overpass_v0.6",
+        "bankRuns_campus_m": [
+          [
+            [
+              -169.743,
+              143.804
+            ],
+            [
+              -164.416,
+              171.675
+            ],
+            [
+              -161.949,
+              173.427
+            ],
+            [
+              -160.066,
+              179.329
+            ],
+            [
+              -160.847,
+              188.712
+            ],
+            [
+              -151.974,
+              230.731
+            ],
+            [
+              -143.792,
+              264.694
+            ],
+            [
+              -136.295,
+              298.059
+            ]
+          ],
+          [
+            [
+              -134.81,
+              280.815
+            ],
+            [
+              -132.249,
+              280.016
+            ],
+            [
+              -144.289,
+              229.232
+            ],
+            [
+              -146.105,
+              220.899
+            ],
+            [
+              -147.656,
+              212.602
+            ],
+            [
+              -148.25,
+              205.725
+            ],
+            [
+              -149.6,
+              188.48
+            ],
+            [
+              -153.341,
+              183.853
+            ],
+            [
+              -155.534,
+              174.573
+            ],
+            [
+              -154.424,
+              170.238
+            ],
+            [
+              -154.11,
+              168.938
+            ],
+            [
+              -153.984,
+              167.545
+            ],
+            [
+              -154.047,
+              166.126
+            ],
+            [
+              -154.514,
+              163.946
+            ],
+            [
+              -158.783,
+              143.083
+            ],
+            [
+              -159.431,
+              140.195
+            ],
+            [
+              -169.743,
+              143.804
+            ]
+          ]
+        ]
+      },
+      {
+        "osmWayId": 933613471,
+        "name": "water_933613471",
+        "officialName": "water_933613471",
+        "waterType": "canal",
+        "source": "osm_overpass_v0.6",
+        "bankRuns_campus_m": [
+          [
+            [
+              -133.512,
+              -257.373
+            ],
+            [
+              -101.632,
+              -259.964
+            ],
+            [
+              -92.519,
+              -258.803
+            ],
+            [
+              -84.313,
+              -259.211
+            ],
+            [
+              -84.432,
+              -260.783
+            ],
+            [
+              -57.365,
+              -262.618
+            ],
+            [
+              -57.373,
+              -260.683
+            ],
+            [
+              -23.946,
+              -262.589
+            ],
+            [
+              -24.113,
+              -264.359
+            ],
+            [
+              24.179,
+              -267.217
+            ],
+            [
+              24.11,
+              -265.267
+            ],
+            [
+              34.577,
+              -265.619
+            ],
+            [
+              34.636,
+              -267.917
+            ],
+            [
+              76.962,
+              -270.93
+            ],
+            [
+              98.758,
+              -275.298
+            ],
+            [
+              120.326,
+              -276.564
+            ],
+            [
+              120.365,
+              -275.327
+            ],
+            [
+              126.165,
+              -275.498
+            ],
+            [
+              126.361,
+              -276.914
+            ],
+            [
+              149.599,
+              -278.306
+            ],
+            [
+              149.466,
+              -274.015
+            ],
+            [
+              133.847,
+              -273.65
+            ],
+            [
+              134.565,
+              -270.438
+            ],
+            [
+              128.94,
+              -270.837
+            ],
+            [
+              79.944,
+              -268.244
+            ],
+            [
+              79.032,
+              -265.684
+            ],
+            [
+              66.344,
+              -264.756
+            ],
+            [
+              34.839,
+              -262.169
+            ],
+            [
+              29.617,
+              -260.755
+            ],
+            [
+              22.347,
+              -261.829
+            ],
+            [
+              -3.881,
+              -260.156
+            ],
+            [
+              -16.725,
+              -259.496
+            ],
+            [
+              -16.956,
+              -258.241
+            ],
+            [
+              -66.878,
+              -256.314
+            ],
+            [
+              -66.746,
+              -254.56
+            ],
+            [
+              -72.968,
+              -253.978
+            ],
+            [
+              -73.038,
+              -254.928
+            ],
+            [
+              -89.152,
+              -254.877
+            ],
+            [
+              -100.319,
+              -256.122
+            ],
+            [
+              -122.974,
+              -255.051
+            ],
+            [
+              -133.366,
+              -254.544
+            ],
+            [
+              -133.424,
+              -255.995
+            ],
+            [
+              -133.512,
+              -257.373
+            ]
+          ]
+        ]
+      }
+    ],
+    "roads": [
+      {
+        "osmWayId": 128898265,
+        "name": "钮家巷",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -117.577,
+            -84.646
+          ],
+          [
+            -119.65,
+            -84.385
+          ]
+        ]
+      },
+      {
+        "osmWayId": 454323195,
+        "name": "官太尉桥",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -160.667,
+            213.498
+          ],
+          [
+            -173.068,
+            154.424
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124030,
+        "name": "",
+        "highway": "residential",
+        "isKeyLandmarkRoad": false,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            97.018,
+            78.776
+          ],
+          [
+            102.104,
+            -70.254
+          ],
+          [
+            102.975,
+            -98.384
+          ],
+          [
+            102.619,
+            -116.701
+          ],
+          [
+            64.869,
+            -113.984
+          ],
+          [
+            54.984,
+            -118.935
+          ],
+          [
+            51.694,
+            -187.033
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124031,
+        "name": "邾长巷",
+        "highway": "path",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -123.193,
+            -190.619
+          ],
+          [
+            -44.425,
+            -179.83
+          ],
+          [
+            51.694,
+            -187.033
+          ],
+          [
+            195.904,
+            -199.112
+          ],
+          [
+            235.884,
+            -202.383
+          ]
+        ]
+      },
+      {
+        "osmWayId": 559744121,
+        "name": "唐家巷",
+        "highway": "residential",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            78.867,
+            253.016
+          ],
+          [
+            78.313,
+            206.308
+          ],
+          [
+            77.11,
+            105.591
+          ]
+        ]
+      },
+      {
+        "osmWayId": 685088110,
+        "name": "官太尉桥",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -179.126,
+            125.098
+          ],
+          [
+            -178.462,
+            128.291
+          ],
+          [
+            -178.249,
+            129.317
+          ],
+          [
+            -177.674,
+            132.105
+          ]
+        ]
+      },
+      {
+        "osmWayId": 685088111,
+        "name": "平江路",
+        "highway": "pedestrian",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -109.08,
+            108.33
+          ],
+          [
+            -107.701,
+            113.009
+          ]
+        ]
+      },
+      {
+        "osmWayId": 798639457,
+        "name": "钮家巷",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -128.661,
+            -83.237
+          ],
+          [
+            -141.69,
+            -81.584
+          ],
+          [
+            -187.621,
+            -78.499
+          ],
+          [
+            -227.316,
+            -75.828
+          ],
+          [
+            -244.861,
+            -75.437
+          ]
+        ]
+      },
+      {
+        "osmWayId": 801546982,
+        "name": "官太尉桥",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -177.674,
+            132.105
+          ],
+          [
+            -174.266,
+            148.639
+          ]
+        ]
+      },
+      {
+        "osmWayId": 801546983,
+        "name": "官太尉桥",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -174.266,
+            148.639
+          ],
+          [
+            -173.068,
+            154.424
+          ]
+        ]
+      },
+      {
+        "osmWayId": 801546985,
+        "name": "平江路",
+        "highway": "pedestrian",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -102.918,
+            129.264
+          ],
+          [
+            -101.449,
+            134.269
+          ]
+        ]
+      },
+      {
+        "osmWayId": 801546986,
+        "name": "平江路",
+        "highway": "pedestrian",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -107.701,
+            113.009
+          ],
+          [
+            -102.918,
+            129.264
+          ]
+        ]
+      },
+      {
+        "osmWayId": 801547014,
+        "name": "钮家巷",
+        "highway": "tertiary",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -119.65,
+            -84.385
+          ],
+          [
+            -128.661,
+            -83.237
+          ]
+        ]
+      },
+      {
+        "osmWayId": 829919731,
+        "name": "平江路",
+        "highway": "pedestrian",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -129.572,
+            -252.933
+          ],
+          [
+            -129.401,
+            -250.837
+          ],
+          [
+            -129.321,
+            -249.954
+          ],
+          [
+            -128.359,
+            -238.728
+          ],
+          [
+            -123.193,
+            -190.619
+          ],
+          [
+            -119.73,
+            -134.173
+          ],
+          [
+            -117.577,
+            -84.646
+          ],
+          [
+            -115.489,
+            -36.661
+          ],
+          [
+            -114.62,
+            7.012
+          ],
+          [
+            -114.51,
+            28.07
+          ]
+        ]
+      },
+      {
+        "osmWayId": 838526097,
+        "name": "建新巷",
+        "highway": "unclassified",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -117.221,
+            7.402
+          ],
+          [
+            -114.62,
+            7.012
+          ]
+        ]
+      },
+      {
+        "osmWayId": 838526098,
+        "name": "建新巷",
+        "highway": "unclassified",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -126.985,
+            8.243
+          ],
+          [
+            -117.221,
+            7.402
+          ]
+        ]
+      },
+      {
+        "osmWayId": 896411866,
+        "name": "平江路",
+        "highway": "pedestrian",
+        "isKeyLandmarkRoad": true,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -114.51,
+            28.07
+          ],
+          [
+            -114.289,
+            68.443
+          ],
+          [
+            -112.376,
+            94.038
+          ],
+          [
+            -109.08,
+            108.33
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1385280696,
+        "name": "志恒里",
+        "highway": "path",
+        "isKeyLandmarkRoad": false,
+        "source": "osm_overpass_v0.6",
+        "polyline_campus_m": [
+          [
+            -195.656,
+            -232.637
+          ],
+          [
+            -187.621,
+            -78.499
+          ]
+        ]
+      }
+    ],
+    "buildings": [
+      {
+        "osmWayId": 478124032,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          128.04,
+          -109.71
+        ],
+        "polygon_campus_m": [
+          [
+            111.194,
+            -114.708
+          ],
+          [
+            144.248,
+            -116.476
+          ],
+          [
+            144.895,
+            -104.711
+          ],
+          [
+            111.842,
+            -102.944
+          ],
+          [
+            111.194,
+            -114.708
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124033,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          125.64,
+          -134.23
+        ],
+        "polygon_campus_m": [
+          [
+            108.694,
+            -140.083
+          ],
+          [
+            142.186,
+            -141.061
+          ],
+          [
+            142.58,
+            -128.37
+          ],
+          [
+            109.088,
+            -127.391
+          ],
+          [
+            108.694,
+            -140.083
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124034,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          123.45,
+          -162.17
+        ],
+        "polygon_campus_m": [
+          [
+            107.995,
+            -167.927
+          ],
+          [
+            138.263,
+            -169.353
+          ],
+          [
+            138.903,
+            -156.426
+          ],
+          [
+            108.625,
+            -154.991
+          ],
+          [
+            107.995,
+            -167.927
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124035,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          127.27,
+          -183.95
+        ],
+        "polygon_campus_m": [
+          [
+            147.248,
+            -190.787
+          ],
+          [
+            147.842,
+            -179.119
+          ],
+          [
+            107.29,
+            -177.126
+          ],
+          [
+            106.694,
+            -188.782
+          ],
+          [
+            147.248,
+            -190.787
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124036,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          81.89,
+          -182.45
+        ],
+        "polygon_campus_m": [
+          [
+            65.156,
+            -187.641
+          ],
+          [
+            98.005,
+            -189.258
+          ],
+          [
+            98.621,
+            -177.263
+          ],
+          [
+            65.772,
+            -175.646
+          ],
+          [
+            65.156,
+            -187.641
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124037,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          82.84,
+          -159.49
+        ],
+        "polygon_campus_m": [
+          [
+            66.497,
+            -165.696
+          ],
+          [
+            98.58,
+            -167.049
+          ],
+          [
+            99.181,
+            -153.276
+          ],
+          [
+            67.098,
+            -151.923
+          ],
+          [
+            66.497,
+            -165.696
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124038,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          92.22,
+          -104.6
+        ],
+        "polygon_campus_m": [
+          [
+            83.393,
+            -110.555
+          ],
+          [
+            100.137,
+            -111.684
+          ],
+          [
+            101.04,
+            -98.641
+          ],
+          [
+            84.298,
+            -97.524
+          ],
+          [
+            83.393,
+            -110.555
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124039,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          82.63,
+          -130.9
+        ],
+        "polygon_campus_m": [
+          [
+            65.286,
+            -135.932
+          ],
+          [
+            99.42,
+            -137.516
+          ],
+          [
+            99.977,
+            -125.866
+          ],
+          [
+            65.845,
+            -124.292
+          ],
+          [
+            65.286,
+            -135.932
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124040,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          37.56,
+          -174.6
+        ],
+        "polygon_campus_m": [
+          [
+            55.768,
+            -181.688
+          ],
+          [
+            56.368,
+            -169.226
+          ],
+          [
+            19.353,
+            -167.514
+          ],
+          [
+            18.753,
+            -179.977
+          ],
+          [
+            55.768,
+            -181.688
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124041,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          39.23,
+          -153.78
+        ],
+        "polygon_campus_m": [
+          [
+            56.842,
+            -160.507
+          ],
+          [
+            57.409,
+            -148.72
+          ],
+          [
+            21.622,
+            -147.063
+          ],
+          [
+            21.064,
+            -158.848
+          ],
+          [
+            56.842,
+            -160.507
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124042,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          40.69,
+          -132.93
+        ],
+        "polygon_campus_m": [
+          [
+            21.671,
+            -138.326
+          ],
+          [
+            59.102,
+            -140.058
+          ],
+          [
+            59.703,
+            -127.538
+          ],
+          [
+            22.272,
+            -125.806
+          ],
+          [
+            21.671,
+            -138.326
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124043,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          44.06,
+          -109.68
+        ],
+        "polygon_campus_m": [
+          [
+            22.544,
+            -115.561
+          ],
+          [
+            65.076,
+            -117.078
+          ],
+          [
+            65.572,
+            -103.79
+          ],
+          [
+            23.039,
+            -102.283
+          ],
+          [
+            22.544,
+            -115.561
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124044,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -7.48,
+          -114.55
+        ],
+        "polygon_campus_m": [
+          [
+            -24.551,
+            -118.995
+          ],
+          [
+            9.205,
+            -120.206
+          ],
+          [
+            9.583,
+            -110.103
+          ],
+          [
+            -24.171,
+            -108.902
+          ],
+          [
+            -24.551,
+            -118.995
+          ]
+        ]
+      },
+      {
+        "osmWayId": 478124045,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -8.47,
+          -137.24
+        ],
+        "polygon_campus_m": [
+          [
+            -26.883,
+            -141.627
+          ],
+          [
+            9.576,
+            -142.933
+          ],
+          [
+            9.947,
+            -132.853
+          ],
+          [
+            -26.502,
+            -131.544
+          ],
+          [
+            -26.883,
+            -141.627
+          ]
+        ]
+      },
+      {
+        "osmWayId": 570171564,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          33.51,
+          -168.6
+        ],
+        "polygon_campus_m": [
+          [
+            52.18,
+            -175.279
+          ],
+          [
+            52.714,
+            -163.598
+          ],
+          [
+            14.848,
+            -161.915
+          ],
+          [
+            14.314,
+            -173.596
+          ],
+          [
+            52.18,
+            -175.279
+          ]
+        ]
+      },
+      {
+        "osmWayId": 570171565,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          34.57,
+          -146.1
+        ],
+        "polygon_campus_m": [
+          [
+            53.233,
+            -152.78
+          ],
+          [
+            53.768,
+            -141.099
+          ],
+          [
+            15.902,
+            -139.416
+          ],
+          [
+            15.369,
+            -151.109
+          ],
+          [
+            53.233,
+            -152.78
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367216,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          158.12,
+          -110.29
+        ],
+        "polygon_campus_m": [
+          [
+            168.352,
+            -115.8
+          ],
+          [
+            168.864,
+            -105.823
+          ],
+          [
+            147.885,
+            -104.789
+          ],
+          [
+            147.375,
+            -114.767
+          ],
+          [
+            168.352,
+            -115.8
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367217,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          193.04,
+          -116.74
+        ],
+        "polygon_campus_m": [
+          [
+            209.488,
+            -121.519
+          ],
+          [
+            209.891,
+            -113.605
+          ],
+          [
+            176.587,
+            -111.973
+          ],
+          [
+            176.182,
+            -119.876
+          ],
+          [
+            209.488,
+            -121.519
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367221,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          188.59,
+          -133.97
+        ],
+        "polygon_campus_m": [
+          [
+            171.71,
+            -139.065
+          ],
+          [
+            204.878,
+            -140.693
+          ],
+          [
+            205.479,
+            -128.869
+          ],
+          [
+            172.31,
+            -127.24
+          ],
+          [
+            171.71,
+            -139.065
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367222,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          155.33,
+          -133.9
+        ],
+        "polygon_campus_m": [
+          [
+            163.436,
+            -139.831
+          ],
+          [
+            164.002,
+            -128.794
+          ],
+          [
+            147.232,
+            -127.96
+          ],
+          [
+            146.666,
+            -138.997
+          ],
+          [
+            163.436,
+            -139.831
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367223,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          174.09,
+          -164.64
+        ],
+        "polygon_campus_m": [
+          [
+            182.709,
+            -170.114
+          ],
+          [
+            183.226,
+            -160.035
+          ],
+          [
+            165.471,
+            -159.171
+          ],
+          [
+            164.953,
+            -169.238
+          ],
+          [
+            182.709,
+            -170.114
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614367224,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          168.81,
+          -186.53
+        ],
+        "polygon_campus_m": [
+          [
+            185.591,
+            -192.796
+          ],
+          [
+            186.155,
+            -181.95
+          ],
+          [
+            152.027,
+            -180.263
+          ],
+          [
+            151.475,
+            -191.119
+          ],
+          [
+            185.591,
+            -192.796
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375210,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -146.96,
+          58.67
+        ],
+        "polygon_campus_m": [
+          [
+            -130.327,
+            52.128
+          ],
+          [
+            -129.587,
+            62.953
+          ],
+          [
+            -163.584,
+            65.218
+          ],
+          [
+            -164.333,
+            54.39
+          ],
+          [
+            -130.327,
+            52.128
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375211,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -148.35,
+          39.69
+        ],
+        "polygon_campus_m": [
+          [
+            -131.782,
+            32.876
+          ],
+          [
+            -131.002,
+            44.244
+          ],
+          [
+            -164.921,
+            46.496
+          ],
+          [
+            -165.702,
+            35.138
+          ],
+          [
+            -131.782,
+            32.876
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375212,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -148.63,
+          20.73
+        ],
+        "polygon_campus_m": [
+          [
+            -131.26,
+            13.774
+          ],
+          [
+            -130.476,
+            25.321
+          ],
+          [
+            -165.996,
+            27.688
+          ],
+          [
+            -166.779,
+            16.14
+          ],
+          [
+            -131.26,
+            13.774
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375275,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -196.63,
+          47.63
+        ],
+        "polygon_campus_m": [
+          [
+            -202.89,
+            50.728
+          ],
+          [
+            -203.034,
+            44.831
+          ],
+          [
+            -190.365,
+            44.527
+          ],
+          [
+            -190.212,
+            50.436
+          ],
+          [
+            -202.89,
+            50.728
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375277,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -151.4,
+          79.17
+        ],
+        "polygon_campus_m": [
+          [
+            -138.535,
+            75.101
+          ],
+          [
+            -138.032,
+            81.114
+          ],
+          [
+            -164.265,
+            83.245
+          ],
+          [
+            -164.768,
+            77.232
+          ],
+          [
+            -138.535,
+            75.101
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375278,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -167.8,
+          88.41
+        ],
+        "polygon_campus_m": [
+          [
+            -187.334,
+            54.976
+          ],
+          [
+            -171.718,
+            53.938
+          ],
+          [
+            -169.987,
+            79.116
+          ],
+          [
+            -177.368,
+            79.605
+          ],
+          [
+            -176.515,
+            92.036
+          ],
+          [
+            -165.71,
+            91.317
+          ],
+          [
+            -166.168,
+            84.705
+          ],
+          [
+            -130.938,
+            82.354
+          ],
+          [
+            -129.573,
+            102.323
+          ],
+          [
+            -164.053,
+            104.609
+          ],
+          [
+            -163.726,
+            109.322
+          ],
+          [
+            -180.361,
+            110.431
+          ],
+          [
+            -181.319,
+            96.397
+          ],
+          [
+            -184.481,
+            96.608
+          ],
+          [
+            -187.334,
+            54.976
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375351,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -195.81,
+          -84.04
+        ],
+        "polygon_campus_m": [
+          [
+            -192.448,
+            -87.429
+          ],
+          [
+            -192.0,
+            -81.165
+          ],
+          [
+            -199.181,
+            -80.661
+          ],
+          [
+            -199.63,
+            -86.924
+          ],
+          [
+            -192.448,
+            -87.429
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375397,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -197.39,
+          -134.99
+        ],
+        "polygon_campus_m": [
+          [
+            -193.137,
+            -139.204
+          ],
+          [
+            -192.576,
+            -131.391
+          ],
+          [
+            -201.647,
+            -130.768
+          ],
+          [
+            -202.209,
+            -138.58
+          ],
+          [
+            -193.137,
+            -139.204
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375398,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -195.88,
+          -124.97
+        ],
+        "polygon_campus_m": [
+          [
+            -202.191,
+            -119.426
+          ],
+          [
+            -202.918,
+            -129.578
+          ],
+          [
+            -189.575,
+            -130.506
+          ],
+          [
+            -188.848,
+            -120.354
+          ],
+          [
+            -202.191,
+            -119.426
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375400,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -196.6,
+          -108.14
+        ],
+        "polygon_campus_m": [
+          [
+            -202.362,
+            -114.446
+          ],
+          [
+            -191.793,
+            -115.188
+          ],
+          [
+            -190.839,
+            -101.824
+          ],
+          [
+            -201.406,
+            -101.084
+          ],
+          [
+            -202.362,
+            -114.446
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375401,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -194.44,
+          -95.85
+        ],
+        "polygon_campus_m": [
+          [
+            -186.871,
+            -91.402
+          ],
+          [
+            -201.3,
+            -90.402
+          ],
+          [
+            -202.006,
+            -100.293
+          ],
+          [
+            -187.578,
+            -101.295
+          ],
+          [
+            -186.871,
+            -91.402
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375402,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -183.9,
+          -85.41
+        ],
+        "polygon_campus_m": [
+          [
+            -177.93,
+            -89.906
+          ],
+          [
+            -177.346,
+            -81.777
+          ],
+          [
+            -189.872,
+            -80.916
+          ],
+          [
+            -190.448,
+            -89.033
+          ],
+          [
+            -177.93,
+            -89.906
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375403,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -181.74,
+          -99.6
+        ],
+        "polygon_campus_m": [
+          [
+            -177.618,
+            -103.329
+          ],
+          [
+            -177.126,
+            -96.477
+          ],
+          [
+            -185.868,
+            -95.875
+          ],
+          [
+            -186.352,
+            -102.714
+          ],
+          [
+            -177.618,
+            -103.329
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375404,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -181.36,
+          -111.16
+        ],
+        "polygon_campus_m": [
+          [
+            -186.788,
+            -114.348
+          ],
+          [
+            -176.444,
+            -115.064
+          ],
+          [
+            -175.938,
+            -107.965
+          ],
+          [
+            -186.281,
+            -107.249
+          ],
+          [
+            -186.788,
+            -114.348
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375405,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -182.38,
+          -121.04
+        ],
+        "polygon_campus_m": [
+          [
+            -177.454,
+            -124.977
+          ],
+          [
+            -176.935,
+            -117.83
+          ],
+          [
+            -187.299,
+            -117.105
+          ],
+          [
+            -187.816,
+            -124.263
+          ],
+          [
+            -177.454,
+            -124.977
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375406,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -183.1,
+          -133.46
+        ],
+        "polygon_campus_m": [
+          [
+            -177.317,
+            -138.938
+          ],
+          [
+            -176.593,
+            -128.831
+          ],
+          [
+            -188.888,
+            -127.971
+          ],
+          [
+            -189.611,
+            -138.089
+          ],
+          [
+            -177.317,
+            -138.938
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375423,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -162.59,
+          -85.73
+        ],
+        "polygon_campus_m": [
+          [
+            -159.162,
+            -88.582
+          ],
+          [
+            -158.789,
+            -83.371
+          ],
+          [
+            -166.008,
+            -82.871
+          ],
+          [
+            -166.382,
+            -88.082
+          ],
+          [
+            -159.162,
+            -88.582
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375424,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -171.63,
+          -86.98
+        ],
+        "polygon_campus_m": [
+          [
+            -176.088,
+            -90.166
+          ],
+          [
+            -167.666,
+            -90.746
+          ],
+          [
+            -167.178,
+            -83.794
+          ],
+          [
+            -175.59,
+            -83.213
+          ],
+          [
+            -176.088,
+            -90.166
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375425,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -163.78,
+          -94.35
+        ],
+        "polygon_campus_m": [
+          [
+            -167.807,
+            -91.325
+          ],
+          [
+            -168.202,
+            -96.797
+          ],
+          [
+            -159.75,
+            -97.383
+          ],
+          [
+            -159.355,
+            -91.911
+          ],
+          [
+            -167.807,
+            -91.325
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375426,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -152.63,
+          -87.87
+        ],
+        "polygon_campus_m": [
+          [
+            -147.269,
+            -91.681
+          ],
+          [
+            -146.775,
+            -84.84
+          ],
+          [
+            -157.982,
+            -84.065
+          ],
+          [
+            -158.476,
+            -90.905
+          ],
+          [
+            -147.269,
+            -91.681
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375427,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.19,
+          -89.07
+        ],
+        "polygon_campus_m": [
+          [
+            -129.581,
+            -92.823
+          ],
+          [
+            -129.116,
+            -86.401
+          ],
+          [
+            -144.796,
+            -85.316
+          ],
+          [
+            -145.253,
+            -91.738
+          ],
+          [
+            -129.581,
+            -92.823
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375428,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.18,
+          -99.33
+        ],
+        "polygon_campus_m": [
+          [
+            -129.015,
+            -95.946
+          ],
+          [
+            -144.792,
+            -94.853
+          ],
+          [
+            -145.347,
+            -102.708
+          ],
+          [
+            -129.579,
+            -103.804
+          ],
+          [
+            -129.015,
+            -95.946
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375429,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -152.71,
+          -98.46
+        ],
+        "polygon_campus_m": [
+          [
+            -145.964,
+            -94.578
+          ],
+          [
+            -158.831,
+            -93.685
+          ],
+          [
+            -159.447,
+            -102.345
+          ],
+          [
+            -146.58,
+            -103.238
+          ],
+          [
+            -145.964,
+            -94.578
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375430,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -172.14,
+          -100.0
+        ],
+        "polygon_campus_m": [
+          [
+            -176.339,
+            -104.17
+          ],
+          [
+            -168.586,
+            -104.708
+          ],
+          [
+            -167.95,
+            -95.833
+          ],
+          [
+            -175.703,
+            -95.296
+          ],
+          [
+            -176.339,
+            -104.17
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375431,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -164.23,
+          -109.23
+        ],
+        "polygon_campus_m": [
+          [
+            -159.923,
+            -103.564
+          ],
+          [
+            -167.685,
+            -103.028
+          ],
+          [
+            -168.539,
+            -114.899
+          ],
+          [
+            -160.767,
+            -115.434
+          ],
+          [
+            -159.923,
+            -103.564
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375432,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -172.28,
+          -112.08
+        ],
+        "polygon_campus_m": [
+          [
+            -176.095,
+            -117.994
+          ],
+          [
+            -169.333,
+            -118.456
+          ],
+          [
+            -168.462,
+            -106.157
+          ],
+          [
+            -175.215,
+            -105.693
+          ],
+          [
+            -176.095,
+            -117.994
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375433,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -153.71,
+          -109.82
+        ],
+        "polygon_campus_m": [
+          [
+            -148.298,
+            -114.916
+          ],
+          [
+            -147.627,
+            -105.532
+          ],
+          [
+            -159.116,
+            -104.739
+          ],
+          [
+            -159.787,
+            -114.112
+          ],
+          [
+            -148.298,
+            -114.916
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375434,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -138.54,
+          -110.93
+        ],
+        "polygon_campus_m": [
+          [
+            -130.367,
+            -117.816
+          ],
+          [
+            -129.475,
+            -105.244
+          ],
+          [
+            -146.708,
+            -104.05
+          ],
+          [
+            -147.609,
+            -116.622
+          ],
+          [
+            -130.367,
+            -117.816
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375435,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -141.95,
+          -124.26
+        ],
+        "polygon_campus_m": [
+          [
+            -137.673,
+            -119.532
+          ],
+          [
+            -145.504,
+            -118.983
+          ],
+          [
+            -146.223,
+            -128.989
+          ],
+          [
+            -138.383,
+            -129.525
+          ],
+          [
+            -137.673,
+            -119.532
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375436,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -133.52,
+          -125.75
+        ],
+        "polygon_campus_m": [
+          [
+            -129.967,
+            -130.968
+          ],
+          [
+            -129.26,
+            -121.087
+          ],
+          [
+            -137.082,
+            -120.537
+          ],
+          [
+            -137.788,
+            -130.428
+          ],
+          [
+            -129.967,
+            -130.968
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375437,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -168.47,
+          -125.6
+        ],
+        "polygon_campus_m": [
+          [
+            -176.185,
+            -129.424
+          ],
+          [
+            -161.377,
+            -130.45
+          ],
+          [
+            -160.755,
+            -121.768
+          ],
+          [
+            -175.571,
+            -120.742
+          ],
+          [
+            -176.185,
+            -129.424
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375438,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -153.22,
+          -124.06
+        ],
+        "polygon_campus_m": [
+          [
+            -146.647,
+            -130.581
+          ],
+          [
+            -145.781,
+            -118.506
+          ],
+          [
+            -159.794,
+            -117.527
+          ],
+          [
+            -160.657,
+            -129.612
+          ],
+          [
+            -146.647,
+            -130.581
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375439,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.13,
+          -137.41
+        ],
+        "polygon_campus_m": [
+          [
+            -132.399,
+            -142.207
+          ],
+          [
+            -131.766,
+            -133.31
+          ],
+          [
+            -141.848,
+            -132.614
+          ],
+          [
+            -142.489,
+            -141.512
+          ],
+          [
+            -132.399,
+            -142.207
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375440,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -152.07,
+          -138.9
+        ],
+        "polygon_campus_m": [
+          [
+            -144.334,
+            -144.499
+          ],
+          [
+            -143.615,
+            -134.426
+          ],
+          [
+            -159.8,
+            -133.31
+          ],
+          [
+            -160.52,
+            -143.372
+          ],
+          [
+            -144.334,
+            -144.499
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375441,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -157.06,
+          -145.62
+        ],
+        "polygon_campus_m": [
+          [
+            -153.651,
+            -152.584
+          ],
+          [
+            -152.688,
+            -139.198
+          ],
+          [
+            -160.472,
+            -138.653
+          ],
+          [
+            -161.432,
+            -152.05
+          ],
+          [
+            -153.651,
+            -152.584
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375442,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -168.52,
+          -136.89
+        ],
+        "polygon_campus_m": [
+          [
+            -161.186,
+            -132.595
+          ],
+          [
+            -175.167,
+            -131.633
+          ],
+          [
+            -175.854,
+            -141.175
+          ],
+          [
+            -161.873,
+            -142.138
+          ],
+          [
+            -161.186,
+            -132.595
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375443,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -183.72,
+          -148.55
+        ],
+        "polygon_campus_m": [
+          [
+            -190.563,
+            -155.011
+          ],
+          [
+            -177.871,
+            -155.894
+          ],
+          [
+            -176.882,
+            -142.079
+          ],
+          [
+            -189.573,
+            -141.206
+          ],
+          [
+            -190.563,
+            -155.011
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375444,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -170.16,
+          -149.68
+        ],
+        "polygon_campus_m": [
+          [
+            -164.427,
+            -155.744
+          ],
+          [
+            -163.615,
+            -144.472
+          ],
+          [
+            -175.9,
+            -143.611
+          ],
+          [
+            -176.702,
+            -154.893
+          ],
+          [
+            -164.427,
+            -155.744
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375445,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -173.88,
+          -160.52
+        ],
+        "polygon_campus_m": [
+          [
+            -170.26,
+            -163.861
+          ],
+          [
+            -169.815,
+            -157.711
+          ],
+          [
+            -177.5,
+            -157.175
+          ],
+          [
+            -177.935,
+            -163.336
+          ],
+          [
+            -170.26,
+            -163.861
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375446,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -182.89,
+          -162.48
+        ],
+        "polygon_campus_m": [
+          [
+            -178.589,
+            -158.613
+          ],
+          [
+            -186.595,
+            -158.054
+          ],
+          [
+            -187.186,
+            -166.34
+          ],
+          [
+            -179.181,
+            -166.899
+          ],
+          [
+            -178.589,
+            -158.613
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375447,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -185.85,
+          -183.85
+        ],
+        "polygon_campus_m": [
+          [
+            -177.758,
+            -179.531
+          ],
+          [
+            -193.255,
+            -178.453
+          ],
+          [
+            -193.954,
+            -188.177
+          ],
+          [
+            -178.449,
+            -189.252
+          ],
+          [
+            -177.758,
+            -179.531
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375448,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -180.91,
+          -172.08
+        ],
+        "polygon_campus_m": [
+          [
+            -177.905,
+            -176.596
+          ],
+          [
+            -177.287,
+            -168.014
+          ],
+          [
+            -183.924,
+            -167.556
+          ],
+          [
+            -184.532,
+            -176.137
+          ],
+          [
+            -177.905,
+            -176.596
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375449,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -151.66,
+          -160.9
+        ],
+        "polygon_campus_m": [
+          [
+            -145.52,
+            -165.695
+          ],
+          [
+            -144.897,
+            -157.012
+          ],
+          [
+            -157.803,
+            -156.114
+          ],
+          [
+            -158.416,
+            -164.795
+          ],
+          [
+            -145.52,
+            -165.695
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375450,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.44,
+          -149.12
+        ],
+        "polygon_campus_m": [
+          [
+            -132.041,
+            -153.183
+          ],
+          [
+            -131.52,
+            -145.846
+          ],
+          [
+            -142.833,
+            -145.063
+          ],
+          [
+            -143.355,
+            -152.4
+          ],
+          [
+            -132.041,
+            -153.183
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375451,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.99,
+          -157.67
+        ],
+        "polygon_campus_m": [
+          [
+            -133.726,
+            -154.961
+          ],
+          [
+            -141.83,
+            -154.394
+          ],
+          [
+            -142.26,
+            -160.374
+          ],
+          [
+            -134.158,
+            -160.932
+          ],
+          [
+            -133.726,
+            -154.961
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375452,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -138.88,
+          -164.33
+        ],
+        "polygon_campus_m": [
+          [
+            -134.778,
+            -162.282
+          ],
+          [
+            -142.647,
+            -161.738
+          ],
+          [
+            -142.976,
+            -166.372
+          ],
+          [
+            -135.107,
+            -166.916
+          ],
+          [
+            -134.778,
+            -162.282
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375453,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -137.67,
+          -180.51
+        ],
+        "polygon_campus_m": [
+          [
+            -135.063,
+            -168.613
+          ],
+          [
+            -138.548,
+            -168.367
+          ],
+          [
+            -140.272,
+            -192.414
+          ],
+          [
+            -136.778,
+            -192.658
+          ],
+          [
+            -135.063,
+            -168.613
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375454,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -146.09,
+          -180.14
+        ],
+        "polygon_campus_m": [
+          [
+            -140.437,
+            -182.822
+          ],
+          [
+            -140.117,
+            -178.267
+          ],
+          [
+            -151.751,
+            -177.461
+          ],
+          [
+            -152.072,
+            -182.016
+          ],
+          [
+            -140.437,
+            -182.822
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375455,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -147.2,
+          -187.93
+        ],
+        "polygon_campus_m": [
+          [
+            -141.929,
+            -192.521
+          ],
+          [
+            -141.326,
+            -184.11
+          ],
+          [
+            -152.484,
+            -183.338
+          ],
+          [
+            -153.08,
+            -191.738
+          ],
+          [
+            -141.929,
+            -192.521
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375456,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -164.76,
+          -185.42
+        ],
+        "polygon_campus_m": [
+          [
+            -155.395,
+            -180.921
+          ],
+          [
+            -173.395,
+            -179.664
+          ],
+          [
+            -174.127,
+            -189.919
+          ],
+          [
+            -156.127,
+            -191.174
+          ],
+          [
+            -155.395,
+            -180.921
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375457,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -157.33,
+          -171.57
+        ],
+        "polygon_campus_m": [
+          [
+            -144.021,
+            -177.42
+          ],
+          [
+            -143.323,
+            -167.608
+          ],
+          [
+            -170.647,
+            -165.717
+          ],
+          [
+            -171.346,
+            -175.519
+          ],
+          [
+            -144.021,
+            -177.42
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375458,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -163.98,
+          -198.0
+        ],
+        "polygon_campus_m": [
+          [
+            -160.478,
+            -193.546
+          ],
+          [
+            -166.815,
+            -193.103
+          ],
+          [
+            -167.488,
+            -202.464
+          ],
+          [
+            -161.142,
+            -202.906
+          ],
+          [
+            -160.478,
+            -193.546
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375459,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -180.01,
+          -194.91
+        ],
+        "polygon_campus_m": [
+          [
+            -167.941,
+            -200.098
+          ],
+          [
+            -167.326,
+            -191.428
+          ],
+          [
+            -192.069,
+            -189.718
+          ],
+          [
+            -192.685,
+            -198.377
+          ],
+          [
+            -167.941,
+            -200.098
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614375463,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -150.96,
+          -197.55
+        ],
+        "polygon_campus_m": [
+          [
+            -147.438,
+            -200.201
+          ],
+          [
+            -147.093,
+            -195.408
+          ],
+          [
+            -154.486,
+            -194.898
+          ],
+          [
+            -154.832,
+            -199.692
+          ],
+          [
+            -147.438,
+            -200.201
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424586,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -144.43,
+          -62.02
+        ],
+        "polygon_campus_m": [
+          [
+            -139.68,
+            -54.34
+          ],
+          [
+            -147.943,
+            -53.717
+          ],
+          [
+            -149.181,
+            -69.693
+          ],
+          [
+            -140.916,
+            -70.317
+          ],
+          [
+            -139.68,
+            -54.34
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424588,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -177.13,
+          16.22
+        ],
+        "polygon_campus_m": [
+          [
+            -172.68,
+            19.195
+          ],
+          [
+            -181.139,
+            19.759
+          ],
+          [
+            -181.582,
+            13.249
+          ],
+          [
+            -173.125,
+            12.687
+          ],
+          [
+            -172.68,
+            19.195
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424591,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -190.0,
+          16.76
+        ],
+        "polygon_campus_m": [
+          [
+            -183.112,
+            19.16
+          ],
+          [
+            -196.488,
+            20.049
+          ],
+          [
+            -196.883,
+            14.364
+          ],
+          [
+            -183.497,
+            13.477
+          ],
+          [
+            -183.112,
+            19.16
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424592,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -180.23,
+          35.56
+        ],
+        "polygon_campus_m": [
+          [
+            -173.135,
+            21.572
+          ],
+          [
+            -171.289,
+            48.479
+          ],
+          [
+            -187.322,
+            49.549
+          ],
+          [
+            -189.167,
+            22.631
+          ],
+          [
+            -173.135,
+            21.572
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424628,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -144.43,
+          -73.98
+        ],
+        "polygon_campus_m": [
+          [
+            -139.633,
+            -71.393
+          ],
+          [
+            -148.797,
+            -70.726
+          ],
+          [
+            -149.229,
+            -76.562
+          ],
+          [
+            -140.065,
+            -77.228
+          ],
+          [
+            -139.633,
+            -71.393
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424630,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -163.92,
+          -36.09
+        ],
+        "polygon_campus_m": [
+          [
+            -159.291,
+            -34.167
+          ],
+          [
+            -168.222,
+            -33.524
+          ],
+          [
+            -168.551,
+            -38.013
+          ],
+          [
+            -159.621,
+            -38.656
+          ],
+          [
+            -159.291,
+            -34.167
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424631,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -175.54,
+          -35.0
+        ],
+        "polygon_campus_m": [
+          [
+            -170.575,
+            -33.67
+          ],
+          [
+            -180.262,
+            -32.976
+          ],
+          [
+            -180.518,
+            -36.336
+          ],
+          [
+            -170.821,
+            -37.029
+          ],
+          [
+            -170.575,
+            -33.67
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424656,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -195.9,
+          -55.49
+        ],
+        "polygon_campus_m": [
+          [
+            -193.874,
+            -52.927
+          ],
+          [
+            -197.552,
+            -52.676
+          ],
+          [
+            -197.931,
+            -58.045
+          ],
+          [
+            -194.255,
+            -58.296
+          ],
+          [
+            -193.874,
+            -52.927
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424657,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -193.09,
+          -61.41
+        ],
+        "polygon_campus_m": [
+          [
+            -186.308,
+            -59.188
+          ],
+          [
+            -199.484,
+            -58.283
+          ],
+          [
+            -199.867,
+            -63.641
+          ],
+          [
+            -186.691,
+            -64.547
+          ],
+          [
+            -186.308,
+            -59.188
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424658,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -193.96,
+          -68.37
+        ],
+        "polygon_campus_m": [
+          [
+            -186.425,
+            -72.289
+          ],
+          [
+            -185.94,
+            -65.518
+          ],
+          [
+            -201.496,
+            -64.437
+          ],
+          [
+            -201.978,
+            -71.22
+          ],
+          [
+            -186.425,
+            -72.289
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424659,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -165.06,
+          -50.0
+        ],
+        "polygon_campus_m": [
+          [
+            -159.919,
+            -53.361
+          ],
+          [
+            -159.498,
+            -47.382
+          ],
+          [
+            -170.192,
+            -46.635
+          ],
+          [
+            -170.622,
+            -52.616
+          ],
+          [
+            -159.919,
+            -53.361
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424660,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -165.52,
+          -59.43
+        ],
+        "polygon_campus_m": [
+          [
+            -162.267,
+            -63.884
+          ],
+          [
+            -161.666,
+            -55.461
+          ],
+          [
+            -168.778,
+            -54.969
+          ],
+          [
+            -169.38,
+            -63.391
+          ],
+          [
+            -162.267,
+            -63.884
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424661,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -178.08,
+          -51.35
+        ],
+        "polygon_campus_m": [
+          [
+            -174.087,
+            -55.771
+          ],
+          [
+            -173.499,
+            -47.53
+          ],
+          [
+            -182.076,
+            -46.939
+          ],
+          [
+            -182.664,
+            -55.179
+          ],
+          [
+            -174.087,
+            -55.771
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424662,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -178.18,
+          -62.04
+        ],
+        "polygon_campus_m": [
+          [
+            -172.925,
+            -66.446
+          ],
+          [
+            -172.357,
+            -58.409
+          ],
+          [
+            -183.429,
+            -57.637
+          ],
+          [
+            -183.996,
+            -65.685
+          ],
+          [
+            -172.925,
+            -66.446
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424663,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -173.35,
+          -71.06
+        ],
+        "polygon_campus_m": [
+          [
+            -162.87,
+            -74.858
+          ],
+          [
+            -162.431,
+            -68.73
+          ],
+          [
+            -183.837,
+            -67.253
+          ],
+          [
+            -184.275,
+            -73.38
+          ],
+          [
+            -162.87,
+            -74.858
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424664,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -155.08,
+          -63.39
+        ],
+        "polygon_campus_m": [
+          [
+            -151.284,
+            -74.283
+          ],
+          [
+            -149.783,
+            -53.132
+          ],
+          [
+            -158.874,
+            -52.511
+          ],
+          [
+            -160.386,
+            -73.652
+          ],
+          [
+            -151.284,
+            -74.283
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424665,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -152.66,
+          -8.52
+        ],
+        "polygon_campus_m": [
+          [
+            -150.049,
+            -14.798
+          ],
+          [
+            -149.192,
+            -2.669
+          ],
+          [
+            -155.276,
+            -2.246
+          ],
+          [
+            -156.132,
+            -14.376
+          ],
+          [
+            -150.049,
+            -14.798
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424666,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -192.74,
+          6.12
+        ],
+        "polygon_campus_m": [
+          [
+            -180.773,
+            1.788
+          ],
+          [
+            -180.27,
+            8.775
+          ],
+          [
+            -204.721,
+            10.458
+          ],
+          [
+            -205.214,
+            3.472
+          ],
+          [
+            -180.773,
+            1.788
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424667,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -171.7,
+          3.75
+        ],
+        "polygon_campus_m": [
+          [
+            -168.328,
+            -0.081
+          ],
+          [
+            -167.82,
+            7.074
+          ],
+          [
+            -175.061,
+            7.583
+          ],
+          [
+            -175.576,
+            0.414
+          ],
+          [
+            -168.328,
+            -0.081
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424668,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -194.51,
+          -23.83
+        ],
+        "polygon_campus_m": [
+          [
+            -192.462,
+            -26.696
+          ],
+          [
+            -192.362,
+            -21.04
+          ],
+          [
+            -196.561,
+            -20.973
+          ],
+          [
+            -196.671,
+            -26.629
+          ],
+          [
+            -192.462,
+            -26.696
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424674,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -132.7,
+          -45.2
+        ],
+        "polygon_campus_m": [
+          [
+            -128.794,
+            -47.314
+          ],
+          [
+            -128.717,
+            -43.218
+          ],
+          [
+            -136.598,
+            -43.079
+          ],
+          [
+            -136.674,
+            -47.175
+          ],
+          [
+            -128.794,
+            -47.314
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424675,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -131.16,
+          -21.48
+        ],
+        "polygon_campus_m": [
+          [
+            -127.157,
+            -25.899
+          ],
+          [
+            -126.987,
+            -17.211
+          ],
+          [
+            -135.174,
+            -17.069
+          ],
+          [
+            -135.338,
+            -25.745
+          ],
+          [
+            -127.157,
+            -25.899
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424676,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -131.91,
+          -31.55
+        ],
+        "polygon_campus_m": [
+          [
+            -128.15,
+            -35.662
+          ],
+          [
+            -128.0,
+            -27.582
+          ],
+          [
+            -135.669,
+            -27.447
+          ],
+          [
+            -135.828,
+            -35.529
+          ],
+          [
+            -128.15,
+            -35.662
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424677,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -132.11,
+          1.25
+        ],
+        "polygon_campus_m": [
+          [
+            -126.252,
+            -2.39
+          ],
+          [
+            -126.119,
+            4.691
+          ],
+          [
+            -137.958,
+            4.899
+          ],
+          [
+            -138.093,
+            -2.184
+          ],
+          [
+            -126.252,
+            -2.39
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424678,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -153.0,
+          2.3
+        ],
+        "polygon_campus_m": [
+          [
+            -138.994,
+            -2.677
+          ],
+          [
+            -138.427,
+            5.292
+          ],
+          [
+            -167.012,
+            7.276
+          ],
+          [
+            -167.58,
+            -0.694
+          ],
+          [
+            -138.994,
+            -2.677
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424679,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -177.89,
+          -4.1
+        ],
+        "polygon_campus_m": [
+          [
+            -169.214,
+            -7.636
+          ],
+          [
+            -169.086,
+            -0.858
+          ],
+          [
+            -186.569,
+            -0.56
+          ],
+          [
+            -186.697,
+            -7.338
+          ],
+          [
+            -169.214,
+            -7.636
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424682,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -196.37,
+          -2.36
+        ],
+        "polygon_campus_m": [
+          [
+            -188.232,
+            -6.174
+          ],
+          [
+            -188.096,
+            1.165
+          ],
+          [
+            -204.501,
+            1.445
+          ],
+          [
+            -204.638,
+            -5.883
+          ],
+          [
+            -188.232,
+            -6.174
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424683,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -190.12,
+          -30.22
+        ],
+        "polygon_campus_m": [
+          [
+            -181.112,
+            -33.854
+          ],
+          [
+            -180.986,
+            -26.919
+          ],
+          [
+            -199.135,
+            -26.601
+          ],
+          [
+            -199.263,
+            -33.525
+          ],
+          [
+            -181.112,
+            -33.854
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424684,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -180.8,
+          -41.28
+        ],
+        "polygon_campus_m": [
+          [
+            -184.253,
+            -44.677
+          ],
+          [
+            -177.473,
+            -44.79
+          ],
+          [
+            -177.335,
+            -37.875
+          ],
+          [
+            -184.126,
+            -37.764
+          ],
+          [
+            -184.253,
+            -44.677
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424685,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -173.01,
+          -42.38
+        ],
+        "polygon_campus_m": [
+          [
+            -176.693,
+            -46.26
+          ],
+          [
+            -169.478,
+            -46.38
+          ],
+          [
+            -169.32,
+            -38.5
+          ],
+          [
+            -176.546,
+            -38.371
+          ],
+          [
+            -176.693,
+            -46.26
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424686,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -163.41,
+          -42.59
+        ],
+        "polygon_campus_m": [
+          [
+            -158.246,
+            -45.876
+          ],
+          [
+            -158.124,
+            -39.478
+          ],
+          [
+            -168.567,
+            -39.292
+          ],
+          [
+            -168.688,
+            -45.7
+          ],
+          [
+            -158.246,
+            -45.876
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424687,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -146.44,
+          -31.32
+        ],
+        "polygon_campus_m": [
+          [
+            -135.999,
+            -28.814
+          ],
+          [
+            -156.788,
+            -28.448
+          ],
+          [
+            -156.887,
+            -33.834
+          ],
+          [
+            -136.097,
+            -34.2
+          ],
+          [
+            -135.999,
+            -28.814
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424688,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -147.45,
+          -37.07
+        ],
+        "polygon_campus_m": [
+          [
+            -136.517,
+            -34.852
+          ],
+          [
+            -158.299,
+            -34.466
+          ],
+          [
+            -158.39,
+            -39.292
+          ],
+          [
+            -136.608,
+            -39.677
+          ],
+          [
+            -136.517,
+            -34.852
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424689,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -147.48,
+          -44.32
+        ],
+        "polygon_campus_m": [
+          [
+            -137.573,
+            -48.598
+          ],
+          [
+            -137.419,
+            -40.405
+          ],
+          [
+            -157.381,
+            -40.048
+          ],
+          [
+            -157.535,
+            -48.239
+          ],
+          [
+            -137.573,
+            -48.598
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424690,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -146.02,
+          -22.29
+        ],
+        "polygon_campus_m": [
+          [
+            -135.751,
+            -27.828
+          ],
+          [
+            -135.543,
+            -17.12
+          ],
+          [
+            -156.294,
+            -16.749
+          ],
+          [
+            -156.493,
+            -27.455
+          ],
+          [
+            -135.751,
+            -27.828
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424691,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -131.91,
+          -9.94
+        ],
+        "polygon_campus_m": [
+          [
+            -137.796,
+            -14.444
+          ],
+          [
+            -126.197,
+            -14.651
+          ],
+          [
+            -126.023,
+            -5.437
+          ],
+          [
+            -137.621,
+            -5.241
+          ],
+          [
+            -137.796,
+            -14.444
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424692,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -144.31,
+          -10.67
+        ],
+        "polygon_campus_m": [
+          [
+            -139.521,
+            -15.455
+          ],
+          [
+            -139.344,
+            -6.05
+          ],
+          [
+            -149.102,
+            -5.881
+          ],
+          [
+            -149.28,
+            -15.285
+          ],
+          [
+            -139.521,
+            -15.455
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424709,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -163.41,
+          -14.21
+        ],
+        "polygon_campus_m": [
+          [
+            -156.537,
+            -10.761
+          ],
+          [
+            -170.14,
+            -10.518
+          ],
+          [
+            -170.274,
+            -17.667
+          ],
+          [
+            -156.682,
+            -17.899
+          ],
+          [
+            -156.537,
+            -10.761
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424710,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -177.16,
+          -12.65
+        ],
+        "polygon_campus_m": [
+          [
+            -172.239,
+            -16.529
+          ],
+          [
+            -172.096,
+            -8.954
+          ],
+          [
+            -182.077,
+            -8.78
+          ],
+          [
+            -182.22,
+            -16.344
+          ],
+          [
+            -172.239,
+            -16.529
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424711,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -178.29,
+          -22.62
+        ],
+        "polygon_campus_m": [
+          [
+            -183.084,
+            -26.617
+          ],
+          [
+            -173.653,
+            -26.787
+          ],
+          [
+            -173.495,
+            -18.628
+          ],
+          [
+            -182.927,
+            -18.457
+          ],
+          [
+            -183.084,
+            -26.617
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424712,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -165.03,
+          -26.24
+        ],
+        "polygon_campus_m": [
+          [
+            -157.553,
+            -30.904
+          ],
+          [
+            -157.376,
+            -21.835
+          ],
+          [
+            -172.511,
+            -21.57
+          ],
+          [
+            -172.677,
+            -30.637
+          ],
+          [
+            -157.553,
+            -30.904
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424713,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -190.86,
+          -15.83
+        ],
+        "polygon_campus_m": [
+          [
+            -185.355,
+            -20.91
+          ],
+          [
+            -185.167,
+            -10.955
+          ],
+          [
+            -196.362,
+            -10.759
+          ],
+          [
+            -196.559,
+            -20.715
+          ],
+          [
+            -185.355,
+            -20.91
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424721,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -197.86,
+          -38.61
+        ],
+        "polygon_campus_m": [
+          [
+            -184.591,
+            -42.731
+          ],
+          [
+            -184.437,
+            -34.952
+          ],
+          [
+            -211.123,
+            -34.486
+          ],
+          [
+            -211.275,
+            -42.264
+          ],
+          [
+            -184.591,
+            -42.731
+          ]
+        ]
+      },
+      {
+        "osmWayId": 614424722,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -197.84,
+          -48.54
+        ],
+        "polygon_campus_m": [
+          [
+            -184.802,
+            -52.375
+          ],
+          [
+            -184.666,
+            -45.17
+          ],
+          [
+            -210.869,
+            -44.704
+          ],
+          [
+            -211.005,
+            -51.92
+          ],
+          [
+            -184.802,
+            -52.375
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976349,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -59.47,
+          175.01
+        ],
+        "polygon_campus_m": [
+          [
+            -80.211,
+            142.663
+          ],
+          [
+            -27.228,
+            135.574
+          ],
+          [
+            -23.952,
+            159.579
+          ],
+          [
+            -57.46,
+            164.071
+          ],
+          [
+            -54.971,
+            182.247
+          ],
+          [
+            -22.891,
+            177.937
+          ],
+          [
+            -19.803,
+            200.529
+          ],
+          [
+            -60.686,
+            206.013
+          ],
+          [
+            -62.992,
+            189.162
+          ],
+          [
+            -112.196,
+            195.754
+          ],
+          [
+            -114.913,
+            175.89
+          ],
+          [
+            -76.382,
+            170.729
+          ],
+          [
+            -80.211,
+            142.663
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976350,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          -5.17,
+          163.51
+        ],
+        "polygon_campus_m": [
+          [
+            -13.768,
+            156.411
+          ],
+          [
+            1.821,
+            155.292
+          ],
+          [
+            3.376,
+            170.35
+          ],
+          [
+            -12.112,
+            171.998
+          ],
+          [
+            -13.768,
+            156.411
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976351,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          26.38,
+          138.73
+        ],
+        "polygon_campus_m": [
+          [
+            -15.195,
+            134.935
+          ],
+          [
+            65.851,
+            125.265
+          ],
+          [
+            67.947,
+            142.524
+          ],
+          [
+            -13.097,
+            152.184
+          ],
+          [
+            -15.195,
+            134.935
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976352,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          39.32,
+          174.16
+        ],
+        "polygon_campus_m": [
+          [
+            56.116,
+            156.411
+          ],
+          [
+            68.839,
+            155.307
+          ],
+          [
+            71.631,
+            186.487
+          ],
+          [
+            -8.533,
+            193.47
+          ],
+          [
+            -9.77,
+            179.576
+          ],
+          [
+            57.66,
+            173.705
+          ],
+          [
+            56.116,
+            156.411
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976353,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          127.72,
+          152.98
+        ],
+        "polygon_campus_m": [
+          [
+            122.256,
+            147.922
+          ],
+          [
+            132.58,
+            147.348
+          ],
+          [
+            133.194,
+            158.033
+          ],
+          [
+            122.861,
+            158.606
+          ],
+          [
+            122.256,
+            147.922
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976354,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          139.88,
+          150.23
+        ],
+        "polygon_campus_m": [
+          [
+            134.41,
+            145.172
+          ],
+          [
+            144.733,
+            144.598
+          ],
+          [
+            145.348,
+            155.284
+          ],
+          [
+            135.014,
+            155.856
+          ],
+          [
+            134.41,
+            145.172
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976355,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          151.78,
+          147.49
+        ],
+        "polygon_campus_m": [
+          [
+            146.311,
+            142.433
+          ],
+          [
+            156.644,
+            141.861
+          ],
+          [
+            157.25,
+            152.545
+          ],
+          [
+            146.926,
+            153.119
+          ],
+          [
+            146.311,
+            142.433
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976356,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          163.49,
+          147.04
+        ],
+        "polygon_campus_m": [
+          [
+            158.02,
+            141.985
+          ],
+          [
+            168.354,
+            141.412
+          ],
+          [
+            168.959,
+            152.097
+          ],
+          [
+            158.636,
+            152.669
+          ],
+          [
+            158.02,
+            141.985
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976357,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          175.54,
+          148.59
+        ],
+        "polygon_campus_m": [
+          [
+            170.069,
+            143.531
+          ],
+          [
+            180.393,
+            142.957
+          ],
+          [
+            181.007,
+            153.642
+          ],
+          [
+            170.684,
+            154.215
+          ],
+          [
+            170.069,
+            143.531
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976358,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          187.31,
+          149.48
+        ],
+        "polygon_campus_m": [
+          [
+            181.843,
+            144.423
+          ],
+          [
+            192.167,
+            143.849
+          ],
+          [
+            192.781,
+            154.535
+          ],
+          [
+            182.448,
+            155.107
+          ],
+          [
+            181.843,
+            144.423
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976359,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          176.79,
+          126.56
+        ],
+        "polygon_campus_m": [
+          [
+            160.424,
+            120.546
+          ],
+          [
+            188.801,
+            118.747
+          ],
+          [
+            189.234,
+            125.41
+          ],
+          [
+            185.548,
+            125.65
+          ],
+          [
+            185.776,
+            129.006
+          ],
+          [
+            180.035,
+            129.375
+          ],
+          [
+            179.795,
+            125.704
+          ],
+          [
+            168.364,
+            126.426
+          ],
+          [
+            168.736,
+            132.141
+          ],
+          [
+            161.213,
+            132.61
+          ],
+          [
+            160.424,
+            120.546
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976360,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          136.69,
+          127.32
+        ],
+        "polygon_campus_m": [
+          [
+            122.151,
+            125.094
+          ],
+          [
+            122.425,
+            131.86
+          ],
+          [
+            151.277,
+            129.476
+          ],
+          [
+            150.896,
+            122.864
+          ],
+          [
+            122.151,
+            125.094
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976361,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          104.9,
+          134.71
+        ],
+        "polygon_campus_m": [
+          [
+            79.793,
+            120.424
+          ],
+          [
+            80.83,
+            153.868
+          ],
+          [
+            102.888,
+            153.219
+          ],
+          [
+            102.711,
+            147.632
+          ],
+          [
+            117.591,
+            147.185
+          ],
+          [
+            117.077,
+            130.783
+          ],
+          [
+            118.851,
+            130.738
+          ],
+          [
+            118.611,
+            122.903
+          ],
+          [
+            111.305,
+            123.122
+          ],
+          [
+            111.584,
+            132.003
+          ],
+          [
+            113.688,
+            131.936
+          ],
+          [
+            114.024,
+            142.83
+          ],
+          [
+            88.25,
+            143.591
+          ],
+          [
+            88.016,
+            135.992
+          ],
+          [
+            101.853,
+            135.58
+          ],
+          [
+            101.586,
+            126.823
+          ],
+          [
+            109.886,
+            126.574
+          ],
+          [
+            109.667,
+            119.549
+          ],
+          [
+            79.793,
+            120.424
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976362,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          98.93,
+          171.78
+        ],
+        "polygon_campus_m": [
+          [
+            79.007,
+            164.674
+          ],
+          [
+            79.507,
+            176.463
+          ],
+          [
+            84.833,
+            176.239
+          ],
+          [
+            84.563,
+            170.0
+          ],
+          [
+            95.531,
+            169.561
+          ],
+          [
+            95.807,
+            176.169
+          ],
+          [
+            102.93,
+            175.88
+          ],
+          [
+            102.656,
+            169.462
+          ],
+          [
+            113.539,
+            169.022
+          ],
+          [
+            113.805,
+            175.484
+          ],
+          [
+            117.779,
+            175.318
+          ],
+          [
+            117.259,
+            163.112
+          ],
+          [
+            79.007,
+            164.674
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976363,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          149.44,
+          172.25
+        ],
+        "polygon_campus_m": [
+          [
+            131.379,
+            169.401
+          ],
+          [
+            132.514,
+            179.105
+          ],
+          [
+            167.492,
+            175.108
+          ],
+          [
+            166.358,
+            165.392
+          ],
+          [
+            131.379,
+            169.401
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976364,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          148.6,
+          195.18
+        ],
+        "polygon_campus_m": [
+          [
+            134.607,
+            191.819
+          ],
+          [
+            161.546,
+            188.959
+          ],
+          [
+            162.583,
+            198.539
+          ],
+          [
+            135.645,
+            201.389
+          ],
+          [
+            134.607,
+            191.819
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976395,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          99.7,
+          197.0
+        ],
+        "polygon_campus_m": [
+          [
+            81.278,
+            191.003
+          ],
+          [
+            117.811,
+            190.209
+          ],
+          [
+            118.213,
+            203.193
+          ],
+          [
+            81.503,
+            203.604
+          ],
+          [
+            81.278,
+            191.003
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976399,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          170.56,
+          187.3
+        ],
+        "polygon_campus_m": [
+          [
+            166.357,
+            183.436
+          ],
+          [
+            174.416,
+            183.321
+          ],
+          [
+            174.799,
+            190.963
+          ],
+          [
+            166.684,
+            191.484
+          ],
+          [
+            166.357,
+            183.436
+          ]
+        ]
+      },
+      {
+        "osmWayId": 1151976400,
+        "source": "osm_overpass_v0.6",
+        "buildingType": "yes",
+        "name": "",
+        "centroid_campus_m": [
+          170.89,
+          198.33
+        ],
+        "polygon_campus_m": [
+          [
+            166.685,
+            194.461
+          ],
+          [
+            174.744,
+            194.347
+          ],
+          [
+            175.127,
+            201.989
+          ],
+          [
+            167.011,
+            202.51
+          ],
+          [
+            166.685,
+            194.461
+          ]
+        ]
+      }
+    ]
+  }
+}
